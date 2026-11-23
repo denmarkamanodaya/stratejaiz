@@ -15,6 +15,7 @@ import polars as pl
 
 from stratejaiz.ml.matchup import MatchupModel
 from stratejaiz.planner.engine import Engine, load_engine
+from stratejaiz.settings import Settings, defaults, load_settings
 
 ROLES = ("top", "jungle", "mid", "bot", "support")
 
@@ -39,6 +40,8 @@ class Context:
     champions: set[str] = field(default_factory=set)
     team_names: dict[str, str] = field(default_factory=dict)
     cache: dict[Any, Any] = field(default_factory=dict)
+    settings: Settings = field(default_factory=defaults)
+    var_dir: Path | None = None
 
     def table(self, name: str) -> pl.DataFrame:
         return self.gold[name]
@@ -67,4 +70,6 @@ def load_context(var_dir: Path) -> Context:
         triggers=pl.read_parquet(var_dir / "models" / "m4_triggers.parquet"),
         champions=set(gold["champ_role_baseline"]["champion"].to_list()),
         team_names=dict(zip(teams["team_id"], teams["name"], strict=True)),
+        settings=load_settings(var_dir),
+        var_dir=var_dir,
     )

@@ -10,13 +10,14 @@ import { CountersScreen } from "./screens/Counters";
 import { DraftBoardScreen } from "./screens/DraftBoard";
 import { loadSetup, MatchPrepScreen, saveSetup } from "./screens/MatchPrep";
 import { ReviewScreen } from "./screens/Review";
+import { SettingsScreen } from "./screens/Settings";
 import { OrgsScreen } from "./screens/Orgs";
 import { ApiError, api, type Meta } from "./services/api";
 
 const SHOW_N_KEY = "stratejaiz.showN";
 /** Screens without the matchup strip: Champions and Orgs cover all pro play; Draft sets the
  * matchup itself in its own first step (D-104). */
-const SCREENS_WITHOUT_STRIP = new Set<Screen>(["champions", "orgs", "draft"]);
+const SCREENS_WITHOUT_STRIP = new Set<Screen>(["champions", "orgs", "draft", "settings"]);
 
 const LEGACY: Record<string, Screen> = { scout: "orgs" }; // old bookmarks keep working
 
@@ -100,6 +101,7 @@ export function App() {
           )}
           {meta && screen === "champions" && <ChampionsScreen meta={meta} locked={setup?.seriesPicks.flat() ?? []} />}
           {screen === "review" && <ReviewScreen />}
+          {meta && setup && screen === "settings" && <SettingsScreen meta={meta} team={setup.theirTeam} />}
           <footer>
             Coaching tool built on pro match data: options with sample sizes, not orders. stratejaiz isn't endorsed by Riot Games
             and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot

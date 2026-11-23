@@ -72,6 +72,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/draft/lineup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Draft Lineup */
+        get: operations["draft_lineup_v1_draft_lineup_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/draft/playbook": {
         parameters: {
             query?: never;
@@ -304,6 +321,58 @@ export interface paths {
         put?: never;
         /** Scout Route */
         post: operations["scout_route_v1_scout_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Settings */
+        get: operations["get_settings_v1_settings_get"];
+        /** Put Settings */
+        put: operations["put_settings_v1_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/settings/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview Settings */
+        post: operations["preview_settings_v1_settings_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/settings/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reset Settings */
+        post: operations["reset_settings_v1_settings_reset_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -803,6 +872,17 @@ export interface components {
             /** Value */
             value: number;
         };
+        /** LineupOut */
+        LineupOut: {
+            /** Patch */
+            patch: string | null;
+            /** Rows */
+            rows: components["schemas"]["UsageRow"][];
+            /** Team */
+            team: string;
+            /** Team Id */
+            team_id: string;
+        };
         /** MatchPrepOut */
         MatchPrepOut: {
             /** Builds */
@@ -1229,6 +1309,25 @@ export interface components {
             /** Wr */
             wr: number;
         };
+        /** PreviewOut */
+        PreviewOut: {
+            /** Patch */
+            patch: string | null;
+            /** Roles */
+            roles: {
+                [key: string]: components["schemas"]["UsageRow"][];
+            };
+            /** Team */
+            team: string;
+        };
+        /** PreviewRequest */
+        PreviewRequest: {
+            /** Patch */
+            patch?: string | null;
+            settings: components["schemas"]["SettingsIO"];
+            /** Team */
+            team: string;
+        };
         /** Quant */
         Quant: {
             /** Low Data */
@@ -1317,6 +1416,17 @@ export interface components {
         ScoutRequest: {
             /** Team */
             team: string;
+        };
+        /** SettingsIO */
+        SettingsIO: {
+            usage: components["schemas"]["UsageSettingsIO"];
+        };
+        /** SettingsOut */
+        SettingsOut: {
+            current: components["schemas"]["SettingsIO"];
+            defaults: components["schemas"]["SettingsIO"];
+            /** Read Only */
+            read_only: boolean;
         };
         /** SideCount */
         SideCount: {
@@ -1517,6 +1627,54 @@ export interface components {
             /** Theirs */
             theirs: components["schemas"]["Pick"][];
         };
+        /** UsageRow */
+        UsageRow: {
+            /** Base Wr */
+            base_wr?: number | null;
+            /** Champion */
+            champion: string | null;
+            /**
+             * Games
+             * @default 0
+             */
+            games: number;
+            /**
+             * Low Data
+             * @default true
+             */
+            low_data: boolean;
+            /**
+             * N
+             * @default 0
+             */
+            n: number;
+            /** Role */
+            role: string;
+            /** Score */
+            score?: number | null;
+            /** Shrunk Wr */
+            shrunk_wr?: number | null;
+            /** Volume */
+            volume?: number | null;
+            /** Win Rate */
+            win_rate?: number | null;
+            /**
+             * Wins
+             * @default 0
+             */
+            wins: number;
+        };
+        /** UsageSettingsIO */
+        UsageSettingsIO: {
+            /** Games Cap */
+            games_cap: number;
+            /** Min Games */
+            min_games: number;
+            /** Prior Games */
+            prior_games: number;
+            /** Weight Win Rate */
+            weight_win_rate: number;
+        };
         /** UsualPick */
         UsualPick: {
             build: components["schemas"]["BuildPath"] | null;
@@ -1530,6 +1688,8 @@ export interface components {
             picks: number;
             /** Shrunk Wr */
             shrunk_wr: number | null;
+            /** Usage Score */
+            usage_score?: number | null;
             /** Wins */
             wins: number;
         };
@@ -1697,6 +1857,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DraftBoardOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    draft_lineup_v1_draft_lineup_get: {
+        parameters: {
+            query: {
+                team: string;
+                patch?: string | null;
+                exclude?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LineupOut"];
                 };
             };
             /** @description Validation Error */
@@ -2170,6 +2363,112 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_settings_v1_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SettingsOut"];
+                };
+            };
+        };
+    };
+    put_settings_v1_settings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SettingsIO"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SettingsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_settings_v1_settings_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reset_settings_v1_settings_reset_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SettingsOut"];
                 };
             };
         };

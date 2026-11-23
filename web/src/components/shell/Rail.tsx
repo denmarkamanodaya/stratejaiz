@@ -7,6 +7,7 @@ export const SCREENS = [
   { key: "prep", label: "Prep", title: "Match Prep" },
   { key: "counters", label: "Counter", title: "Counters" },
   { key: "review", label: "Review", title: "Turnaround" },
+  { key: "settings", label: "Settings", title: "Settings" },
 ] as const;
 export type Screen = (typeof SCREENS)[number]["key"];
 

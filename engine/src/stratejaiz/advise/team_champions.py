@@ -1,8 +1,9 @@
 """Team-by-champion records: who picks a champion and how well (D-101). Pure.
 
 A team's win rate on a champion is shrunk toward the champion's overall win rate over the same
-patches (`stats.core.shrunk_rate`, K = 10 games), so a 5-0 record doesn't read as 100%. `edge` is
-the shrunk rate minus that average: how much better this team does on it than everyone else.
+patches (`stats.core.shrunk_rate`, K from Settings, default 10 games), so a 5-0 record doesn't
+read as 100%. `edge` is the shrunk rate minus that average: how much better this team does on it
+than everyone else.
 These are "what pros did and how often it worked", not causes (hard rule 4).
 """
 
@@ -49,7 +50,8 @@ def team_records(ctx: Context, patch: str | None = None) -> pl.DataFrame:
         .join(_base_rates(ctx, patch).select("champion", "base_wr"), on="champion", how="left")
         .with_columns(pl.col("base_wr").fill_null(0.5))
     )
-    shrunk = shrunk_rate(pl.col("wins"), pl.col("picks"), pl.col("base_wr"))
+    k = ctx.settings.usage.prior_games  # central setting (D-108); default 10 games
+    shrunk = shrunk_rate(pl.col("wins"), pl.col("picks"), pl.col("base_wr"), k)
     return rows.with_columns(
         win_rate=pl.col("wins") / pl.col("picks"),
         shrunk_wr=shrunk,

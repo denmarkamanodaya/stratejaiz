@@ -59,7 +59,8 @@ export function Playbook({ team, patch, onLoaded }: { team: string; patch: strin
                     <Portrait name={c.champion} side="them" />
                     <div>
                       <b>{c.champion}</b>
-                      <span className="meta num">{c.wins}/{c.picks}{c.edge != null && <> · {c.edge >= 0 ? "+" : "−"}{Math.abs(Math.round(c.edge * 100))} pts</>}</span>
+                      <span className="meta num">{c.wins}/{c.picks}{c.edge != null && <> · {c.edge >= 0 ? "+" : "−"}{Math.abs(Math.round(c.edge * 100))} pts</>}
+                        {c.usage_score != null && <> · <span className="usage" title="Usage score (Settings): win rate and games combined">score {c.usage_score.toFixed(0)}</span></>}</span>
                       <span className="pb-items">{c.build?.items.map((it) => <ItemIcon key={it} name={it} />)}</span>
                     </div>
                     <N n={c.picks} lowData={c.low_data} />

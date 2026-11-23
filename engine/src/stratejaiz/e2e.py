@@ -176,6 +176,20 @@ def run_checks(client: Client, password: str | None, auth_on: bool) -> list[Chec
         {"our_team": a, "their_team": b, "t": 900, "overrides": {"gold_diff": 1500}},
     )
     record("scout", "POST", "/v1/scout", {"team": b})
+    current = record("settings", "GET", "/v1/settings")
+    if current and auth_on:
+        record("settings read-only (demo)", "PUT", "/v1/settings", current["current"], want=403)
+    record(
+        "draft lineup",
+        "GET",
+        f"/v1/draft/lineup?team={b}",
+        validate=lambda lu: (
+            None
+            if len({r["champion"] for r in lu["rows"] if r["champion"]})
+            == len([r for r in lu["rows"] if r["champion"]])
+            else "champion repeated"
+        ),
+    )
     record(
         "draft playbook",
         "GET",

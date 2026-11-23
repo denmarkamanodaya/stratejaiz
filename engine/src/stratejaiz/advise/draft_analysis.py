@@ -17,6 +17,7 @@ from stratejaiz.advise.orgs import org_report
 from stratejaiz.advise.scout import roster
 from stratejaiz.advise.state import state_vector
 from stratejaiz.advise.team_champions import team_records
+from stratejaiz.advise.usage import top_by_role
 
 LOW_DATA_N = 10
 TOP_PER_ROLE = 3
@@ -49,9 +50,9 @@ def _build_path(ctx: Context, champion: str, role: str) -> dict[str, Any] | None
 
 
 def _usual_picks(ctx: Context, team_id: str, patch: str | None) -> list[dict[str, Any]]:
-    """Per role: the window's main player and the team's top champions there, with items."""
-    picks = _window(ctx.table("team_role_champions").filter(pl.col("team_id") == team_id), patch)
-    picks = picks.group_by("role", "champion").agg(pl.col("picks", "wins").sum())
+    """Per role: the window's main player and the team's top champions there by usage score, with
+    items."""
+    ranked = top_by_role(ctx, team_id, patch, TOP_PER_ROLE)  # by usage score (D-108)
     records = {
         r["champion"]: r
         for r in team_records(ctx, patch).filter(pl.col("team_id") == team_id).to_dicts()
@@ -68,17 +69,17 @@ def _usual_picks(ctx: Context, team_id: str, patch: str | None) -> list[dict[str
             .to_dicts()
         )
         champs = []
-        top = picks.filter(pl.col("role") == role).sort(["picks", "wins"], descending=True)
-        for r in top.head(TOP_PER_ROLE).to_dicts():
+        for r in ranked[role]:
             rec = records.get(r["champion"])
             champs.append(
                 {
                     "champion": r["champion"],
-                    "picks": int(r["picks"]),
+                    "picks": int(r["games"]),
                     "wins": int(r["wins"]),
+                    "usage_score": r["score"],
                     "shrunk_wr": _num(rec["shrunk_wr"]) if rec else None,
                     "edge": _num(rec["edge"]) if rec else None,
-                    "low_data": int(r["picks"]) < LOW_DATA_N,
+                    "low_data": int(r["games"]) < LOW_DATA_N,
                     "build": _build_path(ctx, r["champion"], role),
                 }
             )

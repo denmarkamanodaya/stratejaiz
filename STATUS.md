@@ -24,6 +24,8 @@ by **Jan 11**. Rules summary: [`docs/05-rules-and-judging.md`](docs/05-rules-and
 
 ## Next step
 
+**2026-11-23 Usage score + Settings (D-108).** Quick-load lineups on the Draft Score; Settings screen with a live preview for the usage score. 133 tests, e2e 29/29.
+
 **Next (2026-11-23, owner):** quick-load lineups and a central usage score with a Settings screen (D-108), then more refinements, then PA (Turnaround).
 
 **2026-11-23 Draft layout (D-106).** Pick from the Draft Score (popover with [i] reasons), board/series/bans in tabs, their comfort under the score. Build, 127 tests, e2e 26/26.

@@ -677,3 +677,73 @@ def test_draft_score_counts_only_lanes_with_ten_games_and_flags_off_role_picks(r
     by_role = {r["role"]: r for r in score["roles"]}
     assert by_role["bot"]["ours_role_games"] < 10 and by_role["jungle"]["theirs_role_games"] < 10
     assert all(r["answer"] is None or r["answer"]["n"] >= 10 for r in score["roles"])
+
+
+@pytest.mark.skipif(not HAS_MODELS, reason="var/ artefacts not built")
+def test_likely_lineup_is_unique_skips_blocked_and_respects_min_games(real_app):
+    app, ctx, (_, b) = real_app
+    first = json.loads(call(app, "GET", f"/v1/draft/lineup?team={b}")[2])
+    picked = [r["champion"] for r in first["rows"] if r["champion"]]
+    blocked = picked[0]
+
+    status, _, raw = call(
+        app, "GET", f"/v1/draft/lineup?team={b}&exclude={blocked.replace(' ', '%20')}"
+    )
+    second = json.loads(raw)
+
+    champs = [r["champion"] for r in second["rows"] if r["champion"]]
+    assert status == 200
+    assert len(picked) == len(set(picked)) and len(champs) == len(set(champs))
+    assert blocked not in champs
+    assert all(r["games"] >= ctx.settings.usage.min_games for r in second["rows"] if r["champion"])
+
+
+@pytest.mark.skipif(not HAS_MODELS, reason="var/ artefacts not built")
+def test_settings_preview_reorders_and_saving_changes_shrinkage(real_app, tmp_path):
+    app, ctx, (_, b) = real_app
+    base = {"weight_win_rate": 1.0, "prior_games": 10, "games_cap": 20, "min_games": 1}
+    by_wr = json.loads(
+        call(app, "POST", "/v1/settings/preview", {"settings": {"usage": base}, "team": b})[2]
+    )
+    by_games = json.loads(
+        call(
+            app,
+            "POST",
+            "/v1/settings/preview",
+            {"settings": {"usage": {**base, "weight_win_rate": 0.0}}, "team": b},
+        )[2]
+    )
+    bad = call(app, "PUT", "/v1/settings", {"usage": {**base, "weight_win_rate": 2}})[0]
+
+    original_dir, original = ctx.var_dir, ctx.settings
+    ctx.var_dir = tmp_path  # never touch the real var/settings.json
+    try:
+        from stratejaiz.advise.team_champions import team_records
+
+        before = team_records(ctx).filter(pl.col("team_id") == b)["shrunk_wr"].to_list()
+        saved = call(app, "PUT", "/v1/settings", {"usage": {**base, "prior_games": 40}})
+        after = team_records(ctx).filter(pl.col("team_id") == b)["shrunk_wr"].to_list()
+    finally:
+        ctx.var_dir, ctx.settings = original_dir, original
+
+    order = lambda p: [[c["champion"] for c in rows] for rows in p["roles"].values()]  # noqa: E731
+    assert order(by_wr) != order(by_games)
+    assert bad == 422
+    assert saved[0] == 200 and (tmp_path / "settings.json").exists()
+    assert before != after
+
+
+def test_settings_are_read_only_on_the_hosted_demo():
+    app = create_app(FakeContext(), _config(True))
+    login = call(app, "POST", "/v1/login", {"password": "correct horse battery"})
+    cookie = login[1].get("set-cookie", "").split(";")[0]
+
+    status, _, body = call(
+        app,
+        "PUT",
+        "/v1/settings",
+        {"usage": {"weight_win_rate": 0.5, "prior_games": 10, "games_cap": 20, "min_games": 3}},
+        headers={"cookie": cookie},
+    )
+
+    assert status == 403 and json.loads(body)["error"]["code"] == "SETTINGS_READ_ONLY"

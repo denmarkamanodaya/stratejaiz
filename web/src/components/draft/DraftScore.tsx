@@ -24,6 +24,8 @@ interface DraftScoreProps {
   locked: Set<string>;
   used: Set<string>;
   onSetRole: (who: "ours" | "theirs", role: Role, champion: string | null) => void;
+  /** Fill a side from its likely lineup (usage score); returns a one-line result. */
+  onLoadLineup: (who: "ours" | "theirs", replace: boolean) => Promise<string>;
 }
 
 const DEBOUNCE_MS = 150;
@@ -51,6 +53,13 @@ export function DraftScore(props: DraftScoreProps) {
   const { ourTeam, theirTeam, patch, draft, seriesPicks, byRole } = props;
   const [score, setScore] = useState<Score | null>(null);
   const [open, setOpen] = useState<{ who: "ours" | "theirs"; role: Role } | null>(null);
+  const [replace, setReplace] = useState(false);
+  const [loadMsg, setLoadMsg] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const load = async (who: "ours" | "theirs") => {
+    setBusy(true);
+    try { setLoadMsg(await props.onLoadLineup(who, replace)); } finally { setBusy(false); }
+  };
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -110,6 +119,14 @@ export function DraftScore(props: DraftScoreProps) {
         <Meter label="Comfort" value={score.comfort.score} n={score.comfort.n} hint="How much our players have played their picks: 20+ games each counts as full comfort" />
         <Meter label="Counter coverage" value={score.coverage.score} n={score.coverage.n}
           hint="Share of their picks we have an answer to (lane win 52%+ over 10+ games), from our player's pool when possible" />
+      </div>
+      <div className="ds-load">
+        <button type="button" className="iconbtn" disabled={busy} onClick={() => load("theirs")}
+          title="Fill their roles with the champions they play best, by usage score (Settings)">Load their likely lineup</button>
+        <button type="button" className="iconbtn" disabled={busy} onClick={() => load("ours")}
+          title="Fill our roles with the champions we play best, by usage score (Settings)">Load our likely lineup</button>
+        <label className="meta ds-mode"><input type="checkbox" checked={replace} onChange={(e) => setReplace(e.target.checked)} /> Replace picks already made</label>
+        {loadMsg && <span className="meta">{loadMsg}</span>}
       </div>
       <div className="ds-table" role="table" aria-label="Draft by role">
         <div className="ds-row head" role="row"><span>Role</span><span>Our pick · comfort</span><span>Their pick · lane</span><span>Best answer to them</span></div>

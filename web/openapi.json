@@ -1473,6 +1473,44 @@
     "title": "LineOut",
     "type": "object"
    },
+   "LineupOut": {
+    "properties": {
+     "patch": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Patch"
+     },
+     "rows": {
+      "items": {
+       "$ref": "#/components/schemas/UsageRow"
+      },
+      "title": "Rows",
+      "type": "array"
+     },
+     "team": {
+      "title": "Team",
+      "type": "string"
+     },
+     "team_id": {
+      "title": "Team Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "team_id",
+     "team",
+     "patch",
+     "rows"
+    ],
+    "title": "LineupOut",
+    "type": "object"
+   },
    "MatchPrepOut": {
     "properties": {
      "builds": {
@@ -2891,6 +2929,74 @@
     "title": "PoolPick",
     "type": "object"
    },
+   "PreviewOut": {
+    "properties": {
+     "patch": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Patch"
+     },
+     "roles": {
+      "additionalProperties": {
+       "items": {
+        "$ref": "#/components/schemas/UsageRow"
+       },
+       "type": "array"
+      },
+      "title": "Roles",
+      "type": "object"
+     },
+     "team": {
+      "title": "Team",
+      "type": "string"
+     }
+    },
+    "required": [
+     "team",
+     "patch",
+     "roles"
+    ],
+    "title": "PreviewOut",
+    "type": "object"
+   },
+   "PreviewRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "patch": {
+      "anyOf": [
+       {
+        "maxLength": 10,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Patch"
+     },
+     "settings": {
+      "$ref": "#/components/schemas/SettingsIO"
+     },
+     "team": {
+      "maxLength": 20,
+      "minLength": 1,
+      "title": "Team",
+      "type": "string"
+     }
+    },
+    "required": [
+     "settings",
+     "team"
+    ],
+    "title": "PreviewRequest",
+    "type": "object"
+   },
    "Quant": {
     "properties": {
      "low_data": {
@@ -3226,6 +3332,40 @@
      "team"
     ],
     "title": "ScoutRequest",
+    "type": "object"
+   },
+   "SettingsIO": {
+    "additionalProperties": false,
+    "properties": {
+     "usage": {
+      "$ref": "#/components/schemas/UsageSettingsIO"
+     }
+    },
+    "required": [
+     "usage"
+    ],
+    "title": "SettingsIO",
+    "type": "object"
+   },
+   "SettingsOut": {
+    "properties": {
+     "current": {
+      "$ref": "#/components/schemas/SettingsIO"
+     },
+     "defaults": {
+      "$ref": "#/components/schemas/SettingsIO"
+     },
+     "read_only": {
+      "title": "Read Only",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "current",
+     "defaults",
+     "read_only"
+    ],
+    "title": "SettingsOut",
     "type": "object"
    },
    "SideCount": {
@@ -3753,6 +3893,143 @@
     "title": "TimelineRequest",
     "type": "object"
    },
+   "UsageRow": {
+    "properties": {
+     "base_wr": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Base Wr"
+     },
+     "champion": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Champion"
+     },
+     "games": {
+      "default": 0,
+      "title": "Games",
+      "type": "integer"
+     },
+     "low_data": {
+      "default": true,
+      "title": "Low Data",
+      "type": "boolean"
+     },
+     "n": {
+      "default": 0,
+      "title": "N",
+      "type": "integer"
+     },
+     "role": {
+      "title": "Role",
+      "type": "string"
+     },
+     "score": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Score"
+     },
+     "shrunk_wr": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Shrunk Wr"
+     },
+     "volume": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Volume"
+     },
+     "win_rate": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Win Rate"
+     },
+     "wins": {
+      "default": 0,
+      "title": "Wins",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "role",
+     "champion"
+    ],
+    "title": "UsageRow",
+    "type": "object"
+   },
+   "UsageSettingsIO": {
+    "additionalProperties": false,
+    "properties": {
+     "games_cap": {
+      "maximum": 100.0,
+      "minimum": 5.0,
+      "title": "Games Cap",
+      "type": "integer"
+     },
+     "min_games": {
+      "maximum": 20.0,
+      "minimum": 1.0,
+      "title": "Min Games",
+      "type": "integer"
+     },
+     "prior_games": {
+      "maximum": 50.0,
+      "minimum": 0.0,
+      "title": "Prior Games",
+      "type": "number"
+     },
+     "weight_win_rate": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Weight Win Rate",
+      "type": "number"
+     }
+    },
+    "required": [
+     "weight_win_rate",
+     "prior_games",
+     "games_cap",
+     "min_games"
+    ],
+    "title": "UsageSettingsIO",
+    "type": "object"
+   },
    "UsualPick": {
     "properties": {
      "build": {
@@ -3798,6 +4075,17 @@
        }
       ],
       "title": "Shrunk Wr"
+     },
+     "usage_score": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Usage Score"
      },
      "wins": {
       "title": "Wins",
@@ -4108,6 +4396,74 @@
      }
     },
     "summary": "Draft Board"
+   }
+  },
+  "/v1/draft/lineup": {
+   "get": {
+    "operationId": "draft_lineup_v1_draft_lineup_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "team",
+      "required": true,
+      "schema": {
+       "maxLength": 20,
+       "title": "Team",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "patch",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 10,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Patch"
+      }
+     },
+     {
+      "in": "query",
+      "name": "exclude",
+      "required": false,
+      "schema": {
+       "default": "",
+       "maxLength": 2000,
+       "title": "Exclude",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LineupOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Draft Lineup"
    }
   },
   "/v1/draft/playbook": {
@@ -4807,6 +5163,116 @@
      }
     },
     "summary": "Scout Route"
+   }
+  },
+  "/v1/settings": {
+   "get": {
+    "operationId": "get_settings_v1_settings_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SettingsOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Settings"
+   },
+   "put": {
+    "operationId": "put_settings_v1_settings_put",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SettingsIO"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SettingsOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Put Settings"
+   }
+  },
+  "/v1/settings/preview": {
+   "post": {
+    "operationId": "preview_settings_v1_settings_preview_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PreviewRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PreviewOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Preview Settings"
+   }
+  },
+  "/v1/settings/reset": {
+   "post": {
+    "operationId": "reset_settings_v1_settings_reset_post",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SettingsOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Reset Settings"
    }
   },
   "/v1/state/advise": {

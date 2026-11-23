@@ -23,6 +23,7 @@ from fastapi.responses import (
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from stratejaiz import settings as settings_mod
 from stratejaiz.advise import (
     champions,
     draft_analysis,
@@ -32,6 +33,7 @@ from stratejaiz.advise import (
     planning,
     scout,
     team_champions,
+    usage,
 )
 from stratejaiz.advise.context import ROLES, AdviceError, Context
 from stratejaiz.advise.match import check_match_inputs, match_prep
@@ -49,6 +51,7 @@ from stratejaiz.api.schemas import (
     DraftScoreOut,
     DraftScoreRequest,
     ItemClockRequest,
+    LineupOut,
     MatchPrepOut,
     MatchRequest,
     MatchupDetailOut,
@@ -56,7 +59,11 @@ from stratejaiz.api.schemas import (
     OrgOut,
     PlanTimelineRequest,
     PlaybookOut,
+    PreviewOut,
+    PreviewRequest,
     ScoutRequest,
+    SettingsIO,
+    SettingsOut,
     Side,
     StateRequest,
     TimelineOut,
@@ -229,6 +236,59 @@ def create_app(
         champion: str, patch: str | None = Query(None, max_length=10)
     ) -> dict[str, Any]:
         return team_champions.teams_on_champion(ctx, champion, patch)
+
+    def _settings_out() -> dict[str, Any]:
+        return {
+            "current": ctx.settings.model_dump(),
+            "defaults": settings_mod.defaults().model_dump(),
+            "read_only": config.demo_auth or ctx.var_dir is None,
+        }
+
+    @app.get("/v1/settings", response_model=SettingsOut)
+    def get_settings() -> dict[str, Any]:
+        return _settings_out()
+
+    def _store(new: settings_mod.Settings) -> Response | dict[str, Any]:
+        # The hosted demo (auth on, read-only filesystem) keeps the defaults for every judge.
+        if config.demo_auth or ctx.var_dir is None:
+            return _error(403, "SETTINGS_READ_ONLY", "settings can't be changed on the hosted demo")
+        settings_mod.save_settings(ctx.var_dir, new)
+        ctx.settings = new
+        ctx.cache.clear()
+        return _settings_out()
+
+    @app.put("/v1/settings", response_model=SettingsOut)
+    def put_settings(body: SettingsIO) -> Any:
+        return _store(settings_mod.Settings.model_validate(body.model_dump()))
+
+    @app.post("/v1/settings/reset", response_model=SettingsOut)
+    def reset_settings() -> Any:
+        return _store(settings_mod.defaults())
+
+    @app.post("/v1/settings/preview", response_model=PreviewOut)
+    def preview_settings(body: PreviewRequest) -> dict[str, Any]:
+        orgs._check(ctx, body.team, body.patch)
+        proposed = settings_mod.UsageSettings.model_validate(body.settings.usage.model_dump())
+        return {
+            "team": ctx.team_names[body.team],
+            "patch": body.patch,
+            "roles": usage.top_by_role(ctx, body.team, body.patch, 3, proposed),
+        }
+
+    @app.get("/v1/draft/lineup", response_model=LineupOut)
+    def draft_lineup(
+        team: str = Query(..., max_length=20),
+        patch: str | None = Query(None, max_length=10),
+        exclude: str = Query("", max_length=2000),
+    ) -> dict[str, Any]:
+        orgs._check(ctx, team, patch)
+        blocked = {c.strip() for c in exclude.split(",") if c.strip()}
+        return {
+            "team_id": team,
+            "team": ctx.team_names[team],
+            "patch": patch,
+            "rows": usage.likely_lineup(ctx, team, patch, blocked),
+        }
 
     @app.get("/v1/draft/playbook", response_model=PlaybookOut)
     def draft_playbook(

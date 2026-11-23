@@ -516,6 +516,7 @@ class UsualPick(BaseModel):
     champion: str
     picks: int
     wins: int
+    usage_score: float | None = None
     shrunk_wr: float | None
     edge: float | None
     low_data: bool
@@ -629,6 +630,59 @@ class DraftScoreOut(BaseModel):
     comfort: ScorePart
     coverage: ScorePart
     roles: list[RoleScore]
+
+
+class UsageSettingsIO(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    weight_win_rate: float = Field(ge=0.0, le=1.0)
+    prior_games: float = Field(ge=0.0, le=50.0)
+    games_cap: int = Field(ge=5, le=100)
+    min_games: int = Field(ge=1, le=20)
+
+
+class SettingsIO(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    usage: UsageSettingsIO
+
+
+class SettingsOut(BaseModel):
+    current: SettingsIO
+    defaults: SettingsIO
+    read_only: bool
+
+
+class UsageRow(BaseModel):
+    role: str
+    champion: str | None
+    games: int = 0
+    wins: int = 0
+    win_rate: float | None = None
+    shrunk_wr: float | None = None
+    base_wr: float | None = None
+    volume: float | None = None
+    score: float | None = None
+    n: int = 0
+    low_data: bool = True
+
+
+class LineupOut(BaseModel):
+    team_id: str
+    team: str
+    patch: str | None
+    rows: list[UsageRow]
+
+
+class PreviewRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    settings: SettingsIO
+    team: str = Field(min_length=1, max_length=20)
+    patch: str | None = Field(default=None, max_length=10)
+
+
+class PreviewOut(BaseModel):
+    team: str
+    patch: str | None
+    roles: dict[str, list[UsageRow]]
 
 
 class ChampionStatsOut(BaseModel):

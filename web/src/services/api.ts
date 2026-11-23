@@ -15,6 +15,10 @@ export type Role = Pick["role"];
 
 export type ChampionStats = S["ChampionStatsOut"];
 export type Org = S["OrgOut"];
+export type SettingsOut = S["SettingsOut"];
+export type SettingsIO = S["SettingsIO"];
+export type Lineup = S["LineupOut"];
+export type UsagePreview = S["PreviewOut"];
 export type Playbook = S["PlaybookOut"];
 export type DraftScore = S["DraftScoreOut"];
 export type MatchupDetail = S["MatchupDetailOut"];
@@ -34,7 +38,7 @@ export class ApiError extends Error {
 
 const BASE = import.meta.env.VITE_API_URL ?? "";
 
-async function request<T>(method: "GET" | "POST", path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
+async function request<T>(method: "GET" | "POST" | "PUT", path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
   const init: RequestInit = { method, credentials: "same-origin" };
   if (signal) init.signal = signal;
   if (body !== undefined) {
@@ -62,6 +66,15 @@ async function request<T>(method: "GET" | "POST", path: string, body?: unknown, 
 
 export const api = {
   meta: (signal?: AbortSignal) => request<Meta>("GET", "/v1/meta", undefined, signal),
+  settings: (signal?: AbortSignal) => request<SettingsOut>("GET", "/v1/settings", undefined, signal),
+  saveSettings: (body: SettingsIO) => request<SettingsOut>("PUT", "/v1/settings", body),
+  resetSettings: () => request<SettingsOut>("POST", "/v1/settings/reset", {}),
+  previewSettings: (body: S["PreviewRequest"], signal?: AbortSignal) => request<UsagePreview>("POST", "/v1/settings/preview", body, signal),
+  lineup: (team: string, patch: string | null, exclude: string[], signal?: AbortSignal) => {
+    const q: Record<string, string> = { team, exclude: exclude.join(",") };
+    if (patch) q.patch = patch;
+    return request<Lineup>("GET", `/v1/draft/lineup?${new URLSearchParams(q).toString()}`, undefined, signal);
+  },
   playbook: (team: string, patch: string | null, signal?: AbortSignal) =>
     request<Playbook>("GET", `/v1/draft/playbook?${new URLSearchParams(patch ? { team, patch } : { team }).toString()}`, undefined, signal),
   draftScore: (body: S["DraftScoreRequest"], signal?: AbortSignal) => request<DraftScore>("POST", "/v1/draft/score", body, signal),

@@ -140,3 +140,8 @@ button.link { font-size: 11px; background: none; border: 0; color: var(--us); pa
 .legend .info-btn { cursor: default; }
 .legend .num.win { color: var(--good); }
 .legend .num.loss { color: var(--bad); }
+
+/* Quick load (D-108) */
+.ds-load { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+.ds-mode { display: inline-flex; gap: 6px; align-items: center; }
+.usage { color: var(--gold); font-weight: 600; }

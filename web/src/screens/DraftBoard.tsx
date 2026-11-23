@@ -12,7 +12,7 @@ import { DraftSlots } from "../components/draft/DraftSlots";
 import { SeriesGrid } from "../components/draft/SeriesGrid";
 import { assignRoles, bansOf, emptyDraft, type GameDraft, isComplete, lockedBy, nextEmpty, ORDER, ownerOf,
   picksOf, primaryRole, setRolePick, usedIn } from "../lib/draft";
-import { ROLES } from "../lib/format";
+import { ROLE_LABEL, ROLES } from "../lib/format";
 import { ApiError, api, type DraftBoard, type Meta, type Playbook as Book, type Role } from "../services/api";
 
 const DEBOUNCE_MS = 150;
@@ -118,6 +118,36 @@ export function DraftBoardScreen({ meta, setup, onSetup, onOpenPrep }: DraftBoar
   const onSetRole = (who: "ours" | "theirs", role: Role, champion: string | null) =>
     setDraft(setRolePick(draft, who, role, champion, byRole));
 
+  // Quick load (D-108): one champion per role from the team's usage scores, skipping locks and
+  // champions already used; "replace" frees that side's own picks first.
+  const onLoadLineup = async (who: "ours" | "theirs", replace: boolean): Promise<string> => {
+    const team = who === "ours" ? setup.ourTeam : setup.theirTeam;
+    const teamName = who === "ours" ? ourName : theirName;
+    const current = assignRoles(picksOf(draft, who), byRole);
+    const own = new Set(replace ? current.map((p) => p.champion) : []);
+    const exclude = [...new Set([...locked, ...used])].filter((c) => !own.has(c));
+    try {
+      const lineup = await api.lineup(team, who === "theirs" ? scopePatch : null, exclude);
+      let next = draft;
+      const filled: string[] = [];
+      const missing: string[] = [];
+      for (const row of lineup.rows) {
+        const role = row.role as Role;
+        const has = current.some((p) => p.role === role);
+        if (has && !replace) continue;
+        if (!row.champion) { missing.push(ROLE_LABEL[role] ?? role); continue; }
+        next = setRolePick(next, who, role, row.champion, byRole);
+        filled.push(ROLE_LABEL[role] ?? role);
+      }
+      setDraft(next);
+      const window = who === "theirs" && scopePatch ? `patch ${scopePatch}` : "all patches";
+      return `Loaded ${filled.length} role${filled.length === 1 ? "" : "s"} for ${teamName} (${window})` +
+        (missing.length ? `; no champion with enough games for ${missing.join(", ")}` : "") + ".";
+    } catch (e) {
+      return e instanceof ApiError ? e.message : String(e);
+    }
+  };
+
   const boardTab = seriesOver
     ? <section className="panel"><p className="meta">All {setup.bestOf} games of the series are drafted. Reopen the last game to edit it.</p></section>
     : (
@@ -140,7 +170,7 @@ export function DraftBoardScreen({ meta, setup, onSetup, onOpenPrep }: DraftBoar
         seriesPicks={setup.seriesPicks} byRole={byRole}
         pickSuggestions={board && !loading ? board.pick_suggestions : null} pickRole={optRole} onPickRole={setOptRole}
         theirUsual={book?.roles ?? null} theirName={theirName} champions={allChamps} locked={locked} used={used}
-        onSetRole={onSetRole} />
+        onSetRole={onSetRole} onLoadLineup={onLoadLineup} />
       {board ? <TheirComfort board={board} /> : !error && <div className="panel skeleton">Loading their comfort picks…</div>}
       {error && <div className="error" role="alert">{error}</div>}
       <DraftTabs tabs={[

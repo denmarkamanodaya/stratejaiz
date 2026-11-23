@@ -26,6 +26,9 @@ export function DraftLegend() {
             the champion's usual win rate. Small records are pulled toward that average (as if they had also played 10 average games).</dd></div>
         <div><dt><span className="info-btn" aria-hidden="true">i</span></dt>
           <dd>Hover or click for the reason behind a suggestion, e.g. "vs Renekton · our TOP: 16 games, 69% WR · our player's pool".</dd></div>
+        <div><dt><span className="usage">score 62</span></dt>
+          <dd>Usage score (0–100): how effective a team is with a champion, from its win rate and how often it plays it. The
+            formula and its weights live in Settings; it ranks "They usually pick" and the quick-load lineups.</dd></div>
         <div><dt>Likely X</dt>
           <dd>Before they pick a role: their most-played champion there in the chosen patch window.</dd></div>
         <div><dt>Greyed champion</dt>
