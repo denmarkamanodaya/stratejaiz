@@ -2,6 +2,18 @@
 
 Gotchas found while working with the data, newest first. Add a dated entry whenever something costs time.
 
+## 2026-11-23: P5 modelling lessons
+
+| Finding | Detail | Consequence |
+|---|---|---|
+| Frames are not independent | ~65 frames per game; deep or weighted trees learn game identity | Shallow trees with 3,000-row leaves; one weight per game in M5 |
+| Patch decay hurts tree models | Half-life-3 weights cut the effective sample to a few patches: holdout log loss 0.580 vs 0.546 unweighted | Decay stays for descriptive stats, not for M1/M2 (D-76, D-77) |
+| Gold x clock is a strong baseline | Extra state features buy ~3% log loss; gold/XP share features added nothing | Report the honest gain; don't chase the 5% target with leakage |
+| Comps memorise games | An FM with state + champion one-hots overfit within one epoch (holdout 0.624) | State as a fixed M1 offset; comp-only FM; still no win over M1 |
+| Champion matchups are weak signal | Lane-level win prediction barely beats "blue side wins 56.7%" | Counters lean on intervals, n and lane GD15, not a confident verdict |
+| Polars boolean sums are unsigned | `a.sum() - b.sum()` on booleans wraps around instead of going negative; "skirmish" fired on 51% of frames | Cast to Int64 before subtracting (test pins it) |
+| OpenMP start-up dominates one-row predicts | HistGradientBoosting: 8-11 ms per row with default threads, 0.55 ms with one | `OMP_NUM_THREADS=1` when serving (D-81) |
+
 ## 2026-11-23: P4 gold-layer findings
 
 | Finding | Detail | Consequence |

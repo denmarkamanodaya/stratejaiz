@@ -11,12 +11,15 @@ import json
 import sys
 import time
 from collections.abc import Sequence
+from pathlib import Path
 
 import polars as pl
 
 from stratejaiz.config import Config, load_config
 from stratejaiz.ingest.build import build_bronze
 from stratejaiz.ingest.reconcile import reconcile
+from stratejaiz.ml.report import write_eval_report
+from stratejaiz.ml.train import train_all
 from stratejaiz.model.build import build_silver
 from stratejaiz.sources.local_feed import LocalFeedSource
 from stratejaiz.static.build import build_static
@@ -121,6 +124,31 @@ def _gold(config: Config) -> int:
     return 0 if not failed else 1
 
 
+def _train(config: Config) -> int:
+    if not (config.var_dir / "silver" / "games.parquet").exists():
+        print("stratejaiz train: run `stratejaiz build` first", file=sys.stderr)
+        return 1
+    r = train_all(config.var_dir)
+    print(
+        f"train: {r['seconds']}s; M1 holdout log loss {r['m1']['holdout']['log_loss']} vs baseline "
+        f"{r['m1']['baseline_holdout']['log_loss']} ({r['m1']['improvement_vs_baseline']:+.1%}); "
+        f"M2 winner {r['m2']['winner']}; M5 served {r['m5']['served']}; "
+        f"M7 served {r['m7']['served']}; "
+        f"M3 query {r['m3']['query_ms']} ms; metrics {config.var_dir / 'models' / 'metrics.json'}"
+    )
+    return 0
+
+
+def _eval(config: Config) -> int:
+    metrics_path = config.var_dir / "models" / "metrics.json"
+    if not metrics_path.exists():
+        print("stratejaiz eval: run `stratejaiz train` first", file=sys.stderr)
+        return 1
+    path = write_eval_report(metrics_path, Path("docs") / "eval")
+    print(f"eval: wrote {path}")
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Parse arguments, build config once, and run one command. Returns the exit code."""
     args = _parser().parse_args(argv)
@@ -128,6 +156,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     _ensure_var(config)
     if args.command == "build":
         return _build(config, args.workers, args.limit)
+    if args.command == "train":
+        return _train(config)
+    if args.command == "eval":
+        return _eval(config)
     print(f"stratejaiz {args.command}: not implemented yet ({COMMANDS[args.command]})")
     return 2
 

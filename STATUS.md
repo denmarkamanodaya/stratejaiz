@@ -11,8 +11,8 @@ by **Jan 11**. Rules summary: [`docs/05-rules-and-judging.md`](docs/05-rules-and
 | P1 | Ingest → bronze | Nov 24–28 | Done 2026-11-23 (commit `ad26840`), except task 5 (Riot crawler, PR) | [phase-1](docs/phases/phase-1-ingest.md) |
 | P2 | Silver tables + role inference | Nov 29–Dec 4 | Done 2026-11-23 (commit `f3ce82f`), except the owner's 20-game hand check | [phase-2](docs/phases/phase-2-silver-roles.md) |
 | P3 | Static data (Data Dragon) | Dec 1–3 (parallel) | Done 2026-11-23 (commit `7180192`) | [phase-3](docs/phases/phase-3-static-data.md) |
-| P4 | Stats + champion profiles + opponent intelligence | Dec 5–11 | Done 2026-11-23 (early) | [phase-4](docs/phases/phase-4-stats.md) |
-| P5 | Training (the brain: M1–M5, M7) | Dec 12–20 | Planned | [phase-5](docs/phases/phase-5-training.md) |
+| P4 | Stats + champion profiles + opponent intelligence | Dec 5–11 | Done 2026-11-23 (commit `a024196`, pushed) | [phase-4](docs/phases/phase-4-stats.md) |
+| P5 | Training (the brain: M1–M5, M7) | Dec 12–20 | Done 2026-11-23 (early); M1 5% target missed (D-76) | [phase-5](docs/phases/phase-5-training.md) |
 | P6 | Planner (chess-engine search) | Dec 21–27 | Planned | [phase-6](docs/phases/phase-6-planner.md) |
 | P7 | Advice engine + API (Match Prep) | Dec 28–Jan 1 | Planned | [phase-7](docs/phases/phase-7-advice-api.md) |
 | P8 | SPA (complete product flow) | Jan 2–5 (mock **approved 2026-11-21**) | Planned | [phase-8](docs/phases/phase-8-spa.md) |
@@ -80,7 +80,25 @@ statistics in `var/gold/suff/`. Exit criteria:
   3 more games (1 remake, 2 with broken clocks) on top of D-65, so silver has 1,735 games (D-73).
 - D-73 (exclusions) and D-74 (team/player weighting; recency doubling deferred to PA) accepted.
 
-Next: P5 (training: M1–M5, M7).
+Repo: private GitHub remote `denmarkamanodaya/stratejaiz` created 2026-11-23 (owner yes); public
+at submission (D-82).
+
+P5 done 2026-11-23. `uv run stratejaiz train` (~72 s) fits every model on patches before 16.7,
+scores it on 16.7+ (36,810 team-frames; series never straddle the split), refits on all games and
+saves to `var/models/`. `uv run stratejaiz eval` writes `docs/eval/2026-11-23-models.md`. Exit criteria:
+- M1: holdout log loss 0.5455 vs baseline 0.5629, **3.1% better: the 5% target is missed** (D-76).
+  ECE 0.024; reliability data saved. M1 is served because it beats the baseline.
+- M2 winner recorded: M2 (0.6871) beats the P4 table (0.6966) and side-only (0.6887) (D-77).
+- M5 vs M1: M5 0.5483 vs M1 0.5455, so M1 stays the planner's evaluation (D-79). M7 vs league:
+  team-aware 1.7060 vs league 1.7074, team-aware served (D-80).
+- Latency: M3 query 0.2 ms, M2 0.1 ms; M1 0.55 ms single-threaded (8 ms with default OpenMP
+  threads, so serving pins one thread, D-81).
+- M4 sanity: taking Baron has positive dWP in 100% of 105 late states; quiet 3 minutes dWP +0.0002.
+- Unit tests: feature build on synthetic frames, no series in both train and test, FM gradient
+  check, state index, action labels (incl. the unsigned-count bug), policy, spike bumps (81 total).
+- Not built: the draft win model (stretch, first on the cut list).
+
+Next: P6 (planner: expectimax over M7 replies, M6 transitions).
 
 ## Cut order if behind
 
