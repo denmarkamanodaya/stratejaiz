@@ -45,7 +45,7 @@ from stratejaiz.api.schemas import (
     TimelineRequest,
 )
 from stratejaiz.config import Config
-from stratejaiz.model.zones import ZONES
+from stratejaiz.model.zones import MAP_GEOMETRY, ZONES
 
 OPEN_PATHS = {"/healthz", "/login", "/v1/login"}
 FAILED_LOGIN_DELAY_S = 0.5
@@ -185,6 +185,10 @@ def create_app(ctx: Context, config: Config, web_dist: Path | None = None) -> Fa
             "roles": list(ROLES),
             "items": completed,
             "zones": list(ZONES),
+            "map": MAP_GEOMETRY,
+            "ddragon_version": str(items_static["ddragon_version"][0])
+            if items_static.height
+            else "",
         }
 
     @app.post("/v1/match/prep", response_model=MatchPrepOut)

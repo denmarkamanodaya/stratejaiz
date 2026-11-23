@@ -1,0 +1,85 @@
+// The only module that calls fetch (CLAUDE.md rule 6). Shapes come from the generated OpenAPI types.
+import type { components } from "../generated/api";
+
+export type S = components["schemas"];
+export type Meta = S["MetaOut"];
+export type MatchRequest = S["MatchRequest"];
+export type TimelineRequest = S["TimelineRequest"];
+export type Timeline = S["TimelineOut"];
+export type Frame = S["Frame"];
+export type MatchPrep = S["MatchPrepOut"];
+export type Decision = S["DecisionOut"];
+export type CounterRow = S["CounterRow"];
+export type Pick = S["Pick"];
+export type Role = Pick["role"];
+
+/** Draft board (the API returns a plain object; these are the fields the UI reads). */
+export interface DraftBoard {
+  game_number: number;
+  locked: string[];
+  their_pools: Record<string, { player: string; comfort: { champion: string; n: number; wr: number; low_data: boolean }[] }>;
+  ban_suggestions: { champion: string; score: number }[];
+  our_pools: Record<string, { champion: string; n: number; wr: number }[]>;
+  note: string;
+}
+
+/** Scout report fields the UI reads. */
+export interface ScoutReport {
+  team_id: string;
+  name: string;
+  roster: { role: string; player_name: string; games: number }[];
+  draft_priority: Record<string, { champion: string; rate: number; n: number }[]>;
+  identity: Record<string, unknown>[];
+  tendencies: Record<string, unknown>[];
+  head_to_head: { opponent: string | null; n: number; wins: number; wr: number }[];
+}
+
+export class ApiError extends Error {
+  constructor(readonly status: number, readonly code: string, message: string) {
+    super(message);
+  }
+}
+
+const BASE = import.meta.env.VITE_API_URL ?? "";
+
+async function request<T>(method: "GET" | "POST", path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
+  const init: RequestInit = { method, credentials: "same-origin" };
+  if (signal) init.signal = signal;
+  if (body !== undefined) {
+    init.headers = { "Content-Type": "application/json" };
+    init.body = JSON.stringify(body);
+  }
+  const res = await fetch(BASE + path, init);
+  if (res.status === 401) {
+    window.location.assign("/login");
+    throw new ApiError(401, "UNAUTHORIZED", "log in first");
+  }
+  if (!res.ok) {
+    let code = "HTTP_" + res.status;
+    let message = res.statusText;
+    try {
+      const env = (await res.json()) as { error?: { code: string; message: string } };
+      if (env.error) ({ code, message } = env.error);
+    } catch {
+      // body was not the JSON envelope; keep the status text
+    }
+    throw new ApiError(res.status, code, message);
+  }
+  return (await res.json()) as T;
+}
+
+export const api = {
+  meta: (signal?: AbortSignal) => request<Meta>("GET", "/v1/meta", undefined, signal),
+  prep: (body: MatchRequest, signal?: AbortSignal) => request<MatchPrep>("POST", "/v1/match/prep", body, signal),
+  timeline: (body: TimelineRequest, signal?: AbortSignal) =>
+    request<Timeline>("POST", "/v1/match/timeline", body, signal),
+  decision: (body: TimelineRequest & { t: number }, signal?: AbortSignal) =>
+    request<Decision>("POST", "/v1/match/decision", body, signal),
+  counter: (body: S["CounterRequest"], signal?: AbortSignal) =>
+    request<CounterRow[]>("POST", "/v1/counter", body, signal),
+  draftBoard: (body: S["DraftRequest"], signal?: AbortSignal) =>
+    request<DraftBoard>("POST", "/v1/draft/board", body, signal),
+  scout: (team: string, signal?: AbortSignal) => request<ScoutReport>("POST", "/v1/scout", { team }, signal),
+  exportUrl: (kind: "prep" | "scout" | "draft", fmt: "md" | "csv", params: Record<string, string>) =>
+    `${BASE}/v1/export/${kind}.${fmt}?${new URLSearchParams(params).toString()}`,
+};

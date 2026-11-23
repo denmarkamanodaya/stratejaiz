@@ -15,7 +15,7 @@ by **Jan 11**. Rules summary: [`docs/05-rules-and-judging.md`](docs/05-rules-and
 | P5 | Training (the brain: M1–M5, M7) | Dec 12–20 | Done 2026-11-23 (commit `1cefa35`, pushed); M1 at 3.1% accepted (D-76) | [phase-5](docs/phases/phase-5-training.md) |
 | P6 | Planner (chess-engine search) | Dec 21–27 | Done 2026-11-23 (commit `0e687e9`, pushed) | [phase-6](docs/phases/phase-6-planner.md) |
 | P7 | Advice engine + API (Match Prep) | Dec 28–Jan 1 | Built 2026-11-23; first deploy waits for the owner | [phase-7](docs/phases/phase-7-advice-api.md) |
-| P8 | SPA (complete product flow) | Jan 2–5 (mock **approved 2026-11-21**) | Planned | [phase-8](docs/phases/phase-8-spa.md) |
+| P8 | SPA (complete product flow) | Jan 2–5 (mock **approved 2026-11-21**) | In progress 2026-11-23: runs locally | [phase-8](docs/phases/phase-8-spa.md) |
 | P9 | Claude game plan | Jan 6–7 | Planned | [phase-9](docs/phases/phase-9-claude-plan.md) |
 | P10 | Eval, demo, submission | Jan 8–11 (Jan 12 buffer; closes 11:00 PT) | Planned | [phase-10](docs/phases/phase-10-eval-submit.md) |
 | PA | Ad-hoc ingest + review + **Turnaround** (lost game → revised plan; hosted app; parallel teammate) | Dec 30–Jan 5 | Planned | [phase-a](docs/phases/phase-a-adhoc-review.md) |
@@ -150,7 +150,14 @@ Owner steps before the first deploy:
 4. Say go: then `STRATEJAIZ_AWS_PROFILE=<name> scripts/deploy-aws.sh` and the hosted exit checks
    (401 without cookie; timeline p95 < 500 ms on the host).
 
-Next after the deploy: P8 (SPA).
+P8 in progress 2026-11-23: `web/` (React 19 + Vite 8 + TypeScript 5.9 strict, vanilla CSS tokens from
+the approved mock). Runs locally: `uv run stratejaiz serve` then http://localhost:8000 (FastAPI serves
+`web/dist`), or `cd web && npm run dev` on :5173 with the API on :8000. Match Prep follows the mock
+(setup, verdict + override + export, map with safe lines / jungler likelihood / threat zones, player and
+enemy cards, event track + scrubber + play, options at decision points); Draft Board, Counters and
+Scouting are working first versions. Driven in Chrome on real data; `npm run build` green.
+Still to do: draft board static mock for owner approval, Junie task (event track), icons, PA review/
+Turnaround modes, light-theme screenshots for the README, browser end-to-end of the full flow.
 
 ## Cut order if behind
 

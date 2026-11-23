@@ -1,0 +1,26 @@
+/* Design tokens from the approved Match Prep mock (docs/design/match-prep-mock.html). */
+:root {
+  --bg: #f4f6f8; --surface: #ffffff; --fg: #15202b; --muted: #5a6878; --line: #d8dee6;
+  --ours: #1f56c3; --ours-soft: #e3ebfb; --theirs: #c2461b; --theirs-soft: #fbe9e2;
+  --warn: #a86a12; --warn-soft: #fbf1df; --good: #2c7a52; --good-soft: #e2f3ea;
+  --map-ground: #e9eee8; --map-lane: #c9c3b4; --map-river: #cfe0ea; --map-jungle: #dfe7da; --map-base: #d7dbe3;
+  --font-ui: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-data: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --r: 8px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f141a; --surface: #161d26; --fg: #e6ebf1; --muted: #9ba8b7; --line: #2a3442;
+    --ours: #78a0ff; --ours-soft: #1c2a46; --theirs: #ff8f63; --theirs-soft: #3a2219;
+    --warn: #e3ab4c; --warn-soft: #3a2d16; --good: #62c48f; --good-soft: #173527;
+    --map-ground: #1b2420; --map-lane: #4a4537; --map-river: #1d3340; --map-jungle: #20301f; --map-base: #262d38;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f141a; --surface: #161d26; --fg: #e6ebf1; --muted: #9ba8b7; --line: #2a3442;
+  --ours: #78a0ff; --ours-soft: #1c2a46; --theirs: #ff8f63; --theirs-soft: #3a2219;
+  --warn: #e3ab4c; --warn-soft: #3a2d16; --good: #62c48f; --good-soft: #173527;
+  --map-ground: #1b2420; --map-lane: #4a4537; --map-river: #1d3340; --map-jungle: #20301f; --map-base: #262d38;
+  color-scheme: dark;
+}

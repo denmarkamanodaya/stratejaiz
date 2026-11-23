@@ -1,0 +1,15 @@
+// Small display helpers (formatting only; every number comes from the engine).
+export const clock = (s: number): string => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
+export const pct = (p: number | null | undefined, digits = 0): string =>
+  p === null || p === undefined ? "n/a" : `${(p * 100).toFixed(digits)}%`;
+export const signedPct = (p: number, digits = 1): string => `${p >= 0 ? "+" : ""}${(p * 100).toFixed(digits)}%`;
+export const gold = (g: number | null | undefined): string => (g === null || g === undefined ? "n/a" : `${Math.round(g).toLocaleString()} g`);
+export const ROLE_LABEL: Record<string, string> = { top: "TOP", jungle: "JG", mid: "MID", bot: "BOT", support: "SUP" };
+export const ROLES = ["top", "jungle", "mid", "bot", "support"] as const;
+export const ACTION_LABEL: Record<string, string> = {
+  dragon: "Take dragon", baron: "Take Baron", herald: "Take Rift Herald", grubs: "Take void grubs",
+  tower_top: "Plates / tower top", tower_mid: "Plates / tower mid", tower_bot: "Plates / tower bot",
+  reset_farm: "Reset and farm", skirmish: "Win a skirmish",
+};
+export const ddIcon = (version: string, group: "champion" | "item", file: string): string =>
+  `https://ddragon.leagueoflegends.com/cdn/${version}/img/${group}/${file}`;

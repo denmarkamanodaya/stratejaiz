@@ -90,3 +90,26 @@ def in_fountain(x: float | None, y: float | None) -> bool:
     blue = x <= BLUE_FOUNTAIN_MAX and y <= BLUE_FOUNTAIN_MAX
     red = x >= RED_FOUNTAIN_MIN and y >= RED_FOUNTAIN_MIN
     return blue or red
+
+
+# Schematic geometry for the web map (the approved mock): drawn in game units, blue base at
+# (0, 0). Lanes run blue base -> red base; quadrants are the four jungle areas. Exported through
+# /v1/meta so the SVG and the engine share one source.
+MAP_GEOMETRY: dict[str, object] = {
+    "size": 15000,
+    "lanes": {
+        "top": [[1100, 2400], [1100, 13900], [12600, 13900]],
+        "mid": [[2400, 2400], [12600, 12600]],
+        "bot": [[2400, 1100], [13900, 1100], [13900, 12600]],
+    },
+    "quadrants": {
+        "jungle_blue_top": [[1100, 2400], [1100, 13900], [7500, 7500], [2400, 2400]],
+        "jungle_blue_bot": [[2400, 1100], [13900, 1100], [7500, 7500], [2400, 2400]],
+        "jungle_red_top": [[1100, 13900], [12600, 13900], [12600, 12600], [7500, 7500]],
+        "jungle_red_bot": [[13900, 1100], [13900, 12600], [12600, 12600], [7500, 7500]],
+    },
+    "river": [[1500, 13500], [13500, 1500]],
+    "bases": {"blue": [1300, 1300], "red": [13700, 13700]},
+    "pits": {"baron": [5000, 10400], "dragon": [9900, 4500]},
+    "diagonal": MAP_MAX * 2,  # lane depth = (x + y) / diagonal, from the blue corner
+}

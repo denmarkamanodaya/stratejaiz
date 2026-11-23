@@ -313,6 +313,8 @@ class MetaOut(BaseModel):
     roles: list[Role]
     items: list[str]
     zones: list[str]
+    map: dict[str, Any]
+    ddragon_version: str
 
 
 class ErrorBody(BaseModel):

@@ -26,6 +26,7 @@ COMMANDS: dict[str, str] = {
     "demo": "build -> train (when inputs changed) -> serve",
     "package": "deploy bundle (gold + models + app, no raw data) -> var/deploy/",
     "hash-password": "print a DEMO_PASSWORD_HASH for the hosted demo (password from stdin)",
+    "openapi": "write the API schema (no data needed) for the web client's generated types",
     "e2e": "end-to-end HTTP checks: --spawn (local server, auth on) or --base URL (running server)",
 }
 DEFAULT_WEB = Path("web") / "dist"
@@ -48,6 +49,8 @@ def _parser() -> argparse.ArgumentParser:
             )
         if name == "package":
             cmd.add_argument("--web", type=Path, default=DEFAULT_WEB)
+        if name == "openapi":
+            cmd.add_argument("--out", type=Path, default=Path("web") / "openapi.json")
         if name == "e2e":
             target = cmd.add_mutually_exclusive_group(required=True)
             target.add_argument(
@@ -240,6 +243,16 @@ def _hash_password() -> int:
     return 0
 
 
+def _openapi(out: Path) -> int:
+    from stratejaiz.api.app import create_app
+
+    schema = create_app(None, Config(Path("."), Path("var"), None, False)).openapi()
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(schema, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    print(f"openapi: wrote {out}")
+    return 0
+
+
 def _e2e(args: argparse.Namespace) -> int:
     from stratejaiz.e2e import check_base, report, spawn_and_check
 
@@ -255,6 +268,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _hash_password()
     if args.command == "e2e":
         return _e2e(args)
+    if args.command == "openapi":
+        return _openapi(args.out)
     config = load_config()
     _ensure_var(config)
     if args.command == "build":

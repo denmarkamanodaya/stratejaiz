@@ -1,0 +1,2481 @@
+{
+ "components": {
+  "schemas": {
+   "BuildOut": {
+    "properties": {
+     "champion": {
+      "title": "Champion",
+      "type": "string"
+     },
+     "core": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Core",
+      "type": "array"
+     },
+     "role": {
+      "enum": [
+       "top",
+       "jungle",
+       "mid",
+       "bot",
+       "support"
+      ],
+      "title": "Role",
+      "type": "string"
+     },
+     "situational": {
+      "items": {
+       "$ref": "#/components/schemas/SituationalItem"
+      },
+      "title": "Situational",
+      "type": "array"
+     }
+    },
+    "required": [
+     "champion",
+     "role",
+     "core",
+     "situational"
+    ],
+    "title": "BuildOut",
+    "type": "object"
+   },
+   "CounterRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "enemy": {
+      "maxLength": 40,
+      "minLength": 1,
+      "title": "Enemy",
+      "type": "string"
+     },
+     "locked": {
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 60,
+      "title": "Locked",
+      "type": "array"
+     },
+     "pool": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "maxItems": 40,
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pool"
+     },
+     "role": {
+      "enum": [
+       "top",
+       "jungle",
+       "mid",
+       "bot",
+       "support"
+      ],
+      "title": "Role",
+      "type": "string"
+     },
+     "side": {
+      "default": "blue",
+      "enum": [
+       "blue",
+       "red"
+      ],
+      "title": "Side",
+      "type": "string"
+     }
+    },
+    "required": [
+     "role",
+     "enemy"
+    ],
+    "title": "CounterRequest",
+    "type": "object"
+   },
+   "CounterRow": {
+    "properties": {
+     "champion": {
+      "title": "Champion",
+      "type": "string"
+     },
+     "ci80": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "number"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ci80"
+     },
+     "core_path": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Core Path"
+     },
+     "gd15": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Gd15"
+     },
+     "lane_death_rate": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lane Death Rate"
+     },
+     "lane_kill_rate": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lane Kill Rate"
+     },
+     "low_data": {
+      "title": "Low Data",
+      "type": "boolean"
+     },
+     "n": {
+      "title": "N",
+      "type": "integer"
+     },
+     "ours": {
+      "title": "Ours",
+      "type": "string"
+     },
+     "p_win": {
+      "title": "P Win",
+      "type": "number"
+     },
+     "role": {
+      "enum": [
+       "top",
+       "jungle",
+       "mid",
+       "bot",
+       "support"
+      ],
+      "title": "Role",
+      "type": "string"
+     },
+     "source": {
+      "title": "Source",
+      "type": "string"
+     },
+     "theirs": {
+      "title": "Theirs",
+      "type": "string"
+     }
+    },
+    "required": [
+     "role",
+     "ours",
+     "theirs",
+     "p_win",
+     "n",
+     "low_data",
+     "ci80",
+     "gd15",
+     "lane_kill_rate",
+     "lane_death_rate",
+     "source",
+     "champion",
+     "core_path"
+    ],
+    "title": "CounterRow",
+    "type": "object"
+   },
+   "DecisionOut": {
+    "properties": {
+     "alternatives": {
+      "items": {
+       "$ref": "#/components/schemas/LineOut"
+      },
+      "title": "Alternatives",
+      "type": "array"
+     },
+     "branches": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/LineOut"
+      },
+      "title": "Branches",
+      "type": "object"
+     },
+     "caveat": {
+      "title": "Caveat",
+      "type": "string"
+     },
+     "line": {
+      "$ref": "#/components/schemas/LineOut"
+     },
+     "options": {
+      "items": {
+       "$ref": "#/components/schemas/OptionOut"
+      },
+      "title": "Options",
+      "type": "array"
+     },
+     "pruned": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Pruned",
+      "type": "array"
+     },
+     "start_wp": {
+      "title": "Start Wp",
+      "type": "number"
+     },
+     "t": {
+      "title": "T",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "t",
+     "start_wp",
+     "line",
+     "alternatives",
+     "branches",
+     "options",
+     "pruned",
+     "caveat"
+    ],
+    "title": "DecisionOut",
+    "type": "object"
+   },
+   "DecisionRequest": {
+    "additionalProperties": false,
+    "description": "Match inputs plus the decision point (seconds).",
+    "properties": {
+     "game_number": {
+      "default": 1,
+      "maximum": 5.0,
+      "minimum": 1.0,
+      "title": "Game Number",
+      "type": "integer"
+     },
+     "our_team": {
+      "maxLength": 20,
+      "minLength": 1,
+      "title": "Our Team",
+      "type": "string"
+     },
+     "ours": {
+      "items": {
+       "$ref": "#/components/schemas/Pick"
+      },
+      "maxItems": 5,
+      "minItems": 5,
+      "title": "Ours",
+      "type": "array"
+     },
+     "override_t": {
+      "anyOf": [
+       {
+        "maximum": 2100.0,
+        "minimum": 0.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Override T"
+     },
+     "overrides": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "maxProperties": 10,
+      "title": "Overrides",
+      "type": "object"
+     },
+     "series_picks": {
+      "items": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "maxItems": 4,
+      "title": "Series Picks",
+      "type": "array"
+     },
+     "side": {
+      "default": "blue",
+      "enum": [
+       "blue",
+       "red"
+      ],
+      "title": "Side",
+      "type": "string"
+     },
+     "t": {
+      "maximum": 2100.0,
+      "minimum": 0.0,
+      "title": "T",
+      "type": "integer"
+     },
+     "their_team": {
+      "maxLength": 20,
+      "minLength": 1,
+      "title": "Their Team",
+      "type": "string"
+     },
+     "theirs": {
+      "items": {
+       "$ref": "#/components/schemas/Pick"
+      },
+      "maxItems": 5,
+      "minItems": 5,
+      "title": "Theirs",
+      "type": "array"
+     }
+    },
+    "required": [
+     "our_team",
+     "their_team",
+     "ours",
+     "theirs",
+     "t"
+    ],
+    "title": "DecisionRequest",
+    "type": "object"
+   },
+   "DraftRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "game_number": {
+      "default": 1,
+      "maximum": 5.0,
+      "minimum": 1.0,
+      "title": "Game Number",
+      "type": "integer"
+     },
+     "our_team": {
+      "maxLength": 20,
+      "minLength": 1,
+      "title": "Our Team",
+      "type": "string"
+     },
+     "series_picks": {
+      "items": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "maxItems": 4,
+      "title": "Series Picks",
+      "type": "array"
+     },
+     "their_team": {
+      "maxLength": 20,
+      "minLength": 1,
+      "title": "Their Team",
+      "type": "string"
+     }
+    },
+    "required": [
+     "our_team",
+     "their_team"
+    ],
+    "title": "DraftRequest",
+    "type": "object"
+   },
+   "Frame": {
+    "properties": {
+     "enemy_jungler": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Jungler"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "ours": {
+      "items": {
+       "$ref": "#/components/schemas/OurCard"
+      },
+      "title": "Ours",
+      "type": "array"
+     },
+     "phase": {
+      "title": "Phase",
+      "type": "string"
+     },
+     "t": {
+      "title": "T",
+      "type": "integer"
+     },
+     "theirs": {
+      "items": {
+       "$ref": "#/components/schemas/TheirCard"
+      },
+      "title": "Theirs",
+      "type": "array"
+     },
+     "wp": {
+      "$ref": "#/components/schemas/WinPoint"
+     }
+    },
+    "required": [
+     "t",
+     "phase",
+     "wp",
+     "ours",
+     "theirs",
+     "enemy_jungler"
+    ],
+    "title": "Frame",
+    "type": "object"
+   },
+   "HTTPValidationError": {
+    "properties": {
+     "detail": {
+      "items": {
+       "$ref": "#/components/schemas/ValidationError"
+      },
+      "title": "Detail",
+      "type": "array"
+     }
+    },
+    "title": "HTTPValidationError",
+    "type": "object"
+   },
+   "Inventory": {
+    "properties": {
+     "items": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "items_owned_p50": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Items Owned P50"
+     },
+     "low_data": {
+      "title": "Low Data",
+      "type": "boolean"
+     },
+     "n": {
+      "title": "N",
+      "type": "integer"
+     },
+     "scope": {
+      "title": "Scope",
+      "type": "string"
+     }
+    },
+    "required": [
+     "items",
+     "items_owned_p50",
+     "n",
+     "low_data",
+     "scope"
+    ],
+    "title": "Inventory",
+    "type": "object"
+   },
+   "ItemClockRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "champion": {
+      "maxLength": 40,
+      "minLength": 1,
+      "title": "Champion",
+      "type": "string"
+     },
+     "clock_s": {
+      "maximum": 4000.0,
+      "minimum": 0.0,
+      "title": "Clock S",
+      "type": "integer"
+     },
+     "enemy": {
+      "anyOf": [
+       {
+        "maxLength": 40,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Enemy"
+     },
+     "gold": {
+      "maximum": 20000.0,
+      "minimum": 0.0,
+      "title": "Gold",
+      "type": "integer"
+     },
+     "role": {
+      "enum": [
+       "top",
+       "jungle",
+       "mid",
+       "bot",
+       "support"
+      ],
+      "title": "Role",
+      "type": "string"
+     }
+    },
+    "required": [
+     "champion",
+     "role",
+     "clock_s",
+     "gold"
+    ],
+    "title": "ItemClockRequest",
+    "type": "object"
+   },
+   "Jungler": {
+    "properties": {
+     "low_data": {
+      "title": "Low Data",
+      "type": "boolean"
+     },
+     "n": {
+      "title": "N",
+      "type": "integer"
+     },
+     "scope": {
+      "title": "Scope",
+      "type": "string"
+     },
+     "zones": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Zones",
+      "type": "array"
+     }
+    },
+    "required": [
+     "zones",
+     "n",
+     "low_data",
+     "scope"
+    ],
+    "title": "Jungler",
+    "type": "object"
+   },
+   "LaneReport": {
+    "properties": {
+     "ci80": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "number"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ci80"
+     },
+     "gd15": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Gd15"
+     },
+     "lane_death_rate": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lane Death Rate"
+     },
+     "lane_kill_rate": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lane Kill Rate"
+     },
+     "low_data": {
+      "title": "Low Data",
+      "type": "boolean"
+     },
+     "n": {
+      "title": "N",
+      "type": "integer"
+     },
+     "ours": {
+      "title": "Ours",
+      "type": "string"
+     },
+     "p_win": {
+      "title": "P Win",
+      "type": "number"
+     },
+     "role": {
+      "enum": [
+       "top",
+       "jungle",
+       "mid",
+       "bot",
+       "support"
+      ],
+      "title": "Role",
+      "type": "string"
+     },
+     "source": {
+      "title": "Source",
+      "type": "string"
+     },
+     "theirs": {
+      "title": "Theirs",
+      "type": "string"
+     }
+    },
+    "required": [
+     "role",
+     "ours",
+     "theirs",
+     "p_win",
+     "n",
+     "low_data",
+     "ci80",
+     "gd15",
+     "lane_kill_rate",
+     "lane_death_rate",
+     "source"
+    ],
+    "title": "LaneReport",
+    "type": "object"
+   },
+   "LineOut": {
+    "properties": {
+     "steps": {
+      "items": {
+       "$ref": "#/components/schemas/Step"
+      },
+      "title": "Steps",
+      "type": "array"
+     },
+     "value": {
+      "title": "Value",
+      "type": "number"
+     }
+    },
+    "required": [
+     "value",
+     "steps"
+    ],
+    "title": "LineOut",
+    "type": "object"
+   },
+   "MatchPrepOut": {
+    "properties": {
+     "builds": {
+      "items": {
+       "$ref": "#/components/schemas/BuildOut"
+      },
+      "title": "Builds",
+      "type": "array"
+     },
+     "fearless": {
+      "additionalProperties": true,
+      "title": "Fearless",
+      "type": "object"
+     },
+     "game_number": {
+      "title": "Game Number",
+      "type": "integer"
+     },
+     "lanes": {
+      "items": {
+       "$ref": "#/components/schemas/LaneReport"
+      },
+      "title": "Lanes",
+      "type": "array"
+     },
+     "opponent": {
+      "additionalProperties": true,
+      "title": "Opponent",
+      "type": "object"
+     },
+     "our_team": {
+      "$ref": "#/components/schemas/TeamRef"
+     },
+     "plan": {
+      "$ref": "#/components/schemas/DecisionOut"
+     },
+     "side": {
+      "enum": [
+       "blue",
+       "red"
+      ],
+      "title": "Side",
+      "type": "string"
+     },
+     "spikes": {
+      "$ref": "#/components/schemas/SpikesOut"
+     },
+     "their_team": {
+      "$ref": "#/components/schemas/TeamRef"
+     },
+     "verdict": {
+      "$ref": "#/components/schemas/Verdict"
+     }
+    },
+    "required": [
+     "our_team",
+     "their_team",
+     "side",
+     "game_number",
+     "verdict",
+     "lanes",
+     "spikes",
+     "plan",
+     "builds",
+     "opponent",
+     "fearless"
+    ],
+    "title": "MatchPrepOut",
+    "type": "object"
+   },
+   "MatchRequest": {
+    "additionalProperties": false,
+    "description": "Both teams and comps; the input of Match Prep, the timeline and decisions.",
+    "properties": {
+     "game_number": {
+      "default": 1,
+      "maximum": 5.0,
+      "minimum": 1.0,
+      "title": "Game Number",
+      "type": "integer"
+     },
+     "our_team": {
+      "maxLength": 20,
+      "minLength": 1,
+      "title": "Our Team",
+      "type": "string"
+     },
+     "ours": {
+      "items": {
+       "$ref": "#/components/schemas/Pick"
+      },
+      "maxItems": 5,
+      "minItems": 5,
+      "title": "Ours",
+      "type": "array"
+     },
+     "series_picks": {
+      "items": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "maxItems": 4,
+      "title": "Series Picks",
+      "type": "array"
+     },
+     "side": {
+      "default": "blue",
+      "enum": [
+       "blue",
+       "red"
+      ],
+      "title": "Side",
+      "type": "string"
+     },
+     "their_team": {
+      "maxLength": 20,
+      "minLength": 1,
+      "title": "Their Team",
+      "type": "string"
+     },
+     "theirs": {
+      "items": {
+       "$ref": "#/components/schemas/Pick"
+      },
+      "maxItems": 5,
+      "minItems": 5,
+      "title": "Theirs",
+      "type": "array"
+     }
+    },
+    "required": [
+     "our_team",
+     "their_team",
+     "ours",
+     "theirs"
+    ],
+    "title": "MatchRequest",
+    "type": "object"
+   },
+   "MetaOut": {
+    "properties": {
+     "champions": {
+      "additionalProperties": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "title": "Champions",
+      "type": "object"
+     },
+     "ddragon_version": {
+      "title": "Ddragon Version",
+      "type": "string"
+     },
+     "items": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "map": {
+      "additionalProperties": true,
+      "title": "Map",
+      "type": "object"
+     },
+     "roles": {
+      "items": {
+       "enum": [
+        "top",
+        "jungle",
+        "mid",
+        "bot",
+        "support"
+       ],
+       "type": "string"
+      },
+      "title": "Roles",
+      "type": "array"
+     },
+     "rosters": {
+      "additionalProperties": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Rosters",
+      "type": "object"
+     },
+     "teams": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Teams",
+      "type": "array"
+     },
+     "zones": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Zones",
+      "type": "array"
+     }
+    },
+    "required": [
+     "teams",
+     "rosters",
+     "champions",
+     "roles",
+     "items",
+     "zones",
+     "map",
+     "ddragon_version"
+    ],
+    "title": "MetaOut",
+    "type": "object"
+   },
+   "NextItem": {
+    "properties": {
+     "item": {
+      "title": "Item",
+      "type": "string"
+     },
+     "low_data": {
+      "title": "Low Data",
+      "type": "boolean"
+     },
+     "n": {
+      "title": "N",
+      "type": "integer"
+     },
+     "share": {
+      "title": "Share",
+      "type": "number"
+     },
+     "typical_s": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Typical S"
+     }
+    },
+    "required": [
+     "item",
+     "typical_s",
+     "share",
+     "n",
+     "low_data"
+    ],
+    "title": "NextItem",
+    "type": "object"
+   },
+   "OptionOut": {
+    "properties": {
+     "action": {
+      "title": "Action",
+      "type": "string"
+     },
+     "ci90": {
+      "items": {
+       "type": "number"
+      },
+      "title": "Ci90",
+      "type": "array"
+     },
+     "dwp": {
+      "title": "Dwp",
+      "type": "number"
+     },
+     "n": {
+      "title": "N",
+      "type": "integer"
+     },
+     "share_of_similar_teams": {
+      "title": "Share Of Similar Teams",
+      "type": "number"
+     },
+     "wp_after": {
+      "title": "Wp After",
+      "type": "number"
+     }
+    },
+    "required": [
+     "action",
+     "wp_after",
+     "dwp",
+     "ci90",
+     "n",
+     "share_of_similar_teams"
+    ],
+    "title": "OptionOut",
+    "type": "object"
+   },
+   "OurCard": {
+    "properties": {
+     "champion": {
+      "title": "Champion",
+      "type": "string"
+     },
+     "gank_risk": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Risk"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "gold": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Quant"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "inventory": {
+      "$ref": "#/components/schemas/Inventory"
+     },
+     "level": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Quant"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "next_item": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/NextItem"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "role": {
+      "enum": [
+       "top",
+       "jungle",
+       "mid",
+       "bot",
+       "support"
+      ],
+      "title": "Role",
+      "type": "string"
+     },
+     "safe_line": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/SafeLine"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "role",
+     "champion",
+     "gold",
+     "level",
+     "inventory",
+     "next_item",
+     "safe_line",
+     "gank_risk"
+    ],
+    "title": "OurCard",
+    "type": "object"
+   },
+   "Pick": {
+    "additionalProperties": false,
+    "description": "One champion in a comp.",
+    "properties": {
+     "champion": {
+      "maxLength": 40,
+      "minLength": 1,
+      "title": "Champion",
+      "type": "string"
+     },
+     "player_id": {
+      "anyOf": [
+       {
+        "maxLength": 20,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Player Id"
+     },
+     "role": {
+      "enum": [
+       "top",
+       "jungle",
+       "mid",
+       "bot",
+       "support"
+      ],
+      "title": "Role",
+      "type": "string"
+     }
+    },
+    "required": [
+     "role",
+     "champion"
+    ],
+    "title": "Pick",
+    "type": "object"
+   },
+   "PlanTimelineRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "our_team": {
+      "maxLength": 20,
+      "minLength": 1,
+      "title": "Our Team",
+      "type": "string"
+     },
+     "ours": {
+      "items": {
+       "$ref": "#/components/schemas/Pick"
+      },
+      "maxItems": 5,
+      "minItems": 5,
+      "title": "Ours",
+      "type": "array"
+     },
+     "side": {
+      "default": "blue",
+      "enum": [
+       "blue",
+       "red"
+      ],
+      "title": "Side",
+      "type": "string"
+     },
+     "their_team": {
+      "maxLength": 20,
+      "minLength": 1,
+      "title": "Their Team",
+      "type": "string"
+     }
+    },
+    "required": [
+     "our_team",
+     "their_team",
+     "ours"
+    ],
+    "title": "PlanTimelineRequest",
+    "type": "object"
+   },
+   "Quant": {
+    "properties": {
+     "low_data": {
+      "title": "Low Data",
+      "type": "boolean"
+     },
+     "n": {
+      "title": "N",
+      "type": "integer"
+     },
+     "p25": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "P25"
+     },
+     "p50": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "P50"
+     },
+     "p75": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "P75"
+     },
+     "scope": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Scope"
+     }
+    },
+    "required": [
+     "n",
+     "low_data"
+    ],
+    "title": "Quant",
+    "type": "object"
+   },
+   "Reply": {
+    "properties": {
+     "fallback": {
+      "title": "Fallback",
+      "type": "boolean"
+     },
+     "n": {
+      "title": "N",
+      "type": "integer"
+     },
+     "p": {
+      "title": "P",
+      "type": "number"
+     },
+     "reply": {
+      "title": "Reply",
+      "type": "string"
+     }
+    },
+    "required": [
+     "reply",
+     "p",
+     "n",
+     "fallback"
+    ],
+    "title": "Reply",
+    "type": "object"
+   },
+   "Risk": {
+    "properties": {
+     "low_data": {
+      "title": "Low Data",
+      "type": "boolean"
+     },
+     "n": {
+      "title": "N",
+      "type": "integer"
+     },
+     "p": {
+      "title": "P",
+      "type": "number"
+     }
+    },
+    "required": [
+     "p",
+     "n",
+     "low_data"
+    ],
+    "title": "Risk",
+    "type": "object"
+   },
+   "SafeLine": {
+    "properties": {
+     "depth": {
+      "title": "Depth",
+      "type": "number"
+     },
+     "low_data": {
+      "title": "Low Data",
+      "type": "boolean"
+     },
+     "n": {
+      "title": "N",
+      "type": "integer"
+     },
+     "share_of_deaths_past_line": {
+      "title": "Share Of Deaths Past Line",
+      "type": "number"
+     }
+    },
+    "required": [
+     "depth",
+     "n",
+     "low_data",
+     "share_of_deaths_past_line"
+    ],
+    "title": "SafeLine",
+    "type": "object"
+   },
+   "ScoutRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "team": {
+      "maxLength": 20,
+      "minLength": 1,
+      "title": "Team",
+      "type": "string"
+     }
+    },
+    "required": [
+     "team"
+    ],
+    "title": "ScoutRequest",
+    "type": "object"
+   },
+   "SituationalItem": {
+    "properties": {
+     "item": {
+      "title": "Item",
+      "type": "string"
+     },
+     "n": {
+      "title": "N",
+      "type": "integer"
+     },
+     "target_s": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Target S"
+     },
+     "why": {
+      "title": "Why",
+      "type": "string"
+     }
+    },
+    "required": [
+     "item",
+     "why",
+     "n",
+     "target_s"
+    ],
+    "title": "SituationalItem",
+    "type": "object"
+   },
+   "SpikeWindow": {
+    "properties": {
+     "from": {
+      "title": "From",
+      "type": "integer"
+     },
+     "kind": {
+      "enum": [
+       "fight",
+       "danger"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "to": {
+      "title": "To",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "kind",
+     "from",
+     "to"
+    ],
+    "title": "SpikeWindow",
+    "type": "object"
+   },
+   "SpikesOut": {
+    "properties": {
+     "curve": {
+      "items": {
+       "additionalProperties": {
+        "type": "number"
+       },
+       "type": "object"
+      },
+      "title": "Curve",
+      "type": "array"
+     },
+     "spikes": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Spikes",
+      "type": "array"
+     },
+     "windows": {
+      "items": {
+       "$ref": "#/components/schemas/SpikeWindow"
+      },
+      "title": "Windows",
+      "type": "array"
+     }
+    },
+    "required": [
+     "curve",
+     "windows",
+     "spikes"
+    ],
+    "title": "SpikesOut",
+    "type": "object"
+   },
+   "StateRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "our_team": {
+      "maxLength": 20,
+      "minLength": 1,
+      "title": "Our Team",
+      "type": "string"
+     },
+     "overrides": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "maxProperties": 10,
+      "title": "Overrides",
+      "type": "object"
+     },
+     "side": {
+      "default": "blue",
+      "enum": [
+       "blue",
+       "red"
+      ],
+      "title": "Side",
+      "type": "string"
+     },
+     "t": {
+      "maximum": 2100.0,
+      "minimum": 0.0,
+      "title": "T",
+      "type": "integer"
+     },
+     "their_team": {
+      "maxLength": 20,
+      "minLength": 1,
+      "title": "Their Team",
+      "type": "string"
+     }
+    },
+    "required": [
+     "our_team",
+     "their_team",
+     "t"
+    ],
+    "title": "StateRequest",
+    "type": "object"
+   },
+   "Step": {
+    "properties": {
+     "action": {
+      "title": "Action",
+      "type": "string"
+     },
+     "dwp": {
+      "title": "Dwp",
+      "type": "number"
+     },
+     "n": {
+      "title": "N",
+      "type": "integer"
+     },
+     "replies": {
+      "items": {
+       "$ref": "#/components/schemas/Reply"
+      },
+      "title": "Replies",
+      "type": "array"
+     },
+     "t": {
+      "title": "T",
+      "type": "integer"
+     },
+     "wp_after": {
+      "title": "Wp After",
+      "type": "number"
+     }
+    },
+    "required": [
+     "t",
+     "action",
+     "wp_after",
+     "dwp",
+     "n",
+     "replies"
+    ],
+    "title": "Step",
+    "type": "object"
+   },
+   "TeamRef": {
+    "properties": {
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "name"
+    ],
+    "title": "TeamRef",
+    "type": "object"
+   },
+   "TheirCard": {
+    "properties": {
+     "champion": {
+      "title": "Champion",
+      "type": "string"
+     },
+     "gold": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Quant"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "level": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Quant"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "role": {
+      "enum": [
+       "top",
+       "jungle",
+       "mid",
+       "bot",
+       "support"
+      ],
+      "title": "Role",
+      "type": "string"
+     }
+    },
+    "required": [
+     "role",
+     "champion",
+     "gold",
+     "level"
+    ],
+    "title": "TheirCard",
+    "type": "object"
+   },
+   "TimelineOut": {
+    "properties": {
+     "decision_points": {
+      "items": {
+       "type": "integer"
+      },
+      "title": "Decision Points",
+      "type": "array"
+     },
+     "enemy_expectations": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Enemy Expectations",
+      "type": "array"
+     },
+     "frames": {
+      "items": {
+       "$ref": "#/components/schemas/Frame"
+      },
+      "title": "Frames",
+      "type": "array"
+     },
+     "notes": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Notes",
+      "type": "array"
+     },
+     "objectives": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Objectives",
+      "type": "array"
+     },
+     "our_team": {
+      "title": "Our Team",
+      "type": "string"
+     },
+     "side": {
+      "enum": [
+       "blue",
+       "red"
+      ],
+      "title": "Side",
+      "type": "string"
+     },
+     "spikes": {
+      "$ref": "#/components/schemas/SpikesOut"
+     },
+     "step_s": {
+      "title": "Step S",
+      "type": "integer"
+     },
+     "their_team": {
+      "title": "Their Team",
+      "type": "string"
+     },
+     "threat_zones": {
+      "additionalProperties": {
+       "items": {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       "type": "array"
+      },
+      "title": "Threat Zones",
+      "type": "object"
+     }
+    },
+    "required": [
+     "our_team",
+     "their_team",
+     "side",
+     "step_s",
+     "frames",
+     "spikes",
+     "objectives",
+     "threat_zones",
+     "enemy_expectations",
+     "decision_points",
+     "notes"
+    ],
+    "title": "TimelineOut",
+    "type": "object"
+   },
+   "TimelineRequest": {
+    "additionalProperties": false,
+    "description": "Match inputs plus an optional state override from clock `override_t` onward.",
+    "properties": {
+     "game_number": {
+      "default": 1,
+      "maximum": 5.0,
+      "minimum": 1.0,
+      "title": "Game Number",
+      "type": "integer"
+     },
+     "our_team": {
+      "maxLength": 20,
+      "minLength": 1,
+      "title": "Our Team",
+      "type": "string"
+     },
+     "ours": {
+      "items": {
+       "$ref": "#/components/schemas/Pick"
+      },
+      "maxItems": 5,
+      "minItems": 5,
+      "title": "Ours",
+      "type": "array"
+     },
+     "override_t": {
+      "anyOf": [
+       {
+        "maximum": 2100.0,
+        "minimum": 0.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Override T"
+     },
+     "overrides": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "maxProperties": 10,
+      "title": "Overrides",
+      "type": "object"
+     },
+     "series_picks": {
+      "items": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "maxItems": 4,
+      "title": "Series Picks",
+      "type": "array"
+     },
+     "side": {
+      "default": "blue",
+      "enum": [
+       "blue",
+       "red"
+      ],
+      "title": "Side",
+      "type": "string"
+     },
+     "their_team": {
+      "maxLength": 20,
+      "minLength": 1,
+      "title": "Their Team",
+      "type": "string"
+     },
+     "theirs": {
+      "items": {
+       "$ref": "#/components/schemas/Pick"
+      },
+      "maxItems": 5,
+      "minItems": 5,
+      "title": "Theirs",
+      "type": "array"
+     }
+    },
+    "required": [
+     "our_team",
+     "their_team",
+     "ours",
+     "theirs"
+    ],
+    "title": "TimelineRequest",
+    "type": "object"
+   },
+   "ValidationError": {
+    "properties": {
+     "ctx": {
+      "title": "Context",
+      "type": "object"
+     },
+     "input": {
+      "title": "Input"
+     },
+     "loc": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "integer"
+        }
+       ]
+      },
+      "title": "Location",
+      "type": "array"
+     },
+     "msg": {
+      "title": "Message",
+      "type": "string"
+     },
+     "type": {
+      "title": "Error Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "loc",
+     "msg",
+     "type"
+    ],
+    "title": "ValidationError",
+    "type": "object"
+   },
+   "Verdict": {
+    "properties": {
+     "basis": {
+      "title": "Basis",
+      "type": "string"
+     },
+     "lane_edge": {
+      "title": "Lane Edge",
+      "type": "number"
+     },
+     "start_wp": {
+      "title": "Start Wp",
+      "type": "number"
+     }
+    },
+    "required": [
+     "start_wp",
+     "basis",
+     "lane_edge"
+    ],
+    "title": "Verdict",
+    "type": "object"
+   },
+   "WinPoint": {
+    "properties": {
+     "basis": {
+      "title": "Basis",
+      "type": "string"
+     },
+     "n": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "N"
+     },
+     "p": {
+      "title": "P",
+      "type": "number"
+     },
+     "t": {
+      "title": "T",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "t",
+     "p",
+     "basis"
+    ],
+    "title": "WinPoint",
+    "type": "object"
+   }
+  }
+ },
+ "info": {
+  "description": "League of Legends scouting and game-plan engine (coaching tool).",
+  "title": "stratejaiz",
+  "version": "0.1.0"
+ },
+ "openapi": "3.1.0",
+ "paths": {
+  "/v1/counter": {
+   "post": {
+    "operationId": "counter_v1_counter_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CounterRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/CounterRow"
+         },
+         "title": "Response Counter V1 Counter Post",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Counter"
+   }
+  },
+  "/v1/draft/board": {
+   "post": {
+    "operationId": "draft_board_v1_draft_board_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DraftRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Draft Board V1 Draft Board Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Draft Board"
+   }
+  },
+  "/v1/export/draft.{fmt}": {
+   "get": {
+    "operationId": "export_draft_v1_export_draft__fmt__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "fmt",
+      "required": true,
+      "schema": {
+       "title": "Fmt",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "our_team",
+      "required": true,
+      "schema": {
+       "title": "Our Team",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "their_team",
+      "required": true,
+      "schema": {
+       "title": "Their Team",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "game_number",
+      "required": false,
+      "schema": {
+       "default": 1,
+       "title": "Game Number",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "locked",
+      "required": false,
+      "schema": {
+       "default": "",
+       "title": "Locked",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Export Draft"
+   }
+  },
+  "/v1/export/prep.{fmt}": {
+   "get": {
+    "operationId": "export_prep_v1_export_prep__fmt__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "fmt",
+      "required": true,
+      "schema": {
+       "title": "Fmt",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "our_team",
+      "required": true,
+      "schema": {
+       "title": "Our Team",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "their_team",
+      "required": true,
+      "schema": {
+       "title": "Their Team",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "ours",
+      "required": true,
+      "schema": {
+       "title": "Ours",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "theirs",
+      "required": true,
+      "schema": {
+       "title": "Theirs",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "side",
+      "required": false,
+      "schema": {
+       "default": "blue",
+       "title": "Side",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Export Prep"
+   }
+  },
+  "/v1/export/scout.{fmt}": {
+   "get": {
+    "operationId": "export_scout_v1_export_scout__fmt__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "fmt",
+      "required": true,
+      "schema": {
+       "title": "Fmt",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "team",
+      "required": true,
+      "schema": {
+       "title": "Team",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Export Scout"
+   }
+  },
+  "/v1/items/clock": {
+   "post": {
+    "operationId": "item_clock_v1_items_clock_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ItemClockRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Item Clock V1 Items Clock Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Item Clock"
+   }
+  },
+  "/v1/match/decision": {
+   "post": {
+    "operationId": "decision_v1_match_decision_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DecisionRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DecisionOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Decision"
+   }
+  },
+  "/v1/match/prep": {
+   "post": {
+    "operationId": "prep_v1_match_prep_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/MatchRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MatchPrepOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Prep"
+   }
+  },
+  "/v1/match/timeline": {
+   "post": {
+    "operationId": "timeline_v1_match_timeline_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/TimelineRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TimelineOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Timeline"
+   }
+  },
+  "/v1/meta": {
+   "get": {
+    "operationId": "meta_v1_meta_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MetaOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Meta"
+   }
+  },
+  "/v1/plan/timeline": {
+   "post": {
+    "operationId": "plan_timeline_v1_plan_timeline_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PlanTimelineRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Plan Timeline V1 Plan Timeline Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Plan Timeline"
+   }
+  },
+  "/v1/scout": {
+   "post": {
+    "operationId": "scout_route_v1_scout_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ScoutRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Scout Route V1 Scout Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Scout Route"
+   }
+  },
+  "/v1/state/advise": {
+   "post": {
+    "operationId": "state_advise_v1_state_advise_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/StateRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response State Advise V1 State Advise Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "State Advise"
+   }
+  }
+ }
+}
