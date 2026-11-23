@@ -198,7 +198,10 @@ def _serve(config: Config, host: str, port: int, web: Path) -> int:
             "stratejaiz serve: run `stratejaiz build` and `stratejaiz train` first", file=sys.stderr
         )
         return 1
-    app = create_app(load_context(config.var_dir), config, web if web.exists() else None)
+    from stratejaiz.deploy import image_dir
+
+    ctx = load_context(config.var_dir)
+    app = create_app(ctx, config, web if web.exists() else None, image_dir(config.var_dir))
     uvicorn.run(app, host=host, port=port, log_level="info")
     return 0
 

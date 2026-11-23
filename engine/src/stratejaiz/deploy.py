@@ -63,6 +63,22 @@ def _git_commit(repo: Path) -> str | None:
     return out.stdout.strip()
 
 
+def image_dir(var_dir: Path) -> Path | None:
+    """Folder of cached icons to serve at /dd: var/images in a bundle, else the newest
+    var/ddragon/<version>/img."""
+    if (var_dir / "images").is_dir():
+        return var_dir / "images"
+    versions = sorted(
+        (p for p in (var_dir / "ddragon").glob("*/img") if p.is_dir()),
+        key=lambda p: tuple(int(x) for x in p.parent.name.split(".") if x.isdigit()),
+    )
+    return versions[-1] if versions else None
+
+
+def _only_png(folder: str, names: list[str]) -> list[str]:
+    return [n for n in names if not n.endswith(".png") and not (Path(folder) / n).is_dir()]
+
+
 def _forbidden(bundle: Path, path: Path) -> bool:
     rel = path.relative_to(bundle)
     in_var = rel.parts[:1] == ("var",)
@@ -124,6 +140,11 @@ def build_bundle(var_dir: Path, repo: Path, web_dist: Path | None) -> Path:
         shutil.copytree(
             src, bundle / "var" / part, ignore=shutil.ignore_patterns("*.tmp", "report.json")
         )
+    # Data Dragon icons + minimap only (Riot assets, D-44): PNGs of the newest version, copied to
+    # var/images so raw Data Dragon JSON never enters the bundle.
+    images = image_dir(var_dir)
+    if images:
+        shutil.copytree(images, bundle / "var" / "images", ignore=_only_png)
     web = bundle / "web" / "dist"
     if web_dist:
         shutil.copytree(web_dist, web)
@@ -136,7 +157,8 @@ def build_bundle(var_dir: Path, repo: Path, web_dist: Path | None) -> Path:
     manifest = {
         "built_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "git_commit": _git_commit(repo),
-        "contents": "app source, lockfile, SPA, gold tables, models, Data Dragon static tables",
+        "contents": "app source, lockfile, SPA, gold tables, models, Data Dragon static tables "
+        "and icons",
         "scrambled_ids": scrambled,
         "excluded": {
             "var_dirs": list(FORBIDDEN_VAR_DIRS),

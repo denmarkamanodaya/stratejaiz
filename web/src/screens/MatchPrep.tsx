@@ -6,11 +6,12 @@ import { PlayerCards } from "../components/PlayerCards";
 import { Setup, type SetupState } from "../components/Setup";
 import { type Marker, TimelineTrack } from "../components/TimelineTrack";
 import { ApiError, api, type Decision, type MatchPrep as Prep, type Meta, type Timeline } from "../services/api";
+import { emptyDraft } from "../lib/draft";
 import { clock, pct, ROLE_LABEL } from "../lib/format";
 import type { MapGeometry } from "../lib/map";
 
 const DEBOUNCE_MS = 150;
-const STORAGE_KEY = "stratejaiz.prep.v1";
+const STORAGE_KEY = "stratejaiz.prep.v2"; // v2 adds the Draft Board series
 const OVERRIDES: Record<string, { label: string; values: Record<string, number> }> = {
   even: { label: "Even game", values: {} },
   ahead: { label: "We are +1,500 gold", values: { gold_diff: 1500 } },
@@ -30,7 +31,7 @@ export function defaultSetup(meta: Meta): SetupState {
     role, champion: meta.champions[role]?.[i] ?? "",
   }));
   return { ourTeam: String(teams[0]?.team_id ?? ""), theirTeam: String(teams[1]?.team_id ?? ""), side: "blue",
-    gameNumber: 1, ours: pick(0), theirs: pick(1), seriesPicks: [] };
+    gameNumber: 1, ours: pick(0), theirs: pick(1), seriesPicks: [], series: [], draft: emptyDraft("blue"), bestOf: 5 };
 }
 
 function loadSetup(meta: Meta): SetupState {
@@ -195,7 +196,7 @@ export function MatchPrepScreen({ meta, setup, onSetup }: { meta: Meta; setup: S
                   </label>
                 ))}
               </div>
-              <div className="legend">Schematic drawn for stratejaiz (no game art). Positions come from match events, not continuous tracking.</div>
+              <div className="legend">Map image: Riot Data Dragon. Positions come from match events, not continuous tracking.</div>
             </div>
             <div className="panel">
               <h2>Our players at <span className="num">{clock(t)}</span></h2>

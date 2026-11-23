@@ -229,6 +229,25 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** BanOption */
+        BanOption: {
+            /** Champion */
+            champion: string;
+            /** Low Data */
+            low_data: boolean;
+            /** N */
+            n: number;
+            /** Player */
+            player: string | null;
+            /** Prior */
+            prior: number;
+            /** Role */
+            role: string | null;
+            /** Score */
+            score: number;
+            /** Wr */
+            wr: number | null;
+        };
         /** BuildOut */
         BuildOut: {
             /** Champion */
@@ -244,6 +263,17 @@ export interface components {
             role: "top" | "jungle" | "mid" | "bot" | "support";
             /** Situational */
             situational: components["schemas"]["SituationalItem"][];
+        };
+        /** ComfortPick */
+        ComfortPick: {
+            /** Champion */
+            champion: string;
+            /** Low Data */
+            low_data: boolean;
+            /** N */
+            n: number;
+            /** Wr */
+            wr: number;
         };
         /** CounterRequest */
         CounterRequest: {
@@ -296,6 +326,18 @@ export interface components {
             source: string;
             /** Theirs */
             theirs: string;
+        };
+        /**
+         * CurrentDraft
+         * @description The game being drafted now: picks so far (with roles) and bans so far.
+         */
+        CurrentDraft: {
+            /** Bans */
+            bans?: string[];
+            /** Ours */
+            ours?: components["schemas"]["Pick"][];
+            /** Theirs */
+            theirs?: components["schemas"]["Pick"][];
         };
         /** DecisionOut */
         DecisionOut: {
@@ -354,8 +396,34 @@ export interface components {
             /** Theirs */
             theirs: components["schemas"]["Pick"][];
         };
+        /** DraftBoardOut */
+        DraftBoardOut: {
+            /** Ban Suggestions */
+            ban_suggestions: components["schemas"]["BanOption"][];
+            /** Game Number */
+            game_number: number;
+            /** Locked */
+            locked: string[];
+            /** Note */
+            note: string;
+            /** Our Pools */
+            our_pools: {
+                [key: string]: components["schemas"]["PoolPick"][];
+            };
+            /** Pick Role */
+            pick_role: string | null;
+            /** Pick Suggestions */
+            pick_suggestions: components["schemas"]["PickOption"][];
+            /** Their Pools */
+            their_pools: {
+                [key: string]: components["schemas"]["PlayerComfort"];
+            };
+            /** Unavailable */
+            unavailable: string[];
+        };
         /** DraftRequest */
         DraftRequest: {
+            current?: components["schemas"]["CurrentDraft"] | null;
             /**
              * Game Number
              * @default 1
@@ -363,8 +431,16 @@ export interface components {
             game_number: number;
             /** Our Team */
             our_team: string;
+            /** Pick Role */
+            pick_role?: ("top" | "jungle" | "mid" | "bot" | "support") | null;
             /** Series Picks */
             series_picks?: string[][];
+            /**
+             * Side
+             * @default blue
+             * @enum {string}
+             */
+            side: "blue" | "red";
             /** Their Team */
             their_team: string;
         };
@@ -521,18 +597,30 @@ export interface components {
         };
         /** MetaOut */
         MetaOut: {
+            /** Champion Images */
+            champion_images: {
+                [key: string]: {
+                    [key: string]: string | null;
+                };
+            };
             /** Champions */
             champions: {
                 [key: string]: string[];
             };
             /** Ddragon Version */
             ddragon_version: string;
+            /** Item Images */
+            item_images: {
+                [key: string]: string;
+            };
             /** Items */
             items: string[];
             /** Map */
             map: {
                 [key: string]: unknown;
             };
+            /** Minimap */
+            minimap: string;
             /** Roles */
             roles: ("top" | "jungle" | "mid" | "bot" | "support")[];
             /** Rosters */
@@ -607,6 +695,27 @@ export interface components {
              */
             role: "top" | "jungle" | "mid" | "bot" | "support";
         };
+        /** PickOption */
+        PickOption: {
+            /** Champion */
+            champion: string;
+            /** Low Data */
+            low_data: boolean;
+            /** N */
+            n: number;
+            /** P Win */
+            p_win: number | null;
+            /** Player N */
+            player_n: number;
+            /** Player Wr */
+            player_wr: number | null;
+            /** Role */
+            role: string;
+            /** Source */
+            source: string;
+            /** Vs */
+            vs: string | null;
+        };
         /** PlanTimelineRequest */
         PlanTimelineRequest: {
             /** Our Team */
@@ -621,6 +730,22 @@ export interface components {
             side: "blue" | "red";
             /** Their Team */
             their_team: string;
+        };
+        /** PlayerComfort */
+        PlayerComfort: {
+            /** Comfort */
+            comfort: components["schemas"]["ComfortPick"][];
+            /** Player */
+            player: string;
+        };
+        /** PoolPick */
+        PoolPick: {
+            /** Champion */
+            champion: string;
+            /** N */
+            n: number;
+            /** Wr */
+            wr: number;
         };
         /** Quant */
         Quant: {
@@ -924,9 +1049,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["DraftBoardOut"];
                 };
             };
             /** @description Validation Error */

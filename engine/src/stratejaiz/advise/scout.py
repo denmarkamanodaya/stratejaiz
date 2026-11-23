@@ -68,19 +68,68 @@ def locked_set(series_picks: list[list[str]]) -> list[str]:
 
 
 def draft_board(
-    ctx: Context, our_team: str, their_team: str, series_picks: list[list[str]], game_number: int
+    ctx: Context,
+    our_team: str,
+    their_team: str,
+    series_picks: list[list[str]],
+    game_number: int,
+    current: dict[str, Any] | None = None,
+    pick_role: str | None = None,
+    side: str = "blue",
 ) -> dict[str, Any]:
-    """Lock set, their remaining comfort picks per player, ban and pick suggestions."""
+    """Lock set, their remaining comfort picks per player, ban and pick suggestions.
+
+    `current` is the game being drafted now: `ours` / `theirs` (role + champion) and `bans`.
+    Champions locked by earlier games or already picked/banned in this game never appear.
+    """
     ctx.check_team(our_team)
     ctx.check_team(their_team)
+    current = current or {}
     locked = set(locked_set(series_picks))
+    used = {p["champion"] for k in ("ours", "theirs") for p in current.get(k, [])}
+    used |= set(current.get("bans", []))
+    blocked = locked | used
     pools = ctx.table("player_pools")
-    theirs = roster(ctx, their_team)
+    their_pools, comfort = _their_comfort(pools, roster(ctx, their_team), blocked)
+    bans = _ban_suggestions(ctx, their_team, game_number, blocked, comfort)
     ours = roster(ctx, our_team)
-    their_pools, ban_scores = {}, {}
-    for role, player in theirs.items():
+    our_pools = {}
+    for role, player in ours.items():
         pool = pools.filter(
             pl.col("player_id") == player["player_id"], ~pl.col("champion").is_in(locked)
+        )
+        our_pools[role] = [
+            {"champion": r["champion"], "n": int(r["n"]), "wr": round(r["wr"], 3)}
+            for r in pool.sort("n_eff", descending=True).head(TOP).to_dicts()
+        ]
+    picks = []
+    if pick_role:
+        enemy = next(
+            (p["champion"] for p in current.get("theirs", []) if p["role"] == pick_role), None
+        )
+        picks = pick_suggestions(ctx, pick_role, ours.get(pick_role), enemy, blocked, side)
+    return {
+        "game_number": game_number,
+        "locked": sorted(locked),
+        "unavailable": sorted(used),
+        "their_pools": their_pools,
+        "ban_suggestions": bans,
+        "pick_role": pick_role,
+        "pick_suggestions": picks,
+        "our_pools": our_pools,
+        "note": "Suggestions rank options from pro history; locked champions never appear.",
+    }
+
+
+def _their_comfort(
+    pools: pl.DataFrame, theirs: dict[str, dict[str, Any]], blocked: set[str]
+) -> tuple[dict[str, Any], dict[str, dict[str, Any]]]:
+    """Their players' top unlocked picks, plus the best comfort entry per champion."""
+    their_pools: dict[str, Any] = {}
+    comfort: dict[str, dict[str, Any]] = {}
+    for role, player in theirs.items():
+        pool = pools.filter(
+            pl.col("player_id") == player["player_id"], ~pl.col("champion").is_in(blocked)
         )
         top = pool.sort("n_eff", descending=True).head(TOP).to_dicts()
         their_pools[role] = {
@@ -96,37 +145,111 @@ def draft_board(
             ],
         }
         for r in top:
-            ban_scores[r["champion"]] = ban_scores.get(r["champion"], 0.0) + float(r["share"]) * (
-                0.5 + r["wr"]
+            entry = comfort.setdefault(
+                r["champion"],
+                {"score": 0.0, "role": role, "player": player["player_name"], "n": 0, "wr": 0.0},
             )
-    priors = (
+            entry["score"] += float(r["share"]) * (0.5 + r["wr"])
+            if int(r["n"]) > entry["n"]:
+                entry.update(role=role, player=player["player_name"], n=int(r["n"]), wr=r["wr"])
+    return their_pools, comfort
+
+
+def _ban_suggestions(
+    ctx: Context,
+    their_team: str,
+    game_number: int,
+    blocked: set[str],
+    comfort: dict[str, dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Ban options: their players' comfort plus their draft priors for this game number."""
+    priors = dict(
         ctx.table("draft_priors")
         .filter(
             pl.col("team_id") == their_team,
             pl.col("game_number") == game_number,
             pl.col("action") == "pick",
-            ~pl.col("champion").is_in(locked),
+            ~pl.col("champion").is_in(blocked),
         )
         .group_by("champion")
         .agg(pl.col("p").sum())
+        .rows()
     )
-    for r in priors.to_dicts():
-        ban_scores[r["champion"]] = ban_scores.get(r["champion"], 0.0) + float(r["p"])
-    bans = sorted(ban_scores.items(), key=lambda kv: kv[1], reverse=True)[:TOP]
-    our_pools = {}
-    for role, player in ours.items():
-        pool = pools.filter(
-            pl.col("player_id") == player["player_id"], ~pl.col("champion").is_in(locked)
+    names = set(comfort) | set(priors)
+    scored = sorted(
+        ((c, comfort.get(c, {}).get("score", 0.0) + float(priors.get(c, 0.0))) for c in names),
+        key=lambda kv: kv[1],
+        reverse=True,
+    )[:TOP]
+    out = []
+    for champ, score in scored:
+        info = comfort.get(champ, {})
+        out.append(
+            {
+                "champion": champ,
+                "score": round(score, 3),
+                "role": info.get("role"),
+                "player": info.get("player"),
+                "n": int(info.get("n", 0)),
+                "wr": round(float(info.get("wr", 0.0)), 3) if info else None,
+                "prior": round(float(priors.get(champ, 0.0)), 3),
+                "low_data": int(info.get("n", 0)) < LOW_DATA_N,
+            }
         )
-        our_pools[role] = [
-            {"champion": r["champion"], "n": int(r["n"]), "wr": round(r["wr"], 3)}
-            for r in pool.sort("n_eff", descending=True).head(TOP).to_dicts()
+    return out
+
+
+def pick_suggestions(
+    ctx: Context,
+    role: str,
+    player: dict[str, Any] | None,
+    enemy: str | None,
+    blocked: set[str],
+    side: str,
+) -> list[dict[str, Any]]:
+    """Pick options for one role: our player's unlocked pool plus counters to their laner.
+
+    With the enemy laner known, every option carries the lane win chance (M2) and its n, and
+    options sort by it (supported pairs first). Without it, options follow our player's pool.
+    """
+    from stratejaiz.advise.lanes import counter_picks, lane_report
+
+    pool: dict[str, dict[str, Any]] = {}
+    if player:
+        rows = (
+            ctx.table("player_pools")
+            .filter(pl.col("player_id") == player["player_id"], ~pl.col("champion").is_in(blocked))
+            .sort("n_eff", descending=True)
+            .head(8)
+            .to_dicts()
+        )
+        pool = {r["champion"]: r for r in rows}
+    names = list(pool)
+    if enemy:
+        names += [
+            r["champion"]
+            for r in counter_picks(ctx, role, enemy, sorted(blocked), None, side, top=5)
+            if r["champion"] not in pool
         ]
-    return {
-        "game_number": game_number,
-        "locked": sorted(locked),
-        "their_pools": their_pools,
-        "ban_suggestions": [{"champion": c, "score": round(s, 3)} for c, s in bans],
-        "our_pools": our_pools,
-        "note": "Suggestions rank options from pro history; locked champions never appear.",
-    }
+    out = []
+    for champ in names:
+        mine = pool.get(champ)
+        lane = lane_report(ctx, role, champ, enemy, side) if enemy else None
+        out.append(
+            {
+                "champion": champ,
+                "role": role,
+                "player_n": int(mine["n"]) if mine else 0,
+                "player_wr": round(mine["wr"], 3) if mine else None,
+                "vs": enemy,
+                "p_win": lane["p_win"] if lane else None,
+                "n": lane["n"] if lane else (int(mine["n"]) if mine else 0),
+                "low_data": (lane["low_data"] if lane else int(mine["n"]) < LOW_DATA_N)
+                if (lane or mine)
+                else True,
+                "source": "our player's pool" if mine else "counter to their laner",
+            }
+        )
+    if enemy:
+        out.sort(key=lambda r: (r["low_data"], -(r["p_win"] or 0.0)))
+    return out[:6]

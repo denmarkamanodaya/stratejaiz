@@ -1,3 +1,4 @@
+import { ChampIcon } from "../components/Icons";
 import { useEffect, useState } from "react";
 import { ApiError, api, type CounterRow, type Meta, type Role } from "../services/api";
 import { pct, ROLE_LABEL, ROLES } from "../lib/format";
@@ -40,7 +41,7 @@ export function CountersScreen({ meta, locked }: { meta: Meta; locked: string[] 
           <tbody>
             {rows.map((r) => (
               <tr key={r.champion}>
-                <td>{r.champion}</td><td className="num">{pct(r.p_win, 1)}</td>
+                <td className="who"><ChampIcon name={r.champion} size={24} />{r.champion}</td><td className="num">{pct(r.p_win, 1)}</td>
                 <td className="num">{r.ci80 ? `${pct(r.ci80[0])}–${pct(r.ci80[1])}` : "n/a"}</td>
                 <td className="num">{r.gd15 == null ? "n/a" : Math.round(r.gd15)}</td>
                 <td className="num">{r.n}{r.low_data && <> <span className="chip low">low data</span></>}</td>

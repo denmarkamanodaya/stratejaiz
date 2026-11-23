@@ -13,15 +13,9 @@ export type CounterRow = S["CounterRow"];
 export type Pick = S["Pick"];
 export type Role = Pick["role"];
 
-/** Draft board (the API returns a plain object; these are the fields the UI reads). */
-export interface DraftBoard {
-  game_number: number;
-  locked: string[];
-  their_pools: Record<string, { player: string; comfort: { champion: string; n: number; wr: number; low_data: boolean }[] }>;
-  ban_suggestions: { champion: string; score: number }[];
-  our_pools: Record<string, { champion: string; n: number; wr: number }[]>;
-  note: string;
-}
+export type DraftBoard = S["DraftBoardOut"];
+export type BanOption = S["BanOption"];
+export type PickOption = S["PickOption"];
 
 /** Scout report fields the UI reads. */
 export interface ScoutReport {

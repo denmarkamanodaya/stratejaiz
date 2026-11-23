@@ -20,8 +20,13 @@ by **Jan 11**. Rules summary: [`docs/05-rules-and-judging.md`](docs/05-rules-and
 | P10 | Eval, demo, submission | Jan 8–11 (Jan 12 buffer; closes 11:00 PT) | Planned | [phase-10](docs/phases/phase-10-eval-submit.md) |
 | PA | Ad-hoc ingest + review + **Turnaround** (lost game → revised plan; hosted app; parallel teammate) | Dec 30–Jan 5 | Planned | [phase-a](docs/phases/phase-a-adhoc-review.md) |
 | PR | Riot API enrichment (high-elo solo queue: roles, skill order, runes, per-minute frames, priors) | Crawler Nov 28; overnight crawls Nov 28–Dec 6; mapped in P2 | Planned | [phase-r](docs/phases/phase-r-riot-api.md) |
+| PU | Coach Board UI redesign (U1–U6; UI only, mock approved 2026-11-23, D-97) | Jan 2–7 (parallel with P9) | Planned | [phase-u](docs/phases/phase-u-ui-redesign.md) |
 
 ## Next step
+
+**2026-11-23 Draft Board built (D-96):** approved mock implemented; 112 tests, ruff, `npm run build`, `stratejaiz e2e --spawn` 19/19 green; Chrome click-through: game 1 drafted (20 slots) -> Finish game locks 10 -> game 2 drafted with locked champions disabled -> Send draft to Match Prep fills both comps and computes. Next: full click-through with screenshots + GIF (scrub, options, override, exports), `scripts/e2e-image.sh`.
+
+**2026-11-23 latest:** Data Dragon imagery is in (D-95): champion/item icons in Setup, player and enemy cards, Counters; the minimap under the Match Prep map. 110 tests, ruff, `npm run build` and `stratejaiz e2e --spawn` (19/19) green. Draft Board mock published for approval (D-96). Next: owner approves the mock, then rebuild the Draft Board (pick suggestions, 20-slot live draft), then the full Chrome click-through end-to-end with screenshots. Then PA, AWS deploy (owner profile + secrets), final redesign last.
 
 P0 code done 2026-11-23: Python 3.14 via uv, `engine/src/stratejaiz/` layout, D-12 dependencies
 pinned exact (7-day cutoff in `[tool.uv] exclude-newer`), ruff + pytest (11 tests green, including

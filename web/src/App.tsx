@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { ImagesContext, imagesFrom } from "./components/Icons";
 import type { SetupState } from "./components/Setup";
 import { CountersScreen } from "./screens/Counters";
 import { DraftBoardScreen } from "./screens/DraftBoard";
@@ -24,6 +25,7 @@ export function App() {
   }, []);
 
   return (
+    <ImagesContext.Provider value={meta ? imagesFrom(meta) : { champions: {}, items: {}, minimap: "" }}>
     <div className="wrap">
       <div className="top">
         <h1>stratejaiz · {TABS.find(([k]) => k === tab)?.[1]}</h1>
@@ -49,5 +51,6 @@ export function App() {
         Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.
       </footer>
     </div>
+    </ImagesContext.Provider>
   );
 }

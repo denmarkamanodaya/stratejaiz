@@ -1,0 +1,94 @@
+// Draft rules for the Draft Board (approved mock docs/design/draft-board-mock.html): pro draft
+// order, which slots belong to us, picks and bans of a game, and role assignment. Pure.
+import type { Pick, Role } from "../services/api";
+import { ROLES } from "./format";
+
+export type Side = "blue" | "red";
+
+/** One filled draft slot; `role` is set for picks once known. */
+export interface Slot { champion: string; role?: Role }
+
+/** One game's draft: our side, the 20 slots in pro order, and the result once played. */
+export interface GameDraft { ourSide: Side; slots: (Slot | null)[]; result: "won" | "lost" | null }
+
+interface Step { side: Side; kind: "ban" | "pick"; label: string; phase: string }
+
+const step = (side: Side, kind: "ban" | "pick", label: string, phase: string): Step => ({ side, kind, label, phase });
+
+/** Tournament draft order: bans 1-6, picks 1-6, bans 7-10, picks 7-10. */
+export const ORDER: readonly Step[] = [
+  step("blue", "ban", "B1", "Ban phase 1"), step("red", "ban", "B1", "Ban phase 1"),
+  step("blue", "ban", "B2", "Ban phase 1"), step("red", "ban", "B2", "Ban phase 1"),
+  step("blue", "ban", "B3", "Ban phase 1"), step("red", "ban", "B3", "Ban phase 1"),
+  step("blue", "pick", "P1", "Pick phase 1"), step("red", "pick", "P1", "Pick phase 1"),
+  step("red", "pick", "P2", "Pick phase 1"), step("blue", "pick", "P2", "Pick phase 1"),
+  step("blue", "pick", "P3", "Pick phase 1"), step("red", "pick", "P3", "Pick phase 1"),
+  step("red", "ban", "B4", "Ban phase 2"), step("blue", "ban", "B4", "Ban phase 2"),
+  step("red", "ban", "B5", "Ban phase 2"), step("blue", "ban", "B5", "Ban phase 2"),
+  step("red", "pick", "P4", "Pick phase 2"), step("blue", "pick", "P4", "Pick phase 2"),
+  step("blue", "pick", "P5", "Pick phase 2"), step("red", "pick", "P5", "Pick phase 2"),
+];
+
+export const emptyDraft = (ourSide: Side): GameDraft => ({ ourSide, slots: ORDER.map(() => null), result: null });
+
+/** "ours" when slot `i` belongs to our team in this game. */
+export const ownerOf = (d: GameDraft, i: number): "ours" | "theirs" => (ORDER[i]!.side === d.ourSide ? "ours" : "theirs");
+
+/** Picks of one team, in draft order. */
+export const picksOf = (d: GameDraft, who: "ours" | "theirs"): Slot[] =>
+  d.slots.flatMap((s, i) => (s && ORDER[i]!.kind === "pick" && ownerOf(d, i) === who ? [s] : []));
+
+/** Bans of one team (or both), in draft order. */
+export const bansOf = (d: GameDraft, who?: "ours" | "theirs"): string[] =>
+  d.slots.flatMap((s, i) => (s && ORDER[i]!.kind === "ban" && (!who || ownerOf(d, i) === who) ? [s.champion] : []));
+
+/** Every champion picked by either team: these lock for the rest of a hard Fearless series. */
+export const lockedBy = (d: GameDraft): string[] => [...picksOf(d, "ours"), ...picksOf(d, "theirs")].map((s) => s.champion);
+
+/** Champions already used in this game (picked or banned). */
+export const usedIn = (d: GameDraft): Set<string> => new Set(d.slots.flatMap((s) => (s ? [s.champion] : [])));
+
+/** First empty slot at or after `from`, wrapping; -1 when the draft is full. */
+export function nextEmpty(d: GameDraft, from = 0): number {
+  for (let k = 0; k < ORDER.length; k++) {
+    const i = (from + k) % ORDER.length;
+    if (!d.slots[i]) return i;
+  }
+  return -1;
+}
+
+export const isComplete = (d: GameDraft): boolean => picksOf(d, "ours").length === 5 && picksOf(d, "theirs").length === 5;
+
+/** The role a champion is most played in (lowest rank across the per-role lists from /v1/meta). */
+export function primaryRole(champion: string, byRole: Record<string, string[]>): Role {
+  let best: Role = "mid";
+  let bestRank = Infinity;
+  for (const role of ROLES) {
+    const rank = byRole[role]?.indexOf(champion) ?? -1;
+    if (rank >= 0 && rank < bestRank) { best = role; bestRank = rank; }
+  }
+  return best;
+}
+
+/**
+ * Gives every pick a distinct role: explicit roles first, then each remaining champion takes the
+ * free role where it ranks highest. At most five picks.
+ */
+export function assignRoles(slots: Slot[], byRole: Record<string, string[]>): Pick[] {
+  const out: Pick[] = [];
+  const taken = new Set<Role>();
+  for (const s of slots) {
+    if (s.role && !taken.has(s.role)) { out.push({ role: s.role, champion: s.champion }); taken.add(s.role); }
+  }
+  const rest = slots.filter((s) => !out.some((p) => p.champion === s.champion));
+  for (const s of rest) {
+    const free = ROLES.filter((r) => !taken.has(r));
+    const ranked = free.map((r) => ({ r, rank: byRole[r]?.indexOf(s.champion) ?? -1 }))
+      .sort((a, b) => (a.rank < 0 ? 1e9 : a.rank) - (b.rank < 0 ? 1e9 : b.rank));
+    const role = ranked[0]?.r;
+    if (!role) break;
+    out.push({ role, champion: s.champion });
+    taken.add(role);
+  }
+  return out;
+}

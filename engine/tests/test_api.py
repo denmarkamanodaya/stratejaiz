@@ -8,6 +8,7 @@ import time
 from pathlib import Path
 from typing import ClassVar
 
+import polars as pl
 import pytest
 
 from asgi_client import call
@@ -204,6 +205,56 @@ def test_draft_board_never_suggests_locked_champions(real_app):
     assert not {c["champion"] for c in counters} & locked
 
 
+@pytest.mark.skipif(not HAS_MODELS, reason="var/ artefacts not built")
+def test_draft_pick_options_skip_locked_and_this_games_champions_and_carry_n(real_app):
+    app, ctx, (a, b) = real_app
+    ours, theirs = _real_comps(ctx)
+    mids = (
+        ctx.table("champ_role_baseline")
+        .filter(pl.col("role") == "mid")
+        .sort("n", descending=True)["champion"]
+        .to_list()
+    )
+    series = [[mids[2]]]
+    current = {"ours": [ours[0]], "theirs": [theirs[2]], "bans": [mids[3], mids[4]]}
+
+    status, _, body = call(
+        app,
+        "POST",
+        "/v1/draft/board",
+        {
+            "our_team": a,
+            "their_team": b,
+            "series_picks": series,
+            "game_number": 2,
+            "current": current,
+            "pick_role": "mid",
+        },
+    )
+
+    board = json.loads(body)
+    blocked = {mids[2], mids[3], mids[4], ours[0]["champion"], theirs[2]["champion"]}
+    picks = board["pick_suggestions"]
+    shown = {p["champion"] for p in picks} | {x["champion"] for x in board["ban_suggestions"]}
+    assert status == 200
+    assert picks and all(p["vs"] == theirs[2]["champion"] and "n" in p for p in picks)
+    assert not shown & blocked
+    assert set(board["unavailable"]) == blocked - {mids[2]}
+
+
+def test_draft_board_refuses_an_unknown_banned_champion():
+    app = create_app(FakeContext(), _config(False))
+    status, _, body = call(
+        app,
+        "POST",
+        "/v1/draft/board",
+        {"our_team": "A", "their_team": "B", "current": {"bans": ["Not A Champion"]}},
+    )
+
+    assert status == 422
+    assert json.loads(body)["error"]["code"] == "UNKNOWN_CHAMPION"
+
+
 def _has_n(node, path="$"):
     """Every dict that carries a data value (p50, p, p_win, share, dwp, depth) also carries n."""
     missing = []
@@ -314,3 +365,38 @@ def test_session_cookie_is_secure_only_behind_https():
 
     assert "secure" not in plain
     assert "secure" in proxied
+
+
+def test_icons_are_served_under_dd_and_gated_when_auth_is_on(tmp_path):
+    (tmp_path / "champion").mkdir()
+    (tmp_path / "champion" / "Azir.png").write_bytes(b"\x89PNG fake")
+    open_app = create_app(FakeContext(), _config(False), image_dir=tmp_path)
+    gated_app = create_app(FakeContext(), _config(True), image_dir=tmp_path)
+
+    status, _, body = call(open_app, "GET", "/dd/champion/Azir.png")
+    gated_status, _, _ = call(gated_app, "GET", "/dd/champion/Azir.png")
+
+    assert status == 200 and body.startswith(b"\x89PNG")
+    assert gated_status == 303  # non-API paths redirect to /login
+
+
+def test_meta_lists_champion_and_item_images(real_app):
+    app, _, _ = real_app
+    status, _, body = call(app, "GET", "/v1/meta")
+    meta = json.loads(body)
+
+    assert status == 200
+    assert meta["champion_images"]["Azir"]["square"] == "Azir.png"
+    assert meta["champion_images"]["Azir"]["ultimate"]
+    assert all(v.endswith(".png") for v in meta["item_images"].values())
+    assert meta["minimap"] == "map/map11.png"
+
+
+def test_image_dir_prefers_the_bundle_copy_then_the_newest_cache(tmp_path):
+    from stratejaiz.deploy import image_dir
+
+    for v in ("16.9.1", "16.17.1"):
+        (tmp_path / "ddragon" / v / "img").mkdir(parents=True)
+    assert image_dir(tmp_path) == tmp_path / "ddragon" / "16.17.1" / "img"
+    (tmp_path / "images").mkdir()
+    assert image_dir(tmp_path) == tmp_path / "images"

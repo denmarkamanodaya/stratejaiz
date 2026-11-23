@@ -11,5 +11,3 @@ export const ACTION_LABEL: Record<string, string> = {
   tower_top: "Plates / tower top", tower_mid: "Plates / tower mid", tower_bot: "Plates / tower bot",
   reset_farm: "Reset and farm", skirmish: "Win a skirmish",
 };
-export const ddIcon = (version: string, group: "champion" | "item", file: string): string =>
-  `https://ddragon.leagueoflegends.com/cdn/${version}/img/${group}/${file}`;

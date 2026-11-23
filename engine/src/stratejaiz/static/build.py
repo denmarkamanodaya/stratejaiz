@@ -117,6 +117,9 @@ def build_static(var_dir: Path, ddragon: DDragon) -> dict[str, Any]:
     return report
 
 
+MINIMAP = "map11.png"  # Summoner's Rift minimap (owner yes 2026-11-23, updates D-38)
+
+
 def _fetch_icons(
     ddragon: DDragon,
     version: str,
@@ -125,7 +128,8 @@ def _fetch_icons(
     items: pl.DataFrame,
     champs: pl.DataFrame,
 ) -> int:
-    """Cache icons (newest patch in use) for every GRID item and champion. Returns the count."""
+    """Cache icons (newest patch in use) for every GRID item and champion, each champion's
+    ultimate icon, and the Summoner's Rift minimap. Returns the count."""
     wanted_items = {normalize(n) for n in item_map["grid_name"].unique().to_list()}
     wanted_champs = {normalize(n) for n in champ_map["grid_name"].unique().to_list()}
     files = [
@@ -134,12 +138,12 @@ def _fetch_icons(
             pl.col("ddragon_version") == version, pl.col("name_norm").is_in(wanted_items)
         )["image"]
     ]
-    files += [
-        ("champion", f)
-        for f in champs.filter(
-            pl.col("ddragon_version") == version, pl.col("name_norm").is_in(wanted_champs)
-        )["image"]
-    ]
+    ours = champs.filter(
+        pl.col("ddragon_version") == version, pl.col("name_norm").is_in(wanted_champs)
+    )
+    files += [("champion", f) for f in ours["image"]]
+    files += [("spell", f) for f in ours["r_image"]]
+    files.append(("map", MINIMAP))
     for group, filename in files:
         if filename:
             ddragon.image(version, group, filename)

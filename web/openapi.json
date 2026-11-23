@@ -1,6 +1,75 @@
 {
  "components": {
   "schemas": {
+   "BanOption": {
+    "properties": {
+     "champion": {
+      "title": "Champion",
+      "type": "string"
+     },
+     "low_data": {
+      "title": "Low Data",
+      "type": "boolean"
+     },
+     "n": {
+      "title": "N",
+      "type": "integer"
+     },
+     "player": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Player"
+     },
+     "prior": {
+      "title": "Prior",
+      "type": "number"
+     },
+     "role": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Role"
+     },
+     "score": {
+      "title": "Score",
+      "type": "number"
+     },
+     "wr": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Wr"
+     }
+    },
+    "required": [
+     "champion",
+     "score",
+     "role",
+     "player",
+     "n",
+     "wr",
+     "prior",
+     "low_data"
+    ],
+    "title": "BanOption",
+    "type": "object"
+   },
    "BuildOut": {
     "properties": {
      "champion": {
@@ -41,6 +110,34 @@
      "situational"
     ],
     "title": "BuildOut",
+    "type": "object"
+   },
+   "ComfortPick": {
+    "properties": {
+     "champion": {
+      "title": "Champion",
+      "type": "string"
+     },
+     "low_data": {
+      "title": "Low Data",
+      "type": "boolean"
+     },
+     "n": {
+      "title": "N",
+      "type": "integer"
+     },
+     "wr": {
+      "title": "Wr",
+      "type": "number"
+     }
+    },
+    "required": [
+     "champion",
+     "n",
+     "wr",
+     "low_data"
+    ],
+    "title": "ComfortPick",
     "type": "object"
    },
    "CounterRequest": {
@@ -221,6 +318,38 @@
     "title": "CounterRow",
     "type": "object"
    },
+   "CurrentDraft": {
+    "additionalProperties": false,
+    "description": "The game being drafted now: picks so far (with roles) and bans so far.",
+    "properties": {
+     "bans": {
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 10,
+      "title": "Bans",
+      "type": "array"
+     },
+     "ours": {
+      "items": {
+       "$ref": "#/components/schemas/Pick"
+      },
+      "maxItems": 5,
+      "title": "Ours",
+      "type": "array"
+     },
+     "theirs": {
+      "items": {
+       "$ref": "#/components/schemas/Pick"
+      },
+      "maxItems": 5,
+      "title": "Theirs",
+      "type": "array"
+     }
+    },
+    "title": "CurrentDraft",
+    "type": "object"
+   },
    "DecisionOut": {
     "properties": {
      "alternatives": {
@@ -380,9 +509,100 @@
     "title": "DecisionRequest",
     "type": "object"
    },
+   "DraftBoardOut": {
+    "properties": {
+     "ban_suggestions": {
+      "items": {
+       "$ref": "#/components/schemas/BanOption"
+      },
+      "title": "Ban Suggestions",
+      "type": "array"
+     },
+     "game_number": {
+      "title": "Game Number",
+      "type": "integer"
+     },
+     "locked": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Locked",
+      "type": "array"
+     },
+     "note": {
+      "title": "Note",
+      "type": "string"
+     },
+     "our_pools": {
+      "additionalProperties": {
+       "items": {
+        "$ref": "#/components/schemas/PoolPick"
+       },
+       "type": "array"
+      },
+      "title": "Our Pools",
+      "type": "object"
+     },
+     "pick_role": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pick Role"
+     },
+     "pick_suggestions": {
+      "items": {
+       "$ref": "#/components/schemas/PickOption"
+      },
+      "title": "Pick Suggestions",
+      "type": "array"
+     },
+     "their_pools": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/PlayerComfort"
+      },
+      "title": "Their Pools",
+      "type": "object"
+     },
+     "unavailable": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Unavailable",
+      "type": "array"
+     }
+    },
+    "required": [
+     "game_number",
+     "locked",
+     "unavailable",
+     "their_pools",
+     "ban_suggestions",
+     "pick_role",
+     "pick_suggestions",
+     "our_pools",
+     "note"
+    ],
+    "title": "DraftBoardOut",
+    "type": "object"
+   },
    "DraftRequest": {
     "additionalProperties": false,
     "properties": {
+     "current": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/CurrentDraft"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "game_number": {
       "default": 1,
       "maximum": 5.0,
@@ -396,6 +616,24 @@
       "title": "Our Team",
       "type": "string"
      },
+     "pick_role": {
+      "anyOf": [
+       {
+        "enum": [
+         "top",
+         "jungle",
+         "mid",
+         "bot",
+         "support"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pick Role"
+     },
      "series_picks": {
       "items": {
        "items": {
@@ -406,6 +644,15 @@
       "maxItems": 4,
       "title": "Series Picks",
       "type": "array"
+     },
+     "side": {
+      "default": "blue",
+      "enum": [
+       "blue",
+       "red"
+      ],
+      "title": "Side",
+      "type": "string"
      },
      "their_team": {
       "maxLength": 20,
@@ -878,6 +1125,23 @@
    },
    "MetaOut": {
     "properties": {
+     "champion_images": {
+      "additionalProperties": {
+       "additionalProperties": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "type": "object"
+      },
+      "title": "Champion Images",
+      "type": "object"
+     },
      "champions": {
       "additionalProperties": {
        "items": {
@@ -892,6 +1156,13 @@
       "title": "Ddragon Version",
       "type": "string"
      },
+     "item_images": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "title": "Item Images",
+      "type": "object"
+     },
      "items": {
       "items": {
        "type": "string"
@@ -903,6 +1174,10 @@
       "additionalProperties": true,
       "title": "Map",
       "type": "object"
+     },
+     "minimap": {
+      "title": "Minimap",
+      "type": "string"
      },
      "roles": {
       "items": {
@@ -950,7 +1225,10 @@
      "items",
      "zones",
      "map",
-     "ddragon_version"
+     "ddragon_version",
+     "champion_images",
+     "item_images",
+     "minimap"
     ],
     "title": "MetaOut",
     "type": "object"
@@ -1161,6 +1439,80 @@
     "title": "Pick",
     "type": "object"
    },
+   "PickOption": {
+    "properties": {
+     "champion": {
+      "title": "Champion",
+      "type": "string"
+     },
+     "low_data": {
+      "title": "Low Data",
+      "type": "boolean"
+     },
+     "n": {
+      "title": "N",
+      "type": "integer"
+     },
+     "p_win": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "P Win"
+     },
+     "player_n": {
+      "title": "Player N",
+      "type": "integer"
+     },
+     "player_wr": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Player Wr"
+     },
+     "role": {
+      "title": "Role",
+      "type": "string"
+     },
+     "source": {
+      "title": "Source",
+      "type": "string"
+     },
+     "vs": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Vs"
+     }
+    },
+    "required": [
+     "champion",
+     "role",
+     "player_n",
+     "player_wr",
+     "vs",
+     "p_win",
+     "n",
+     "low_data",
+     "source"
+    ],
+    "title": "PickOption",
+    "type": "object"
+   },
    "PlanTimelineRequest": {
     "additionalProperties": false,
     "properties": {
@@ -1201,6 +1553,50 @@
      "ours"
     ],
     "title": "PlanTimelineRequest",
+    "type": "object"
+   },
+   "PlayerComfort": {
+    "properties": {
+     "comfort": {
+      "items": {
+       "$ref": "#/components/schemas/ComfortPick"
+      },
+      "title": "Comfort",
+      "type": "array"
+     },
+     "player": {
+      "title": "Player",
+      "type": "string"
+     }
+    },
+    "required": [
+     "player",
+     "comfort"
+    ],
+    "title": "PlayerComfort",
+    "type": "object"
+   },
+   "PoolPick": {
+    "properties": {
+     "champion": {
+      "title": "Champion",
+      "type": "string"
+     },
+     "n": {
+      "title": "N",
+      "type": "integer"
+     },
+     "wr": {
+      "title": "Wr",
+      "type": "number"
+     }
+    },
+    "required": [
+     "champion",
+     "n",
+     "wr"
+    ],
+    "title": "PoolPick",
     "type": "object"
    },
    "Quant": {
@@ -1959,9 +2355,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "additionalProperties": true,
-         "title": "Response Draft Board V1 Draft Board Post",
-         "type": "object"
+         "$ref": "#/components/schemas/DraftBoardOut"
         }
        }
       },

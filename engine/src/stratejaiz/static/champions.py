@@ -37,6 +37,7 @@ def champion_rows(full: dict[str, Any]) -> list[dict[str, Any]]:
     """One row per champion: names, tags, resource, damage type, Q/W/E/R names and cooldowns."""
     rows = []
     for key, champ in full.get("data", {}).items():
+        spells = champ.get("spells", [])
         row: dict[str, Any] = {
             "name_norm": normalize(champ["name"]),
             "champion_key": key,
@@ -46,8 +47,8 @@ def champion_rows(full: dict[str, Any]) -> list[dict[str, Any]]:
             "damage_type": damage_type(champ.get("info", {})),
             "image": champ.get("image", {}).get("full"),
             "heals": heals(champ),
+            "r_image": (spells[3].get("image", {}).get("full") if len(spells) > 3 else None),
         }
-        spells = champ.get("spells", [])
         for slot, spell in zip(SPELL_SLOTS, spells, strict=False):
             row[f"{slot}_name"] = spell.get("name")
             row[f"{slot}_cooldown"] = [float(c) for c in spell.get("cooldown", [])]

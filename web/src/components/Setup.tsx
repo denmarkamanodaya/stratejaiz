@@ -1,3 +1,5 @@
+import type { GameDraft } from "../lib/draft";
+import { ChampIcon } from "./Icons";
 import type { Meta, Pick } from "../services/api";
 import { ROLE_LABEL, ROLES } from "../lib/format";
 
@@ -9,6 +11,11 @@ export interface SetupState {
   ours: Pick[];
   theirs: Pick[];
   seriesPicks: string[][];
+  /** Finished games of the series (Draft Board); `seriesPicks` is derived from them. */
+  series: GameDraft[];
+  /** The game being drafted now. */
+  draft: GameDraft;
+  bestOf: 3 | 5;
 }
 
 interface SetupProps {
@@ -39,6 +46,7 @@ function TeamSlots({ label, cls, teamId, picks, meta, locked, onTeam, onPick }: 
           return (
             <span className="slot" key={role}>
               <b>{ROLE_LABEL[role]}</b>
+              {pick?.champion && <ChampIcon name={pick.champion} size={24} />}
               <select aria-label={`${label} ${role}`} value={pick?.champion ?? ""} onChange={(e) => onPick(role, e.target.value)}>
                 {options.map((c) => (
                   <option key={c} value={c} disabled={locked.has(c)}>{locked.has(c) ? `${c} (locked)` : c}</option>

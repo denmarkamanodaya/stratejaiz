@@ -85,12 +85,24 @@ class PlanTimelineRequest(BaseModel):
     side: Side = "blue"
 
 
+class CurrentDraft(BaseModel):
+    """The game being drafted now: picks so far (with roles) and bans so far."""
+
+    model_config = ConfigDict(extra="forbid")
+    ours: list[Pick] = Field(default_factory=list, max_length=5)
+    theirs: list[Pick] = Field(default_factory=list, max_length=5)
+    bans: list[str] = Field(default_factory=list, max_length=10)
+
+
 class DraftRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     our_team: str = Field(min_length=1, max_length=20)
     their_team: str = Field(min_length=1, max_length=20)
     series_picks: list[list[str]] = Field(default_factory=list, max_length=4)
     game_number: int = Field(default=1, ge=1, le=5)
+    current: CurrentDraft | None = None
+    pick_role: Role | None = None
+    side: Side = "blue"
 
 
 class ScoutRequest(BaseModel):
@@ -306,6 +318,59 @@ class TimelineOut(BaseModel):
     notes: list[str]
 
 
+class ComfortPick(BaseModel):
+    champion: str
+    n: int
+    wr: float
+    low_data: bool
+
+
+class PlayerComfort(BaseModel):
+    player: str
+    comfort: list[ComfortPick]
+
+
+class PoolPick(BaseModel):
+    champion: str
+    n: int
+    wr: float
+
+
+class BanOption(BaseModel):
+    champion: str
+    score: float
+    role: str | None
+    player: str | None
+    n: int
+    wr: float | None
+    prior: float
+    low_data: bool
+
+
+class PickOption(BaseModel):
+    champion: str
+    role: str
+    player_n: int
+    player_wr: float | None
+    vs: str | None
+    p_win: float | None
+    n: int
+    low_data: bool
+    source: str
+
+
+class DraftBoardOut(BaseModel):
+    game_number: int
+    locked: list[str]
+    unavailable: list[str]
+    their_pools: dict[str, PlayerComfort]
+    ban_suggestions: list[BanOption]
+    pick_role: str | None
+    pick_suggestions: list[PickOption]
+    our_pools: dict[str, list[PoolPick]]
+    note: str
+
+
 class MetaOut(BaseModel):
     teams: list[dict[str, Any]]
     rosters: dict[str, dict[str, Any]]
@@ -315,6 +380,9 @@ class MetaOut(BaseModel):
     zones: list[str]
     map: dict[str, Any]
     ddragon_version: str
+    champion_images: dict[str, dict[str, str | None]]
+    item_images: dict[str, str]
+    minimap: str
 
 
 class ErrorBody(BaseModel):

@@ -33,6 +33,7 @@ from stratejaiz.api.schemas import (
     CounterRow,
     DecisionOut,
     DecisionRequest,
+    DraftBoardOut,
     DraftRequest,
     ItemClockRequest,
     MatchPrepOut,
@@ -105,7 +106,9 @@ def _check(ctx: Context, body: MatchRequest) -> None:
     )
 
 
-def create_app(ctx: Context, config: Config, web_dist: Path | None = None) -> FastAPI:
+def create_app(
+    ctx: Context, config: Config, web_dist: Path | None = None, image_dir: Path | None = None
+) -> FastAPI:
     """Build the app around one loaded context."""
     app = FastAPI(
         title="stratejaiz",
@@ -189,6 +192,7 @@ def create_app(ctx: Context, config: Config, web_dist: Path | None = None) -> Fa
             "ddragon_version": str(items_static["ddragon_version"][0])
             if items_static.height
             else "",
+            **_image_maps(ctx),
         }
 
     @app.post("/v1/match/prep", response_model=MatchPrepOut)
@@ -258,10 +262,20 @@ def create_app(ctx: Context, config: Config, web_dist: Path | None = None) -> Fa
     def scout_route(body: ScoutRequest) -> dict[str, Any]:
         return scout.scout_report(ctx, body.team)
 
-    @app.post("/v1/draft/board")
+    @app.post("/v1/draft/board", response_model=DraftBoardOut)
     def draft_board(body: DraftRequest) -> dict[str, Any]:
+        current = body.current.model_dump() if body.current else None
+        for name in (current or {}).get("bans", []):
+            ctx.check_champion(name)
         return scout.draft_board(
-            ctx, body.our_team, body.their_team, body.series_picks, body.game_number
+            ctx,
+            body.our_team,
+            body.their_team,
+            body.series_picks,
+            body.game_number,
+            current,
+            body.pick_role,
+            body.side,
         )
 
     @app.get("/v1/export/prep.{fmt}")
@@ -302,6 +316,27 @@ def create_app(ctx: Context, config: Config, web_dist: Path | None = None) -> Fa
             return PlainTextResponse(exports.rows_csv(rows), media_type="text/csv")
         return _error(404, "NOT_FOUND", "use .md or .csv")
 
+    if image_dir and image_dir.is_dir():
+        # Data Dragon icons and the minimap from the local cache (Riot assets, D-44), gated
+        # like every other route when auth is on.
+        app.mount("/dd", StaticFiles(directory=image_dir), name="ddragon")
     if web_dist and (web_dist / "index.html").exists():
         app.mount("/", StaticFiles(directory=web_dist, html=True), name="spa")
     return app
+
+
+def _image_maps(ctx: Context) -> dict[str, Any]:
+    """Champion and item image file names for the web client (served under /dd/)."""
+    champs = ctx.engine.static_champions
+    items = ctx.engine.static_items
+    has_r = "r_image" in champs.columns
+    champion_images = {
+        r["name"]: {"square": r["image"], "ultimate": r["r_image"] if has_r else None}
+        for r in champs.select("name", "image", *(["r_image"] if has_r else [])).to_dicts()
+    }
+    item_images = dict(zip(items["name"], items["image"], strict=True)) if items.height else {}
+    return {
+        "champion_images": champion_images,
+        "item_images": item_images,
+        "minimap": "map/map11.png",
+    }
