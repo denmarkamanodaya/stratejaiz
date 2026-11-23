@@ -17,7 +17,8 @@ def prep_markdown(prep: dict[str, Any]) -> str:
         f"# Match Prep: {prep['our_team']['name']} vs {prep['their_team']['name']}",
         "",
         f"Side: {prep['side']} · game {prep['game_number']} · even-game start WP "
-        f"{_pct(prep['verdict']['start_wp'])} · lane edge {prep['verdict']['lane_edge']:+.3f}",
+        f"{_pct(prep['verdict']['start_wp'])} · lane edge {prep['verdict']['lane_edge']:+.3f} "
+        f"({prep['verdict'].get('lanes_counted', 0)} lanes with 10+ games)",
         "",
         "## Lanes",
         "",

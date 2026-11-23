@@ -780,6 +780,8 @@ export interface components {
         };
         /** LaneScore */
         LaneScore: {
+            /** Counted */
+            counted: boolean;
             /** Low Data */
             low_data: boolean;
             /** N */
@@ -1098,6 +1100,8 @@ export interface components {
             lane_edge: number;
             /** N Lanes */
             n_lanes: number;
+            /** N Lanes Shown */
+            n_lanes_shown: number;
             /** Start Wp */
             start_wp: number;
             /** Win Chance */
@@ -1280,10 +1284,14 @@ export interface components {
             lane: components["schemas"]["LaneScore"] | null;
             /** Ours */
             ours: string | null;
+            /** Ours Role Games */
+            ours_role_games: number | null;
             /** Role */
             role: string;
             /** Theirs */
             theirs: string | null;
+            /** Theirs Role Games */
+            theirs_role_games: number | null;
         };
         /** SafeLine */
         SafeLine: {
@@ -1544,6 +1552,11 @@ export interface components {
             basis: string;
             /** Lane Edge */
             lane_edge: number;
+            /**
+             * Lanes Counted
+             * @default 0
+             */
+            lanes_counted: number;
             /** Start Wp */
             start_wp: number;
         };

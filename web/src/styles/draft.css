@@ -100,3 +100,4 @@ button.link { font-size: 11px; background: none; border: 0; color: var(--us); pa
 .chip-level.high { color: var(--good); border-color: color-mix(in srgb, var(--good) 45%, transparent); }
 .chip-level.medium { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 45%, transparent); }
 .chip-level.low { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 45%, transparent); }
+.note-warn { font-size: 12px; color: var(--warn); }

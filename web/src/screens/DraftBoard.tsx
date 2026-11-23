@@ -87,6 +87,11 @@ export function DraftBoardScreen({ meta, setup, onSetup, onOpenPrep }: DraftBoar
     const rest = series.slice(0, -1);
     onSetup({ ...setup, series: rest, seriesPicks: rest.map(lockedBy), gameNumber: rest.length + 1, draft: last });
   };
+  const resetGame = () => { onSetup({ ...setup, draft: emptyDraft(draft.ourSide) }); setSelected(0); };
+  const resetSeries = () => {
+    onSetup({ ...setup, series: [], seriesPicks: [], gameNumber: 1, draft: emptyDraft(draft.ourSide) });
+    setSelected(0);
+  };
   const setResult = (g: number, result: GameDraft["result"]) =>
     onSetup({ ...setup, series: series.map((d, i) => (i === g ? { ...d, result } : d)) });
   const sendToPrep = () => {
@@ -158,6 +163,10 @@ export function DraftBoardScreen({ meta, setup, onSetup, onOpenPrep }: DraftBoar
         <span className="meta">{complete ? `Both comps are in. Match Prep opens with them, our ${draft.ourSide} side and ${locked.size} locks.`
           : `Fill all 10 picks to send the draft to Match Prep (${ourPicks.length + theirPicks.length}/10 so far).`}</span>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <button className="iconbtn" type="button" disabled={draft.slots.every((s) => !s)} onClick={resetGame}
+            title="Empty all 20 slots of this game">Reset game</button>
+          <button className="iconbtn" type="button" disabled={series.length === 0 && draft.slots.every((s) => !s)} onClick={resetSeries}
+            title="Clear every game of the series and its Fearless locks">Reset series</button>
           <button className="iconbtn" type="button" disabled={!complete || setup.gameNumber >= setup.bestOf + 1} onClick={finishGame}>
             Finish game {setup.gameNumber} (lock its picks)</button>
           <button className="iconbtn primary" type="button" disabled={!complete} onClick={sendToPrep}>Send draft to Match Prep</button>

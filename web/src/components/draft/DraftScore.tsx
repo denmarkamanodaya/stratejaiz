@@ -18,6 +18,12 @@ interface DraftScoreProps {
 const DEBOUNCE_MS = 150;
 const LEVEL_LABEL: Record<string, string> = { high: "High", medium: "Medium", low: "Low" };
 
+/** Flag a pick with fewer than 10 pro games in this role (all patches). */
+function OffRole({ games, role }: { games: number | null | undefined; role: string }) {
+  if (games == null || games >= 10) return null;
+  return <span className="chip-level low" title={`Only ${games} pro games as ${ROLE_LABEL[role]}`}>off-role · {games}g</span>;
+}
+
 function Meter({ label, value, n, hint }: { label: string; value: number | null | undefined; n: number; hint: string }) {
   return (
     <div className="ds-meter" title={hint}>
@@ -55,7 +61,10 @@ export function DraftScore({ ourTeam, theirTeam, patch, draft, seriesPicks, byRo
         <div className="ds-overall" title={o.basis}>
           <span className="lbl">Draft win chance (estimate)</span>
           <span className={`big num ${o.win_chance >= 0.5 ? "pct us" : "pct them"}`}>{pct(o.win_chance, 1)}</span>
-          <span className="meta">Even start {pct(o.start_wp, 1)} · lane edge {o.lane_edge >= 0 ? "+" : "−"}{Math.abs(o.lane_edge * 100).toFixed(1)} pts over {o.n_lanes} lanes</span>
+          <span className="meta">Even start {pct(o.start_wp, 1)} · lane edge {o.lane_edge >= 0 ? "+" : "−"}{Math.abs(o.lane_edge * 100).toFixed(1)} pts
+            from {o.n_lanes} of {o.n_lanes_shown} lanes</span>
+          {o.n_lanes < o.n_lanes_shown && <span className="note-warn">{o.n_lanes_shown - o.n_lanes} lane{o.n_lanes_shown - o.n_lanes === 1 ? "" : "s"} not counted:
+            fewer than 10 pro games of that pairing, so no basis yet.</span>}
         </div>
         <Meter label="Lanes" value={score.lanes.mean_p_win} n={score.lanes.n} hint="Mean lane win chance of the lanes where both sides have picked" />
         <Meter label="Comfort" value={score.comfort.score} n={score.comfort.n} hint="How much our players have played their picks: 20+ games each counts as full comfort" />
@@ -68,19 +77,21 @@ export function DraftScore({ ourTeam, theirTeam, patch, draft, seriesPicks, byRo
           <div className="ds-row" role="row" key={r.role}>
             <span className="rl">{ROLE_LABEL[r.role]}</span>
             <span className="ds-cell">
-              {r.ours ? <><Portrait name={r.ours} /><b>{r.ours}</b>
+              {r.ours ? <><Portrait name={r.ours} /><b>{r.ours}</b><OffRole games={r.ours_role_games} role={r.role} />
                 {r.comfort && <span className={`chip-level ${r.comfort.level}`} title={`${r.comfort.player ?? "Our player"}: ${r.comfort.wins}/${r.comfort.games} on ${r.ours}`}>
                   {LEVEL_LABEL[r.comfort.level]} · {r.comfort.games}g</span>}</> : <span className="meta">Not picked</span>}
             </span>
             <span className="ds-cell">
-              {r.theirs ? <><Portrait name={r.theirs} side="them" /><b>{r.theirs}</b>
-                {r.lane && <><span className={`num ${r.lane.p_win >= 0.5 ? "win" : "loss"}`}>{pct(r.lane.p_win)}</span><N n={r.lane.n} lowData={r.lane.low_data} /></>}</>
+              {r.theirs ? <><Portrait name={r.theirs} side="them" /><b>{r.theirs}</b><OffRole games={r.theirs_role_games} role={r.role} />
+                {r.lane && (r.lane.counted
+                  ? <><span className={`num ${r.lane.p_win >= 0.5 ? "win" : "loss"}`}>{pct(r.lane.p_win)}</span><N n={r.lane.n} lowData={r.lane.low_data} /></>
+                  : <span className="chip-level low" title={`Only ${r.lane.n} pro games of this pairing; not used in the estimate`}>no basis · n {r.lane.n}</span>)}</>
                 : r.expected_enemy ? <span className="meta">Likely {r.expected_enemy}</span> : <span className="meta">Not picked</span>}
             </span>
             <span className="ds-cell">
               {r.answer ? <><Portrait name={r.answer.champion} /><b>{r.answer.champion}</b>
                 <span className="num">{pct(r.answer.p_win)}</span>{r.answer.in_pool && <span className="chip-level high">in pool</span>}
-                <N n={r.answer.n} lowData={r.answer.low_data} /></> : <span className="meta">—</span>}
+                <N n={r.answer.n} lowData={r.answer.low_data} /></> : <span className="meta">{r.theirs || r.expected_enemy ? "No counter with 10+ games" : "—"}</span>}
             </span>
           </div>
         ))}

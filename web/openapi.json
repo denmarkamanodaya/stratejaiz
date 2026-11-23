@@ -1401,6 +1401,10 @@
    },
    "LaneScore": {
     "properties": {
+     "counted": {
+      "title": "Counted",
+      "type": "boolean"
+     },
      "low_data": {
       "title": "Low Data",
       "type": "boolean"
@@ -1417,7 +1421,8 @@
     "required": [
      "p_win",
      "n",
-     "low_data"
+     "low_data",
+     "counted"
     ],
     "title": "LaneScore",
     "type": "object"
@@ -2463,6 +2468,10 @@
       "title": "N Lanes",
       "type": "integer"
      },
+     "n_lanes_shown": {
+      "title": "N Lanes Shown",
+      "type": "integer"
+     },
      "start_wp": {
       "title": "Start Wp",
       "type": "number"
@@ -2477,6 +2486,7 @@
      "start_wp",
      "lane_edge",
      "n_lanes",
+     "n_lanes_shown",
      "basis"
     ],
     "title": "OverallScore",
@@ -3086,6 +3096,17 @@
       ],
       "title": "Ours"
      },
+     "ours_role_games": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ours Role Games"
+     },
      "role": {
       "title": "Role",
       "type": "string"
@@ -3100,6 +3121,17 @@
        }
       ],
       "title": "Theirs"
+     },
+     "theirs_role_games": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Theirs Role Games"
      }
     },
     "required": [
@@ -3108,6 +3140,8 @@
      "theirs",
      "expected_enemy",
      "lane",
+     "ours_role_games",
+     "theirs_role_games",
      "comfort",
      "answer"
     ],
@@ -3831,6 +3865,11 @@
      "lane_edge": {
       "title": "Lane Edge",
       "type": "number"
+     },
+     "lanes_counted": {
+      "default": 0,
+      "title": "Lanes Counted",
+      "type": "integer"
      },
      "start_wp": {
       "title": "Start Wp",

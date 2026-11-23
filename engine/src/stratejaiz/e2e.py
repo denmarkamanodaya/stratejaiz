@@ -187,7 +187,7 @@ def run_checks(client: Client, password: str | None, auth_on: bool) -> list[Chec
         "POST",
         "/v1/draft/score",
         {"our_team": a, "their_team": b, "ours": ours, "theirs": theirs},
-        validate=lambda s: None if s["overall"]["n_lanes"] == 5 else "lanes not paired",
+        validate=lambda s: None if s["overall"]["n_lanes_shown"] == 5 else "lanes not paired",
     )
     org = record(
         "orgs",

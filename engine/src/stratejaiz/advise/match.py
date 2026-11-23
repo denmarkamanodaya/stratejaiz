@@ -92,8 +92,13 @@ def match_prep(
         "game_number": game_number,
         "verdict": {
             "start_wp": round(start_wp, 4),
-            "basis": "M1 at 0:00 for an even game on this side; comp effects shown per lane (D-79)",
-            "lane_edge": round(sum(lane["p_win"] - 0.5 for lane in lanes) / len(lanes), 4),
+            "basis": "M1 at 0:00 for an even game on this side; lane edge from lanes with 10+ pro"
+            " games of the pairing (D-79, D-105)",
+            # Only lanes backed by 10+ pro games of the pairing count (owner ruling, D-105).
+            "lane_edge": round(sum(lane["p_win"] - 0.5 for lane in counted) / len(counted), 4)
+            if (counted := [lane for lane in lanes if not lane["low_data"]])
+            else 0.0,
+            "lanes_counted": len(counted),
         },
         "lanes": lanes,
         "spikes": spikes,

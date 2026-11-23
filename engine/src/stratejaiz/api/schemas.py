@@ -218,6 +218,7 @@ class Verdict(BaseModel):
     start_wp: float
     basis: str
     lane_edge: float
+    lanes_counted: int = 0  # lanes with 10+ pro games of the pairing (the only ones in lane_edge)
 
 
 class MatchPrepOut(BaseModel):
@@ -570,6 +571,7 @@ class LaneScore(BaseModel):
     p_win: float
     n: int
     low_data: bool
+    counted: bool  # included in the win-chance estimate (10+ games of the pairing)
 
 
 class Comfort(BaseModel):
@@ -595,6 +597,8 @@ class RoleScore(BaseModel):
     theirs: str | None
     expected_enemy: str | None
     lane: LaneScore | None
+    ours_role_games: int | None  # pro games of our pick in this role; < 10 = off-role warning
+    theirs_role_games: int | None
     comfort: Comfort | None
     answer: Answer | None
 
@@ -604,6 +608,7 @@ class OverallScore(BaseModel):
     start_wp: float
     lane_edge: float
     n_lanes: int
+    n_lanes_shown: int
     basis: str
 
 

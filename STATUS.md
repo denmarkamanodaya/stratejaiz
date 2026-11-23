@@ -24,6 +24,8 @@ by **Jan 11**. Rules summary: [`docs/05-rules-and-judging.md`](docs/05-rules-and
 
 ## Next step
 
+**2026-11-23 Basis-only scoring (D-105).** Draft score and Match Prep count only lanes with 10+ games of the pairing; answers need 10+ games; off-role flags; Reset game / series. Owner's stale test draft cleared. 127 tests, e2e 26/26.
+
 **Next (2026-11-23, owner):** more interface refinements, screen by screen, then PA (Turnaround). AWS deploy waits on the owner's profile and `.env` secrets. JetBrains evidence still needs real Junie / AI Assistant tasks (D-99).
 
 **2026-11-23 Draft analysis (D-104).** Draft now starts with opponent + patch, then playbook (usual picks with items, game plays), live draft score (win-chance estimate, lanes, comfort, counter coverage) and the existing board. 126 tests, e2e 26/26.

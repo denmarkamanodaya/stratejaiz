@@ -184,6 +184,16 @@ def playbook(ctx: Context, team_id: str, patch: str | None = None) -> dict[str, 
     }
 
 
+def _role_games(ctx: Context, champion: str | None, role: str) -> int | None:
+    """Pro games of `champion` in `role` (all patches); None when no champion is given."""
+    if champion is None:
+        return None
+    base = ctx.table("champ_role_baseline").filter(
+        pl.col("champion") == champion, pl.col("role") == role
+    )
+    return int(base["n"].sum()) if base.height else 0
+
+
 def _comfort(ctx: Context, player: dict[str, Any] | None, champion: str) -> dict[str, Any]:
     """Our player's record on the champion, with a High / Medium / Low band."""
     games, wins = 0, 0
@@ -210,7 +220,8 @@ def _comfort(ctx: Context, player: dict[str, Any] | None, champion: str) -> dict
 def _answer(
     ctx: Context, role: str, enemy: str, blocked: set[str], player: dict[str, Any] | None, side: str
 ) -> dict[str, Any] | None:
-    """Our best unlocked answer to `enemy` in `role`: from the player's pool first, else anyone."""
+    """Our best unlocked answer to `enemy` in `role` with 10+ games of the pairing: from the
+    player's pool first, else anyone; None when no pairing has that much data."""
     pool = None
     if player:
         pool = (
@@ -218,10 +229,15 @@ def _answer(
             .filter(pl.col("player_id") == player["player_id"])["champion"]
             .to_list()
         )
-    rows = counter_picks(ctx, role, enemy, sorted(blocked), pool or None, side, top=1)
+
+    # Only answers backed by 10+ pro games of that exact pairing (owner: everything needs a basis).
+    def supported(candidates: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        return [r for r in candidates if not r["low_data"]]
+
+    rows = supported(counter_picks(ctx, role, enemy, sorted(blocked), pool or None, side, top=10))
     in_pool = bool(rows)
     if not rows:
-        rows = counter_picks(ctx, role, enemy, sorted(blocked), None, side, top=1)
+        rows = supported(counter_picks(ctx, role, enemy, sorted(blocked), None, side, top=10))
     if not rows:
         return None
     r = rows[0]
@@ -266,12 +282,16 @@ def draft_score(
 
     start_wp = float(ctx.engine.m1.predict(state_vector(0, side).reshape(1, -1))[0])
     rows, lane_wins = [], []
+    shown = 0
     covered = 0
     enemy_count = 0
     for role in ROLES:
         ours_c, theirs_c = our_by_role.get(role), their_by_role.get(role)
         lane = lane_report(ctx, role, ours_c, theirs_c, side) if ours_c and theirs_c else None
+        counted = bool(lane) and not lane["low_data"]  # only pairings with 10+ pro games count
         if lane:
+            shown += 1
+        if counted:
             lane_wins.append(lane["p_win"])
         enemy = theirs_c or (likely.get(role) if likely.get(role) not in blocked else None)
         answer = _answer(ctx, role, enemy, blocked, our_roster.get(role), side) if enemy else None
@@ -285,9 +305,16 @@ def draft_score(
                 "ours": ours_c,
                 "theirs": theirs_c,
                 "expected_enemy": None if theirs_c else enemy,
-                "lane": {"p_win": lane["p_win"], "n": lane["n"], "low_data": lane["low_data"]}
+                "lane": {
+                    "p_win": lane["p_win"],
+                    "n": lane["n"],
+                    "low_data": lane["low_data"],
+                    "counted": counted,
+                }
                 if lane
                 else None,
+                "ours_role_games": _role_games(ctx, ours_c, role),
+                "theirs_role_games": _role_games(ctx, theirs_c, role),
                 "comfort": _comfort(ctx, our_roster.get(role), ours_c) if ours_c else None,
                 "answer": answer,
             }
@@ -306,8 +333,9 @@ def draft_score(
             "start_wp": round(start_wp, 4),
             "lane_edge": round(lane_edge, 4),
             "n_lanes": len(lane_wins),
-            "basis": "M1 at 0:00 on this side plus the mean lane edge of paired lanes"
-            " (same as Match Prep)",
+            "n_lanes_shown": shown,
+            "basis": "M1 at 0:00 on this side plus the mean lane edge of paired lanes with 10+ pro"
+            " games (same as Match Prep)",
         },
         "lanes": {
             "mean_p_win": round(sum(lane_wins) / len(lane_wins), 4) if lane_wins else None,

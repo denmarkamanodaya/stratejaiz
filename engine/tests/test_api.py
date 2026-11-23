@@ -640,3 +640,40 @@ def test_draft_score_matches_match_prep_and_never_answers_with_locked_champions(
                 else "low"
             )
             assert c["level"] == band
+
+
+@pytest.mark.skipif(not HAS_MODELS, reason="var/ artefacts not built")
+def test_draft_score_counts_only_lanes_with_ten_games_and_flags_off_role_picks(real_app):
+    app, _, (a, b) = real_app
+    # Off-role pairings with no pro games between them (the owner's stale test draft, D-105).
+    ours = [
+        {"role": "top", "champion": "Olaf"},
+        {"role": "jungle", "champion": "Kindred"},
+        {"role": "mid", "champion": "Aurora"},
+        {"role": "bot", "champion": "Rek'Sai"},
+        {"role": "support", "champion": "Aatrox"},
+    ]
+    theirs = [
+        {"role": "top", "champion": "Senna"},
+        {"role": "jungle", "champion": "Corki"},
+        {"role": "mid", "champion": "Locke"},
+        {"role": "bot", "champion": "Miss Fortune"},
+        {"role": "support", "champion": "Yuumi"},
+    ]
+
+    status, _, raw = call(
+        app,
+        "POST",
+        "/v1/draft/score",
+        {"our_team": a, "their_team": b, "ours": ours, "theirs": theirs},
+    )
+    score = json.loads(raw)
+
+    o = score["overall"]
+    assert status == 200
+    assert o["n_lanes_shown"] == 5 and o["n_lanes"] == 0
+    assert o["win_chance"] == o["start_wp"]  # nothing without a basis moves the estimate
+    assert all(not r["lane"]["counted"] for r in score["roles"])
+    by_role = {r["role"]: r for r in score["roles"]}
+    assert by_role["bot"]["ours_role_games"] < 10 and by_role["jungle"]["theirs_role_games"] < 10
+    assert all(r["answer"] is None or r["answer"]["n"] >= 10 for r in score["roles"])
