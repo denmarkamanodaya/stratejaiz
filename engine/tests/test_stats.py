@@ -194,3 +194,34 @@ def test_champion_stats_count_picks_wins_bans_and_roles_per_patch():
     assert (rows[("16.1", "Graves")]["picks"], rows[("16.1", "Graves")]["bans"]) == (0, 1)
     assert rows[("16.2", "Azir")]["picks_top"] == 1
     assert per_patch == {"16.1": 2, "16.2": 1}
+
+
+def test_team_champion_stats_split_own_bans_from_opponents_bans():
+    games = pl.DataFrame({"game_id": ["G1", "G2", "G3"], "patch": ["16.1"] * 3})
+    participants = pl.DataFrame(
+        {
+            "game_id": ["G1", "G1", "G2", "G2", "G3", "G3"],
+            "team_id": ["A", "B", "A", "C", "B", "C"],
+            "champion": ["Ezreal", "Vi", "Ezreal", "Azir", "Ezreal", "Vi"],
+            "won": [True, False, True, False, False, True],
+        }
+    )
+    actions = pl.DataFrame(
+        {
+            "game_id": ["G1", "G2", "G3"],
+            "team_id": ["B", "A", "C"],
+            "action": ["ban", "ban", "ban"],
+            "champion": ["Azir", "Vi", "Ezreal"],
+        }
+    )
+
+    rows = {
+        (r["team_id"], r["champion"]): r
+        for r in meta.team_champion_stats_table(games, participants, actions).to_dicts()
+    }
+
+    assert (rows[("A", "Ezreal")]["picks"], rows[("A", "Ezreal")]["wins"]) == (2, 2)
+    assert rows[("B", "Ezreal")]["bans_against"] == 1  # C banned it in B's game
+    assert rows[("A", "Vi")]["bans_by_team"] == 1
+    assert rows[("C", "Vi")]["bans_against"] == 1  # A banned Vi in C's game
+    assert rows[("A", "Azir")]["bans_against"] == 1  # B banned Azir in A's game

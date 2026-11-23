@@ -21,6 +21,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/champions/{champion}/teams": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Champion Teams */
+        get: operations["champion_teams_v1_champions__champion__teams_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/counter": {
         parameters: {
             query?: never;
@@ -248,6 +265,8 @@ export interface components {
     schemas: {
         /** BanOption */
         BanOption: {
+            /** Base Wr */
+            base_wr?: number | null;
             /** Champion */
             champion: string;
             /** Low Data */
@@ -262,6 +281,25 @@ export interface components {
             role: string | null;
             /** Score */
             score: number;
+            /** Team Edge */
+            team_edge?: number | null;
+            /**
+             * Team Low Data
+             * @default true
+             */
+            team_low_data: boolean;
+            /**
+             * Team Picks
+             * @default 0
+             */
+            team_picks: number;
+            /**
+             * Team Wins
+             * @default 0
+             */
+            team_wins: number;
+            /** Team Wr */
+            team_wr?: number | null;
             /** Wr */
             wr: number | null;
         };
@@ -318,6 +356,19 @@ export interface components {
             patches: string[];
             /** Rows */
             rows: components["schemas"]["ChampionRow"][];
+        };
+        /** ChampionTeamsOut */
+        ChampionTeamsOut: {
+            /** Base Wr */
+            base_wr: number | null;
+            /** Champion */
+            champion: string;
+            /** Games */
+            games: number;
+            /** Patch */
+            patch: string | null;
+            /** Rows */
+            rows: components["schemas"]["TeamChampionRow"][];
         };
         /** ComfortPick */
         ComfortPick: {
@@ -923,6 +974,41 @@ export interface components {
             /** Wp After */
             wp_after: number;
         };
+        /**
+         * TeamChampionRow
+         * @description One team's record on one champion; `shrunk_wr` is pulled toward `base_wr` (K = 10 games).
+         */
+        TeamChampionRow: {
+            /** Bans Against */
+            bans_against: number;
+            /** Base Wr */
+            base_wr: number;
+            /** Champion */
+            champion: string;
+            /** Edge */
+            edge: number;
+            /**
+             * Locked
+             * @default false
+             */
+            locked: boolean;
+            /** Low Data */
+            low_data: boolean;
+            /** N */
+            n: number;
+            /** Picks */
+            picks: number;
+            /** Shrunk Wr */
+            shrunk_wr: number;
+            /** Team */
+            team: string;
+            /** Team Id */
+            team_id: string;
+            /** Win Rate */
+            win_rate: number;
+            /** Wins */
+            wins: number;
+        };
         /** TeamRef */
         TeamRef: {
             /** Id */
@@ -1070,6 +1156,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ChampionStatsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    champion_teams_v1_champions__champion__teams_get: {
+        parameters: {
+            query?: {
+                patch?: string | null;
+            };
+            header?: never;
+            path: {
+                champion: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChampionTeamsOut"];
                 };
             };
             /** @description Validation Error */

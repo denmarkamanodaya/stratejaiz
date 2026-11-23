@@ -2,6 +2,14 @@
 
 Gotchas found while working with the data, newest first. Add a dated entry whenever something costs time.
 
+## 2026-11-23: team records
+
+| Finding | Detail | Consequence |
+|---|---|---|
+| Patch-level records are tiny | Ezreal on 16.17: 10 games across 3 teams (Cloud9 Kia 5/5); a 90% headline is 9 wins | Shrink toward the champion's average (K = 10) and flag n < 10; all-patch view is the default for signatures |
+| In-patch prior can itself be extreme | Within one patch the champion's average can be 90% (n 10), so shrinkage barely moves a 5/5 | Prefer the all-patch window for ban decisions; patch view is for exploring |
+| Test ASGI client keeps %20 raw in paths | `/v1/champions/Xin%20Zhao/teams` 422s in tests but works over real HTTP | Tests use single-word names; e2e covers the encoded path |
+
 ## 2026-11-23: PU redesign notes
 
 | Finding | Detail | Consequence |

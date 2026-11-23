@@ -345,6 +345,12 @@ class BanOption(BaseModel):
     wr: float | None
     prior: float
     low_data: bool
+    team_picks: int = 0
+    team_wins: int = 0
+    team_wr: float | None = None
+    team_edge: float | None = None
+    base_wr: float | None = None
+    team_low_data: bool = True
 
 
 class PickOption(BaseModel):
@@ -383,6 +389,32 @@ class ChampionRow(BaseModel):
     presence: float
     win_rate: float | None
     low_data: bool
+
+
+class TeamChampionRow(BaseModel):
+    """One team's record on one champion; `shrunk_wr` is pulled toward `base_wr` (K = 10 games)."""
+
+    team_id: str
+    team: str
+    champion: str
+    picks: int
+    wins: int
+    win_rate: float
+    shrunk_wr: float
+    base_wr: float
+    edge: float
+    bans_against: int
+    n: int
+    low_data: bool
+    locked: bool = False
+
+
+class ChampionTeamsOut(BaseModel):
+    champion: str
+    patch: str | None
+    games: int
+    base_wr: float | None
+    rows: list[TeamChampionRow]
 
 
 class ChampionStatsOut(BaseModel):

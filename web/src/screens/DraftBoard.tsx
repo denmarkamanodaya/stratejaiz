@@ -124,7 +124,7 @@ export function DraftBoardScreen({ meta, setup, onSetup, onOpenPrep }: DraftBoar
       )}
       {board && !seriesOver && (
         <DraftOptions picks={board.pick_suggestions} bans={board.ban_suggestions} role={optRole} onRole={setOptRole}
-          enemyKnown={enemyKnown} game={setup.gameNumber} loading={loading} />
+          enemyKnown={enemyKnown} game={setup.gameNumber} loading={loading} theirName={theirName} />
       )}
       {!board && !error && <div className="panel skeleton">Loading draft options…</div>}
       {board && (

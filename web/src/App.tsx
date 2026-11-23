@@ -86,7 +86,7 @@ export function App() {
           )}
           {meta && setup && screen === "counters" && <CountersScreen meta={meta} locked={setup.seriesPicks.flat()} />}
           {meta && setup && screen === "scout" && (
-            <ScoutingScreen meta={meta} team={setup.theirTeam} onTeam={(t) => setSetup({ ...setup, theirTeam: t })} />
+            <ScoutingScreen meta={meta} team={setup.theirTeam} locked={setup.seriesPicks.flat()} onTeam={(t) => setSetup({ ...setup, theirTeam: t })} />
           )}
           {meta && screen === "champions" && <ChampionsScreen meta={meta} locked={setup?.seriesPicks.flat() ?? []} />}
           {screen === "review" && <ReviewScreen />}

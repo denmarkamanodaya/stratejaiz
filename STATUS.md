@@ -24,6 +24,8 @@ by **Jan 11**. Rules summary: [`docs/05-rules-and-judging.md`](docs/05-rules-and
 
 ## Next step
 
+**2026-11-23 Team records (D-101).** Who picks each champion and how well: ban cards show the opponent's record (e.g. Gen.G 16/19 on Galio, 71% vs 47% avg), Scouting has Signature picks, Champions rows expand to every team. 120 tests, e2e 22/22.
+
 **2026-11-23 Champions screen (D-100).** New rail entry: every champion's pick/ban/presence/win rate with n over 1,735 games and 28 patches, filter by role/patch/name. 117 tests, e2e 21/21.
 
 **2026-11-23 PU done (D-99).** Coach Board redesign live locally: icon rail with #hash routes, topline (sample-size switch, theme, export), matchup strip with Edit lineup, Match Prep board (eval bar, dimmed minimap with portraits, Now card, ranked options, lane tiles, player rows, habits, sticky scrubber), restyled Draft Board, Counters, Scouting, Review placeholder. Chrome regression passed (scrub sends no timeline requests, marker jump, override, export, row detail, play, low-data badges stay visible with sample sizes hidden; D-96 draft flow end to end). 115 tests, e2e 20/20. Not checked: phone widths in a real browser (window resize was refused). Next: PA.

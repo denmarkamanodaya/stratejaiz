@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Portrait } from "../components/Icons";
+import { Icon } from "../components/ui/Icon";
 import { N } from "../components/ui/N";
+import { TeamRecord } from "../components/ui/TeamRecord";
 import { pct, ROLE_LABEL } from "../lib/format";
 import { ApiError, api, type Meta, type ScoutReport } from "../services/api";
 
@@ -9,7 +11,7 @@ type Identity = Record<string, number | null>;
 const signed = (v: number | null | undefined) => (v == null ? "n/a" : `${v >= 0 ? "+" : "−"}${Math.abs(Math.round(v))}`);
 
 /** Opponent dossier: identity tiles, draft priority, head-to-head and roster, each with n. */
-export function ScoutingScreen({ meta, team, onTeam }: { meta: Meta; team: string; onTeam: (t: string) => void }) {
+export function ScoutingScreen({ meta, team, onTeam, locked }: { meta: Meta; team: string; onTeam: (t: string) => void; locked: string[] }) {
   const [report, setReport] = useState<ScoutReport | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -46,6 +48,26 @@ export function ScoutingScreen({ meta, team, onTeam }: { meta: Meta; team: strin
             {id?.blind_pick_share != null && ` · Blind-pick share ${pct(id.blind_pick_share)}`}</div>
         )}
       </section>
+      {report && (
+        <section className="panel">
+          <div className="ph"><h2>Signature picks</h2><span className="lbl">Where they beat the champion's average</span></div>
+          <div className="grid2">
+            {report.signature_picks.map((s) => (
+              <div className="sig" key={s.champion}>
+                <Portrait name={s.champion} side="them" locked={locked.includes(s.champion)} />
+                <div style={{ minWidth: 0 }}>
+                  <b>{s.champion}{locked.includes(s.champion) && <><Icon name="lock" /><span className="lbl">locked</span></>}</b>
+                  <TeamRecord wins={s.wins} picks={s.picks} shrunkWr={s.shrunk_wr} baseWr={s.base_wr} lowData={s.low_data} />
+                  {s.bans_against > 0 && <span className="meta"> · opponents banned it {s.bans_against}×</span>}
+                </div>
+              </div>
+            ))}
+          </div>
+          {report.signature_picks.length === 0 && <span className="meta">No champion with 3+ games and an edge for this team.</span>}
+          <div className="caveat">Their record on each champion, pulled toward the champion's average over 10 games, so short streaks don't dominate.
+            High edges make strong ban options; what pros did, not a must-ban.</div>
+        </section>
+      )}
       {report && (
         <div className="grid2">
           <section className="panel">

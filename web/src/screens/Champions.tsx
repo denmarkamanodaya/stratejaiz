@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { ChampionTeams } from "../components/ChampionTeams";
 import { Portrait } from "../components/Icons";
 import { Icon } from "../components/ui/Icon";
 import { N } from "../components/ui/N";
@@ -25,6 +26,7 @@ export function ChampionsScreen({ locked }: { meta: Meta; locked: string[] }) {
   const [role, setRole] = useState<Role | "all">("all");
   const [sort, setSort] = useState<SortKey>("picks");
   const [query, setQuery] = useState("");
+  const [open, setOpen] = useState<string | null>(null);
   const [data, setData] = useState<ChampionStats | null>(null);
   const [error, setError] = useState<string | null>(null);
   const lockedSet = useMemo(() => new Set(locked), [locked]);
@@ -80,7 +82,9 @@ export function ChampionsScreen({ locked }: { meta: Meta; locked: string[] }) {
             <span role="columnheader">Ban %</span><span role="columnheader">Presence</span><span role="columnheader">Win %</span><span role="columnheader">Games</span>
           </div>
           {views.map((v, i) => (
-            <div className="champ-row" role="row" key={v.row.champion}>
+            <div key={v.row.champion}>
+            <button type="button" className={`champ-row${open === v.row.champion ? " open" : ""}`} role="row" aria-expanded={open === v.row.champion}
+              onClick={() => setOpen(open === v.row.champion ? null : v.row.champion)} title="Show the teams that pick it">
               <span className="rank" role="cell">{i + 1}</span>
               <span role="cell"><Portrait name={v.row.champion} side="none" locked={lockedSet.has(v.row.champion)} /></span>
               <span role="cell" className="champ-name">
@@ -96,6 +100,8 @@ export function ChampionsScreen({ locked }: { meta: Meta; locked: string[] }) {
               <span role="cell" className="num">{pct(v.row.presence, 1)}</span>
               <span role="cell" className={`num ${v.row.win_rate == null ? "" : v.row.win_rate >= 0.5 ? "win" : "loss"}`}>{v.row.win_rate == null ? "–" : pct(v.row.win_rate, 1)}</span>
               <span role="cell"><N n={v.picks} lowData={v.picks < 10} /></span>
+            </button>
+            {open === v.row.champion && v.row.picks > 0 && <ChampionTeams champion={v.row.champion} patch={patch} />}
             </div>
           ))}
           {views.length === 0 && <div className="meta">No champion matches.</div>}
@@ -103,7 +109,7 @@ export function ChampionsScreen({ locked }: { meta: Meta; locked: string[] }) {
       )}
       <div className="caveat">
         Counts from the GRID pro games: one pick is one game. Presence = picked or banned. Win % is for the games the champion was picked
-        and is flagged as low data under 10 games. What pros did and how often it worked, not proof of strength.
+        and is flagged as low data under 10 games. What pros did and how often it worked, not proof of strength. Click a row to see the teams that pick it.
         {data && ` ${data.rows.length} champions appear in these drafts.`}
       </div>
     </section>

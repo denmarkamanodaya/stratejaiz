@@ -15,6 +15,8 @@ export type Role = Pick["role"];
 
 export type ChampionStats = S["ChampionStatsOut"];
 export type ChampionRow = S["ChampionRow"];
+export type ChampionTeams = S["ChampionTeamsOut"];
+export type TeamChampionRow = S["TeamChampionRow"];
 export type DraftBoard = S["DraftBoardOut"];
 export type BanOption = S["BanOption"];
 export type PickOption = S["PickOption"];
@@ -28,6 +30,7 @@ export interface ScoutReport {
   identity: Record<string, unknown>[];
   tendencies: Record<string, unknown>[];
   head_to_head: { opponent: string | null; n: number; wins: number; wr: number }[];
+  signature_picks: S["TeamChampionRow"][];
 }
 
 export class ApiError extends Error {
@@ -66,6 +69,8 @@ async function request<T>(method: "GET" | "POST", path: string, body?: unknown, 
 
 export const api = {
   meta: (signal?: AbortSignal) => request<Meta>("GET", "/v1/meta", undefined, signal),
+  championTeams: (champion: string, patch: string | null, signal?: AbortSignal) =>
+    request<ChampionTeams>("GET", `/v1/champions/${encodeURIComponent(champion)}/teams${patch ? `?${new URLSearchParams({ patch }).toString()}` : ""}`, undefined, signal),
   champions: (patch: string | null, signal?: AbortSignal) =>
     request<ChampionStats>("GET", `/v1/champions${patch ? `?${new URLSearchParams({ patch }).toString()}` : ""}`, undefined, signal),
   prep: (body: MatchRequest, signal?: AbortSignal) => request<MatchPrep>("POST", "/v1/match/prep", body, signal),

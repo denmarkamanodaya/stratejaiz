@@ -176,12 +176,24 @@ def run_checks(client: Client, password: str | None, auth_on: bool) -> list[Chec
         {"our_team": a, "their_team": b, "t": 900, "overrides": {"gold_diff": 1500}},
     )
     record("scout", "POST", "/v1/scout", {"team": b})
-    record(
+    stats = record(
         "champions",
         "GET",
         "/v1/champions",
         validate=lambda c: None if c["rows"] and c["games"] else "no champion rows",
     )
+    if stats:
+        top = stats["rows"][0]
+        record(
+            "champion teams",
+            "GET",
+            f"/v1/champions/{urllib.parse.quote(top['champion'])}/teams",
+            validate=lambda t: (
+                None
+                if sum(r["picks"] for r in t["rows"]) == top["picks"]
+                else "team picks do not add up"
+            ),
+        )
     series = [[champs["top"][0], champs["jungle"][0]], [champs["bot"][0]]]
     lock_set = {c for g in series for c in g}
 

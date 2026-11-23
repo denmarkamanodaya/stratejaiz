@@ -29,7 +29,7 @@
 .champ-table { display: grid; }
 .champ-row { display: grid; grid-template-columns: 34px 44px minmax(160px, 1fr) minmax(160px, 420px) 70px 80px 70px 70px; gap: 12px;
   align-items: center; padding: 7px 8px; border-radius: 8px; }
-.champ-row:nth-child(even) { background: var(--panel-2); }
+.champ-table > div:nth-child(odd) > .champ-row { background: var(--panel-2); }
 .champ-row.head { font: 600 11px/1 var(--f-display); letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); background: none; }
 .champ-row .chip-img { width: 40px; height: 40px; }
 .champ-name { min-width: 0; display: grid; }
@@ -44,3 +44,21 @@
   .champ-row { grid-template-columns: 28px 40px minmax(0, 1fr) 90px 56px 64px; }
   .champ-row > :nth-child(5), .champ-row > :nth-child(6) { display: none; }
 }
+
+/* Team records (D-101) */
+.trec { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+.trec .edge { font: 600 11px var(--f-mono); padding: 1px 5px; border-radius: 4px; background: var(--panel-2); border: 1px solid var(--line); }
+.trec .edge.pos { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 45%, transparent); }
+.trec .edge.neg { color: var(--good); }
+.sig { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 10px; align-items: center; padding: 8px 6px; border-bottom: 1px solid var(--line); }
+.sig:last-child { border-bottom: 0; }
+.sig b { font-weight: 600; display: flex; align-items: center; gap: 6px; }
+.sig b svg.i { width: 13px; height: 13px; color: var(--muted); }
+.ban .trec { justify-content: center; }
+.champ-row.open { background: var(--us-soft); }
+.champ-row { cursor: pointer; border: 0; width: 100%; text-align: left; color: inherit; font: inherit; }
+.champ-teams { padding: 6px 8px 14px 98px; display: grid; gap: 4px; border-bottom: 1px solid var(--line); }
+.tteam { display: grid; grid-template-columns: minmax(140px, 220px) minmax(0, 1fr) 140px; gap: 12px; align-items: center; padding: 4px 0; }
+.tteam .tug { background: var(--line); position: relative; }
+.tteam .tug i { background: var(--them); }
+@media (max-width: 860px) { .champ-teams { padding-left: 8px; } .tteam { grid-template-columns: minmax(0, 1fr); gap: 4px; } }

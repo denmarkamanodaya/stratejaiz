@@ -103,3 +103,35 @@ def champion_stats_table(
 def patch_games_table(games: pl.DataFrame) -> pl.DataFrame:
     """Games per patch: the denominator for pick, ban and presence rates."""
     return games.group_by("patch").agg(pl.len().cast(pl.Int64).alias("games")).sort("patch")
+
+
+def team_champion_stats_table(
+    games: pl.DataFrame, participants: pl.DataFrame, draft_actions: pl.DataFrame
+) -> pl.DataFrame:
+    """Per patch, team and champion: the team's picks and wins on it, its own bans of it, and bans
+    of it by the team's opponents (D-101). Raw counts: one pick is one pro game."""
+    patch = games.select("game_id", "patch")
+    picks = (
+        participants.join(patch, on="game_id")
+        .group_by("patch", "team_id", "champion")
+        .agg(pl.len().alias("picks"), pl.col("won").cast(pl.Int64).sum().alias("wins"))
+    )
+    bans = draft_actions.filter(pl.col("action") == "ban", pl.col("champion").is_not_null()).join(
+        patch, on="game_id"
+    )
+    by_team = bans.group_by("patch", "team_id", "champion").agg(pl.len().alias("bans_by_team"))
+    team_games = participants.select("game_id", "team_id").unique()
+    against = (
+        team_games.join(bans.rename({"team_id": "banned_by"}), on="game_id")
+        .filter(pl.col("banned_by") != pl.col("team_id"))
+        .group_by("patch", "team_id", "champion")
+        .agg(pl.len().alias("bans_against"))
+    )
+    keys = ["patch", "team_id", "champion"]
+    counts = ["picks", "wins", "bans_by_team", "bans_against"]
+    return (
+        picks.join(by_team, on=keys, how="full", coalesce=True)
+        .join(against, on=keys, how="full", coalesce=True)
+        .with_columns(pl.col(c).fill_null(0).cast(pl.Int64) for c in counts)
+        .sort(keys)
+    )

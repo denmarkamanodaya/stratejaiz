@@ -3,6 +3,17 @@
   "schemas": {
    "BanOption": {
     "properties": {
+     "base_wr": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Base Wr"
+     },
      "champion": {
       "title": "Champion",
       "type": "string"
@@ -44,6 +55,43 @@
      "score": {
       "title": "Score",
       "type": "number"
+     },
+     "team_edge": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Team Edge"
+     },
+     "team_low_data": {
+      "default": true,
+      "title": "Team Low Data",
+      "type": "boolean"
+     },
+     "team_picks": {
+      "default": 0,
+      "title": "Team Picks",
+      "type": "integer"
+     },
+     "team_wins": {
+      "default": 0,
+      "title": "Team Wins",
+      "type": "integer"
+     },
+     "team_wr": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Team Wr"
      },
      "wr": {
       "anyOf": [
@@ -231,6 +279,56 @@
      "rows"
     ],
     "title": "ChampionStatsOut",
+    "type": "object"
+   },
+   "ChampionTeamsOut": {
+    "properties": {
+     "base_wr": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Base Wr"
+     },
+     "champion": {
+      "title": "Champion",
+      "type": "string"
+     },
+     "games": {
+      "title": "Games",
+      "type": "integer"
+     },
+     "patch": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Patch"
+     },
+     "rows": {
+      "items": {
+       "$ref": "#/components/schemas/TeamChampionRow"
+      },
+      "title": "Rows",
+      "type": "array"
+     }
+    },
+    "required": [
+     "champion",
+     "patch",
+     "games",
+     "base_wr",
+     "rows"
+    ],
+    "title": "ChampionTeamsOut",
     "type": "object"
    },
    "ComfortPick": {
@@ -2063,6 +2161,80 @@
     "title": "Step",
     "type": "object"
    },
+   "TeamChampionRow": {
+    "description": "One team's record on one champion; `shrunk_wr` is pulled toward `base_wr` (K = 10 games).",
+    "properties": {
+     "bans_against": {
+      "title": "Bans Against",
+      "type": "integer"
+     },
+     "base_wr": {
+      "title": "Base Wr",
+      "type": "number"
+     },
+     "champion": {
+      "title": "Champion",
+      "type": "string"
+     },
+     "edge": {
+      "title": "Edge",
+      "type": "number"
+     },
+     "locked": {
+      "default": false,
+      "title": "Locked",
+      "type": "boolean"
+     },
+     "low_data": {
+      "title": "Low Data",
+      "type": "boolean"
+     },
+     "n": {
+      "title": "N",
+      "type": "integer"
+     },
+     "picks": {
+      "title": "Picks",
+      "type": "integer"
+     },
+     "shrunk_wr": {
+      "title": "Shrunk Wr",
+      "type": "number"
+     },
+     "team": {
+      "title": "Team",
+      "type": "string"
+     },
+     "team_id": {
+      "title": "Team Id",
+      "type": "string"
+     },
+     "win_rate": {
+      "title": "Win Rate",
+      "type": "number"
+     },
+     "wins": {
+      "title": "Wins",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "team_id",
+     "team",
+     "champion",
+     "picks",
+     "wins",
+     "win_rate",
+     "shrunk_wr",
+     "base_wr",
+     "edge",
+     "bans_against",
+     "n",
+     "low_data"
+    ],
+    "title": "TeamChampionRow",
+    "type": "object"
+   },
    "TeamRef": {
     "properties": {
      "id": {
@@ -2461,6 +2633,62 @@
      }
     },
     "summary": "Champion Stats"
+   }
+  },
+  "/v1/champions/{champion}/teams": {
+   "get": {
+    "operationId": "champion_teams_v1_champions__champion__teams_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "champion",
+      "required": true,
+      "schema": {
+       "title": "Champion",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "patch",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 10,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Patch"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ChampionTeamsOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Champion Teams"
    }
   },
   "/v1/counter": {

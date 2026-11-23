@@ -59,7 +59,15 @@ def scout_report(ctx: Context, team_id: str) -> dict[str, Any]:
         "jungle": _rows(t("jungle_paths_team")),
         "objectives": _rows(t("objective_windows")),
         "head_to_head": _rows(h2h),
+        # Locks are applied by the client (the scout request carries no series state).
+        "signature_picks": _signatures(ctx, team_id),
     }
+
+
+def _signatures(ctx: Context, team_id: str) -> list[dict[str, Any]]:
+    from stratejaiz.advise.team_champions import signature_picks
+
+    return signature_picks(ctx, team_id, set(), drop_locked=False)
 
 
 def locked_set(series_picks: list[list[str]]) -> list[str]:
@@ -155,6 +163,9 @@ def _their_comfort(
     return their_pools, comfort
 
 
+TEAM_EDGE_WEIGHT = 4.0  # a +15-point edge over 20+ games adds 0.6, about one strong comfort pick
+
+
 def _ban_suggestions(
     ctx: Context,
     their_team: str,
@@ -162,7 +173,10 @@ def _ban_suggestions(
     blocked: set[str],
     comfort: dict[str, dict[str, Any]],
 ) -> list[dict[str, Any]]:
-    """Ban options: their players' comfort plus their draft priors for this game number."""
+    """Ban options: their players' comfort, their draft priors for this game number, and their
+    team record on the champion (edge over the champion's average, D-101)."""
+    from stratejaiz.advise.team_champions import signature_picks, team_records
+
     priors = dict(
         ctx.table("draft_priors")
         .filter(
@@ -175,15 +189,33 @@ def _ban_suggestions(
         .agg(pl.col("p").sum())
         .rows()
     )
-    names = set(comfort) | set(priors)
+    records = {
+        r["champion"]: r
+        for r in team_records(ctx).filter(pl.col("team_id") == their_team).to_dicts()
+    }
+    signatures = {
+        r["champion"] for r in signature_picks(ctx, their_team, blocked, drop_locked=True)
+    }
+
+    def team_bonus(champ: str) -> float:
+        r = records.get(champ)
+        if not r:
+            return 0.0
+        return TEAM_EDGE_WEIGHT * max(float(r["edge"]), 0.0) * min(int(r["picks"]), 20) / 20
+
+    names = (set(comfort) | set(priors) | signatures) - blocked
     scored = sorted(
-        ((c, comfort.get(c, {}).get("score", 0.0) + float(priors.get(c, 0.0))) for c in names),
+        (
+            (c, comfort.get(c, {}).get("score", 0.0) + float(priors.get(c, 0.0)) + team_bonus(c))
+            for c in names
+        ),
         key=lambda kv: kv[1],
         reverse=True,
     )[:TOP]
     out = []
     for champ, score in scored:
         info = comfort.get(champ, {})
+        rec = records.get(champ)
         out.append(
             {
                 "champion": champ,
@@ -194,6 +226,12 @@ def _ban_suggestions(
                 "wr": round(float(info.get("wr", 0.0)), 3) if info else None,
                 "prior": round(float(priors.get(champ, 0.0)), 3),
                 "low_data": int(info.get("n", 0)) < LOW_DATA_N,
+                "team_picks": int(rec["picks"]) if rec else 0,
+                "team_wins": int(rec["wins"]) if rec else 0,
+                "team_wr": round(float(rec["shrunk_wr"]), 4) if rec else None,
+                "team_edge": round(float(rec["edge"]), 4) if rec else None,
+                "base_wr": round(float(rec["base_wr"]), 4) if rec else None,
+                "team_low_data": (int(rec["picks"]) < LOW_DATA_N) if rec else True,
             }
         )
     return out

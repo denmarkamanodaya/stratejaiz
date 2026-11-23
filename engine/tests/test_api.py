@@ -476,3 +476,46 @@ def test_champion_stats_rates_add_up_and_a_patch_filter_narrows_them(real_app):
     assert all(r["low_data"] == (r["picks"] < 10) for r in full["rows"])
     assert 0 < one["games"] < full["games"] and one["patch"] == patch
     assert bad_status == 422 and json.loads(bad)["error"]["code"] == "UNKNOWN_PATCH"
+
+
+@pytest.mark.skipif(not HAS_MODELS, reason="var/ artefacts not built")
+def test_champion_teams_sum_to_the_champions_picks_and_shrink_small_records(real_app):
+    app, _, _ = real_app
+    full = json.loads(call(app, "GET", "/v1/champions")[2])
+    top = next(r for r in full["rows"] if " " not in r["champion"])  # test client keeps %20 raw
+
+    status, _, raw = call(app, "GET", f"/v1/champions/{top['champion']}/teams")
+    teams = json.loads(raw)
+    unknown = call(app, "GET", "/v1/champions/NotAChampion/teams")[0]
+
+    assert status == 200
+    assert sum(r["picks"] for r in teams["rows"]) == top["picks"] == teams["games"]
+    for r in teams["rows"]:
+        expected = (r["wins"] + 10 * teams["base_wr"]) / (r["picks"] + 10)
+        assert r["shrunk_wr"] == pytest.approx(expected, abs=1e-3)
+        assert r["low_data"] == (r["picks"] < 10)
+    assert unknown == 422
+
+
+@pytest.mark.skipif(not HAS_MODELS, reason="var/ artefacts not built")
+def test_ban_options_carry_the_opponents_record_and_skip_locked_signatures(real_app):
+    from stratejaiz.advise.team_champions import signature_picks
+
+    app, ctx, (a, b) = real_app
+    signatures = signature_picks(ctx, b, set(), drop_locked=False)
+    locked = [s["champion"] for s in signatures[:3]]
+
+    board = json.loads(
+        call(
+            app,
+            "POST",
+            "/v1/draft/board",
+            {"our_team": a, "their_team": b, "series_picks": [locked], "game_number": 2},
+        )[2]
+    )
+    scout = json.loads(call(app, "POST", "/v1/scout", {"team": b})[2])
+
+    assert signatures, "the opponent has signature picks in the real data"
+    assert not {x["champion"] for x in board["ban_suggestions"]} & set(locked)
+    assert all("team_picks" in x and "team_low_data" in x for x in board["ban_suggestions"])
+    assert [s["champion"] for s in scout["signature_picks"]] == [s["champion"] for s in signatures]
