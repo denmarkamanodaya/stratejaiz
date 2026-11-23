@@ -860,8 +860,10 @@ class Danger(BaseModel):
 
 class Timing(BaseModel):
     t: int
-    kind: Literal["objective", "spike"]
+    kind: Literal["objective", "spike", "drop"]
     objective: str | None = None
+    lane: str | None = None
+    share: float | None = None
     their_first_rate: float | None = None
     team: Literal["ours", "theirs"] | None = None
     champion: str | None = None
@@ -971,7 +973,7 @@ class StoryBeat(BaseModel):
     """One Play beat (D-111); fields beyond t/kind/phase depend on the kind."""
 
     t: int
-    kind: Literal["phase", "decision", "line", "objective", "gank", "spike"]
+    kind: Literal["phase", "decision", "line", "objective", "drop", "gank", "spike"]
     phase: Literal["laning", "mid", "late"]
     action: str | None = None
     dwp: float | None = None
@@ -1068,3 +1070,67 @@ class VisionOut(BaseModel):
     phases: list[VisionPhase]
     roles: list[WardRole]
     notes: list[str]
+
+
+# --- Dragons and Herald (D-116) ---
+
+
+class DrakeElement(BaseModel):
+    element: str
+    drakes: int
+    taken: int
+    share: float | None
+    soul_games: int
+    soul_wins: int
+    soul_wr: float | None
+    league_soul_games: int
+    league_soul_wr: float | None
+    low_data: bool
+
+
+class DrakeSummary(BaseModel):
+    games: int
+    first_drake_share: float | None
+    soul_share: float | None
+    soul_games: int
+    soul_s_p50: int | None
+    elder_games: int
+    elder_taken: int
+    elder_share: float | None
+
+
+class HeraldLane(BaseModel):
+    lane: Literal["mid", "bot", "top", "river", "other"]
+    drops: int
+    share: float | None
+    league_share: float | None
+    t_p50: int | None
+    delay_p50: int | None
+    converted: int | None
+    conversion: float | None
+    low_data: bool
+
+
+class HeraldPoint(BaseModel):
+    x: int
+    y: int
+    drops: int
+
+
+class HeraldReport(BaseModel):
+    drops: int
+    lanes: list[HeraldLane]
+    points: list[HeraldPoint]
+
+
+class DragonsOut(BaseModel):
+    team_id: str
+    team: str
+    side: Side
+    elements: list[DrakeElement]
+    fight_for: list[str]
+    give_up: list[str]
+    summary: DrakeSummary | None
+    league: DrakeSummary | None
+    herald: HeraldReport
+    league_herald: HeraldReport

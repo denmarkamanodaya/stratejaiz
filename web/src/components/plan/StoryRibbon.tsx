@@ -8,7 +8,7 @@ const W = 1000;
 const H = 64;
 const X = (t: number) => (t / END_S) * W;
 const Y = (p: number) => H - 4 - ((Math.min(1, Math.max(0.3, p)) - 0.3) / 0.7) * (H - 10);
-const TONE: Record<string, string> = { decision: "var(--gold)", line: "var(--gold)", objective: "var(--them)", gank: "var(--them)", phase: "var(--fg)" };
+const TONE: Record<string, string> = { decision: "var(--gold)", line: "var(--gold)", objective: "var(--them)", drop: "var(--them)", gank: "var(--them)", phase: "var(--fg)" };
 
 /** Momentum above the scrubber: win chance on the plan (gold), even game (dashed), who has more spikes (bands). */
 export function StoryRibbon({ plan, t, onSeek }: StoryRibbonProps) {

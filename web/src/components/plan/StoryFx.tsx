@@ -28,7 +28,7 @@ export function StoryFx({ beat, geometry: g, side }: StoryFxProps) {
     const [cx, cy] = xy(g.pits[pit]);
     return <g key={key} className="fx"><circle className="fx-pulse" cx={cx} cy={cy} r={700} fill="var(--gold)" fillOpacity={0.2} stroke="var(--gold)" strokeWidth={120} /></g>;
   }
-  if (beat.kind === "gank" && beat.lane && beat.lane in g.lanes) {
+  if ((beat.kind === "gank" || beat.kind === "drop") && beat.lane && beat.lane in g.lanes) {
     const [cx, cy] = xy(pointAtDepth(g.lanes[beat.lane as "top" | "mid" | "bot"], 0.45, side, g.diagonal).p);
     return <g key={key} className="fx"><circle className="fx-pulse them" cx={cx} cy={cy} r={700} fill="var(--them)" fillOpacity={0.18} stroke="var(--them)" strokeWidth={120} /></g>;
   }

@@ -13,6 +13,8 @@ interface MapViewProps {
   showOurs?: boolean;
   /** Their control-ward hexes (D-115): heat of their wards, or their share minus the league's. */
   wards?: { hexes: { x: number; y: number; share: number; league_share: number }[]; gaps: { x: number; y: number }[]; mode: "heat" | "diff" } | null;
+  /** Where they released Herald (D-116): 500-unit hex centres with drop counts. */
+  drops?: { x: number; y: number; drops: number }[] | null;
   /** Extra SVG drawn on top, in game coordinates (story overlay, D-111). */
   children?: React.ReactNode;
 }
@@ -22,7 +24,7 @@ const PORTRAIT_R = 520;
 const WARD_HEX = 289; // 500-unit pointy-top hexes, as binned by the engine (stats/maps.py)
 
 /** Dimmed Summoner's Rift minimap with our portraits, gold safe lines, their jungler's red glow and threat zones. */
-export function MapView({ geometry: g, frame, side, layers, threats, showOurs = true, wards = null, children }: MapViewProps) {
+export function MapView({ geometry: g, frame, side, layers, threats, showOurs = true, wards = null, drops = null, children }: MapViewProps) {
   const S = g.size;
   const { minimap, champions } = useImages();
   const theirSide = side === "blue" ? "red" : "blue";
@@ -85,6 +87,13 @@ export function MapView({ geometry: g, frame, side, layers, threats, showOurs = 
     wards.gaps.forEach((gp, i) => {
       const [cx, cy] = xy([gp.x, gp.y]);
       els.push(<circle key={`gap-${i}`} cx={cx} cy={cy} r={700} fill="url(#gap-hatch)" stroke="var(--us)" strokeWidth={60} strokeDasharray="120 90" />);
+    });
+  }
+  if (drops && drops.length) {
+    const max = Math.max(...drops.map((d) => d.drops));
+    drops.forEach((d, i) => {
+      const [cx, cy] = xy([d.x, d.y]);
+      els.push(<circle key={`hd-${i}`} cx={cx} cy={cy} r={180 + (d.drops / max) * 260} fill="var(--fg)" fillOpacity={0.85} stroke="var(--panel)" strokeWidth={50} />);
     });
   }
   (["baron", "dragon"] as const).forEach((k) => {

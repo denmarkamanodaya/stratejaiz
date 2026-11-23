@@ -46,6 +46,12 @@ export function PrepLegend() {
             Room to path or set up unseen. Needs at least 30 of their wards in the phase.</dd></div>
         <div><dt>Favourite spots</dt>
           <dd>1,500-unit areas named by the nearest landmark (from their side: "their raptors" is their jungle), with their share of wards, the league's share and the gap in points.</dd></div>
+        <div><dt>Drakes they take</dt>
+          <dd>Their share of each dragon element's drakes in their games: 50% is even, 60%+ means they fight for it, 40% or less means they give it up.
+            The soul takes the third drake's element and goes to the first team with four drakes; "win % with this soul" is how often that team won.</dd></div>
+        <div><dt>Herald drops</dt>
+          <dd>Where and when they release Herald (the Eye of the Herald leaving their inventory), by lane, with what follows: a plate or tower in that lane within 90 s.
+            The white dots on the map show the places; the Mid phase card and Play show their usual drop.</dd></div>
         <div><dt><span className="info-btn" aria-hidden="true">i</span></dt>
           <dd>Hover or click for the full detail behind a number.</dd></div>
       </dl>

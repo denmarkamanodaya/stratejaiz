@@ -7,6 +7,7 @@ import { PrepLegend } from "../components/plan/PrepLegend";
 import { StoryRibbon } from "../components/plan/StoryRibbon";
 import { StoryStage } from "../components/plan/StoryStage";
 import { VisionPanel } from "../components/plan/VisionPanel";
+import { DragonsPanel } from "../components/plan/DragonsPanel";
 import { WinConditions } from "../components/plan/WinConditions";
 import { BestMoves } from "../components/prep/BestMoves";
 import { type Expectation, HabitList } from "../components/prep/HabitList";
@@ -15,7 +16,7 @@ import { PlayerRows } from "../components/prep/PlayerRows";
 import { TimelineTrack } from "../components/prep/TimelineTrack";
 import type { SetupState } from "../components/Setup";
 import { N } from "../components/ui/N";
-import { ApiError, api, type Decision, type GamePlan, type Meta, type Timeline, type Vision } from "../services/api";
+import { ApiError, api, type Decision, type GamePlan, type Meta, type Timeline, type Vision, type Dragons } from "../services/api";
 import { emptyDraft } from "../lib/draft";
 import { clock, pct } from "../lib/format";
 import type { MapGeometry } from "../lib/map";
@@ -84,6 +85,8 @@ export function MatchPrepScreen({ meta, setup }: { meta: Meta; setup: SetupState
   const [vision, setVision] = useState<Vision | null>(null);
   const [showWards, setShowWards] = useState(true);
   const [wardMode, setWardMode] = useState<"heat" | "diff">("heat");
+  const [dragons, setDragons] = useState<Dragons | null>(null);
+  const [showDrops, setShowDrops] = useState(false);
   const [decision, setDecision] = useState<Decision | null>(null);
   const [decisionLoading, setDecisionLoading] = useState(false);
   const [decisionError, setDecisionError] = useState<string | null>(null);
@@ -124,6 +127,7 @@ export function MatchPrepScreen({ meta, setup }: { meta: Meta; setup: SetupState
     const ctrl = new AbortController();
     const theirSide = setup.side === "blue" ? "red" : "blue";
     api.vision(setup.theirTeam, theirSide, ctrl.signal).then(setVision).catch(() => { if (!ctrl.signal.aborted) setVision(null); });
+    api.dragons(setup.theirTeam, theirSide, ctrl.signal).then(setDragons).catch(() => { if (!ctrl.signal.aborted) setDragons(null); });
     return () => ctrl.abort();
   }, [setup.theirTeam, setup.side]);
 
@@ -241,6 +245,7 @@ export function MatchPrepScreen({ meta, setup }: { meta: Meta; setup: SetupState
             <div className="gp-main">
               <WinConditions plan={plan} />
               <PhaseColumns phases={plan.phases} current={current} onSelect={jumpTo} />
+              {dragons && <DragonsPanel data={dragons} />}
               <LaneRows lanes={plan.lanes} />
               <IfThenCards cards={plan.if_then} />
             </div>
@@ -265,7 +270,8 @@ export function MatchPrepScreen({ meta, setup }: { meta: Meta; setup: SetupState
                 </div>
                 <div className="mapwrap gp-map">
                   <MapView geometry={meta.map as unknown as MapGeometry} frame={frame} side={setup.side} layers={layers} threats={threats} showOurs={false}
-                    wards={showWards && vision ? { hexes: vision.phases.find((p) => p.phase === current)?.hexes ?? [], gaps: vision.phases.find((p) => p.phase === current)?.gaps ?? [], mode: wardMode } : null} />
+                    wards={showWards && vision ? { hexes: vision.phases.find((p) => p.phase === current)?.hexes ?? [], gaps: vision.phases.find((p) => p.phase === current)?.gaps ?? [], mode: wardMode } : null}
+                    drops={showDrops && dragons ? dragons.herald.points : null} />
                 </div>
                 <div className="maptools" style={{ marginTop: 8 }}>
                   {LAYERS.map(([k, label, colour]) => (
@@ -275,6 +281,9 @@ export function MatchPrepScreen({ meta, setup }: { meta: Meta; setup: SetupState
                   ))}
                   <button type="button" className="tog" aria-pressed={showWards} onClick={() => setShowWards(!showWards)}>
                     <span className="dot" style={{ background: "var(--ward)" }} />Their wards
+                  </button>
+                  <button type="button" className="tog" aria-pressed={showDrops} onClick={() => setShowDrops(!showDrops)}>
+                    <span className="dot" style={{ background: "var(--fg)" }} />Herald drops
                   </button>
                   {showWards && (
                     <span className="seg" role="group" aria-label="Ward view">
@@ -292,6 +301,7 @@ export function MatchPrepScreen({ meta, setup }: { meta: Meta; setup: SetupState
                     ? <span>Yellow hexes: where they place control wards this phase{vision ? ` (${vision.phases.find((p) => p.phase === current)?.team?.wards ?? 0} wards)` : ""}</span>
                     : <span>Red: they ward more than the league · blue: less</span>)}
                   {showWards && <span>Hatched blue circle: a gap, a spot the league wards that they rarely do</span>}
+                  {showDrops && <span>White dots: where they released Herald (bigger = more drops)</span>}
                   <span>Only observed data: no guessed player positions. Map: Riot Data Dragon.</span>
                 </div>
                 {vision && showWards && <VisionPanel vision={vision} phase={current} />}

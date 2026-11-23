@@ -39,6 +39,9 @@ export function captionOf(b: Beat, phases: readonly Phase[]): Caption {
     case "objective":
       return { ...base, tone: "them", head: "Objective window",
         text: `${OBJ_LABEL[b.objective ?? ""] ?? b.objective} at ~${clock(b.t)}${b.their_first_rate != null ? `: they take it first ${pct(b.their_first_rate)} of games` : ""}.`, detail: "" };
+    case "drop":
+      return { ...base, tone: "them", head: "Herald drop",
+        text: `They usually release Herald ${b.lane === "river" ? "in the river" : b.lane} at ~${clock(b.t)} (${pct(b.p)} of their drops).`, detail: "Expect pressure on that lane's tower right after." };
     case "gank":
       return { ...base, tone: "them", lowData: b.low_data ?? base.lowData, head: "Gank risk",
         text: `Their jungler's gank risk in ${b.lane} lane peaks at ~${clock(b.t)} (${pct(b.p)} of games).`, detail: "Ward that side of the river before then." };

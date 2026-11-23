@@ -14,7 +14,18 @@ from typing import Any
 
 import polars as pl
 
-from stratejaiz.stats import curves, draft, lane, maps, meta, objectives, profiles, teams, vision
+from stratejaiz.stats import (
+    curves,
+    draft,
+    dragons,
+    lane,
+    maps,
+    meta,
+    objectives,
+    profiles,
+    teams,
+    vision,
+)
 from stratejaiz.stats.core import entity_weights, patch_ordinal, patch_weights
 from stratejaiz.stats.inputs import Silver
 from stratejaiz.stats.load import load_silver
@@ -158,6 +169,8 @@ def finalise(suff: dict[str, pl.DataFrame], s: Silver, ref_patch: str) -> dict[s
     g["h2h_champions"] = meta.h2h_champions_table(s.games, s.participants)
     g["team_role_champions"] = meta.team_role_champions_table(s.games, s.participants)
     g.update(vision.vision_tables(s))
+    g.update(dragons.drake_tables(s))
+    g.update(dragons.herald_tables(s))
     return g
 
 

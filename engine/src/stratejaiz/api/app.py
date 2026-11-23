@@ -36,6 +36,7 @@ from stratejaiz.advise import (
     usage,
 )
 from stratejaiz.advise.context import ROLES, AdviceError, Context
+from stratejaiz.advise.dragons import dragons_report
 from stratejaiz.advise.game_plan import game_plan
 from stratejaiz.advise.match import check_match_inputs, match_prep
 from stratejaiz.advise.timeline import timeline_frames
@@ -52,6 +53,7 @@ from stratejaiz.api.schemas import (
     DraftRequest,
     DraftScoreOut,
     DraftScoreRequest,
+    DragonsOut,
     GamePlanOut,
     GamePlanRequest,
     ItemClockRequest,
@@ -389,6 +391,10 @@ def create_app(
     def counter(body: CounterRequest) -> list[dict[str, Any]]:
         ctx.check_champion(body.enemy)
         return lanes.counter_picks(ctx, body.role, body.enemy, body.locked, body.pool, body.side)
+
+    @app.get("/v1/dragons/{team_id}", response_model=DragonsOut)
+    def dragons(team_id: str, side: Side = "blue") -> dict[str, Any]:
+        return dragons_report(ctx, team_id, side)
 
     @app.get("/v1/vision/{team_id}", response_model=VisionOut)
     def vision(team_id: str, side: Side = "blue") -> dict[str, Any]:

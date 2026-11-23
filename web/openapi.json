@@ -1229,6 +1229,242 @@
     "title": "DraftScoreRequest",
     "type": "object"
    },
+   "DragonsOut": {
+    "properties": {
+     "elements": {
+      "items": {
+       "$ref": "#/components/schemas/DrakeElement"
+      },
+      "title": "Elements",
+      "type": "array"
+     },
+     "fight_for": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Fight For",
+      "type": "array"
+     },
+     "give_up": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Give Up",
+      "type": "array"
+     },
+     "herald": {
+      "$ref": "#/components/schemas/HeraldReport"
+     },
+     "league": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DrakeSummary"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "league_herald": {
+      "$ref": "#/components/schemas/HeraldReport"
+     },
+     "side": {
+      "enum": [
+       "blue",
+       "red"
+      ],
+      "title": "Side",
+      "type": "string"
+     },
+     "summary": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DrakeSummary"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "team": {
+      "title": "Team",
+      "type": "string"
+     },
+     "team_id": {
+      "title": "Team Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "team_id",
+     "team",
+     "side",
+     "elements",
+     "fight_for",
+     "give_up",
+     "summary",
+     "league",
+     "herald",
+     "league_herald"
+    ],
+    "title": "DragonsOut",
+    "type": "object"
+   },
+   "DrakeElement": {
+    "properties": {
+     "drakes": {
+      "title": "Drakes",
+      "type": "integer"
+     },
+     "element": {
+      "title": "Element",
+      "type": "string"
+     },
+     "league_soul_games": {
+      "title": "League Soul Games",
+      "type": "integer"
+     },
+     "league_soul_wr": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "League Soul Wr"
+     },
+     "low_data": {
+      "title": "Low Data",
+      "type": "boolean"
+     },
+     "share": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Share"
+     },
+     "soul_games": {
+      "title": "Soul Games",
+      "type": "integer"
+     },
+     "soul_wins": {
+      "title": "Soul Wins",
+      "type": "integer"
+     },
+     "soul_wr": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Soul Wr"
+     },
+     "taken": {
+      "title": "Taken",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "element",
+     "drakes",
+     "taken",
+     "share",
+     "soul_games",
+     "soul_wins",
+     "soul_wr",
+     "league_soul_games",
+     "league_soul_wr",
+     "low_data"
+    ],
+    "title": "DrakeElement",
+    "type": "object"
+   },
+   "DrakeSummary": {
+    "properties": {
+     "elder_games": {
+      "title": "Elder Games",
+      "type": "integer"
+     },
+     "elder_share": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Elder Share"
+     },
+     "elder_taken": {
+      "title": "Elder Taken",
+      "type": "integer"
+     },
+     "first_drake_share": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "First Drake Share"
+     },
+     "games": {
+      "title": "Games",
+      "type": "integer"
+     },
+     "soul_games": {
+      "title": "Soul Games",
+      "type": "integer"
+     },
+     "soul_s_p50": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Soul S P50"
+     },
+     "soul_share": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Soul Share"
+     }
+    },
+    "required": [
+     "games",
+     "first_drake_share",
+     "soul_share",
+     "soul_games",
+     "soul_s_p50",
+     "elder_games",
+     "elder_taken",
+     "elder_share"
+    ],
+    "title": "DrakeSummary",
+    "type": "object"
+   },
    "FormPart": {
     "properties": {
      "form": {
@@ -1572,6 +1808,160 @@
      }
     },
     "title": "HTTPValidationError",
+    "type": "object"
+   },
+   "HeraldLane": {
+    "properties": {
+     "conversion": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Conversion"
+     },
+     "converted": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Converted"
+     },
+     "delay_p50": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Delay P50"
+     },
+     "drops": {
+      "title": "Drops",
+      "type": "integer"
+     },
+     "lane": {
+      "enum": [
+       "mid",
+       "bot",
+       "top",
+       "river",
+       "other"
+      ],
+      "title": "Lane",
+      "type": "string"
+     },
+     "league_share": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "League Share"
+     },
+     "low_data": {
+      "title": "Low Data",
+      "type": "boolean"
+     },
+     "share": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Share"
+     },
+     "t_p50": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "T P50"
+     }
+    },
+    "required": [
+     "lane",
+     "drops",
+     "share",
+     "league_share",
+     "t_p50",
+     "delay_p50",
+     "converted",
+     "conversion",
+     "low_data"
+    ],
+    "title": "HeraldLane",
+    "type": "object"
+   },
+   "HeraldPoint": {
+    "properties": {
+     "drops": {
+      "title": "Drops",
+      "type": "integer"
+     },
+     "x": {
+      "title": "X",
+      "type": "integer"
+     },
+     "y": {
+      "title": "Y",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "x",
+     "y",
+     "drops"
+    ],
+    "title": "HeraldPoint",
+    "type": "object"
+   },
+   "HeraldReport": {
+    "properties": {
+     "drops": {
+      "title": "Drops",
+      "type": "integer"
+     },
+     "lanes": {
+      "items": {
+       "$ref": "#/components/schemas/HeraldLane"
+      },
+      "title": "Lanes",
+      "type": "array"
+     },
+     "points": {
+      "items": {
+       "$ref": "#/components/schemas/HeraldPoint"
+      },
+      "title": "Points",
+      "type": "array"
+     }
+    },
+    "required": [
+     "drops",
+     "lanes",
+     "points"
+    ],
+    "title": "HeraldReport",
     "type": "object"
    },
    "IfThen": {
@@ -4768,6 +5158,7 @@
        "decision",
        "line",
        "objective",
+       "drop",
        "gank",
        "spike"
       ],
@@ -5491,10 +5882,22 @@
      "kind": {
       "enum": [
        "objective",
-       "spike"
+       "spike",
+       "drop"
       ],
       "title": "Kind",
       "type": "string"
+     },
+     "lane": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lane"
      },
      "n": {
       "anyOf": [
@@ -5517,6 +5920,17 @@
        }
       ],
       "title": "Objective"
+     },
+     "share": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Share"
      },
      "spike": {
       "anyOf": [
@@ -6625,6 +7039,59 @@
      }
     },
     "summary": "Draft Score"
+   }
+  },
+  "/v1/dragons/{team_id}": {
+   "get": {
+    "operationId": "dragons_v1_dragons__team_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "team_id",
+      "required": true,
+      "schema": {
+       "title": "Team Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "side",
+      "required": false,
+      "schema": {
+       "default": "blue",
+       "enum": [
+        "blue",
+        "red"
+       ],
+       "title": "Side",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DragonsOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Dragons"
    }
   },
   "/v1/export/draft.{fmt}": {

@@ -3,7 +3,7 @@
    Dark first; the light palette applies on a light OS setting or data-theme="light". */
 :root {
   --bg: #0d1218; --panel: #141b24; --panel-2: #1a2330; --line: #243041; --fg: #e6edf5; --muted: #8696a9;
-  --us: #2fa8e6; --them: #e5534b; --gold: #d8b25a; --good: #3ecf8e; --warn: #f0a83a; --ward: #f0c94a; --bad: #ef5d5d;
+  --us: #2fa8e6; --them: #e5534b; --gold: #d8b25a; --good: #3ecf8e; --warn: #f0a83a; --ward: #f0c94a; --infernal: #ef6a3a; --ocean: #2fb8b0; --mountain: #b08a5a; --cloud: #9ec7e8; --hextech: #9b7cf0; --chemtech: #7ccf4a; --bad: #ef5d5d;
   --us-soft: rgba(47, 168, 230, 0.16); --them-soft: rgba(229, 83, 75, 0.16); --gold-soft: rgba(216, 178, 90, 0.14);
   --good-soft: rgba(62, 207, 142, 0.14); --warn-soft: rgba(240, 168, 58, 0.14);
   --on-accent: #06131c; --on-gold: #1a1406; --scrim: rgba(8, 12, 18, 0.72); --on-scrim: #ffffff; --map-bg: #0b1016;
@@ -16,7 +16,7 @@
 @media (prefers-color-scheme: light) {
   :root:not([data-theme="dark"]) {
     --bg: #eef2f6; --panel: #ffffff; --panel-2: #f4f7fa; --line: #d8e0e9; --fg: #15202c; --muted: #56647a;
-    --us: #0f6fa6; --them: #c9342c; --gold: #8a6408; --good: #11784b; --warn: #8f5a05; --ward: #9a6f00; --bad: #c73a3a;
+    --us: #0f6fa6; --them: #c9342c; --gold: #8a6408; --good: #11784b; --warn: #8f5a05; --ward: #9a6f00; --infernal: #c4471a; --ocean: #12817b; --mountain: #82602f; --cloud: #4a86b8; --hextech: #6a4bd0; --chemtech: #4a8f1f; --bad: #c73a3a;
     --us-soft: rgba(22, 131, 194, 0.12); --them-soft: rgba(201, 52, 44, 0.1); --gold-soft: rgba(169, 123, 18, 0.12);
     --good-soft: rgba(23, 151, 95, 0.12); --warn-soft: rgba(184, 115, 10, 0.12); --on-accent: #ffffff;
     color-scheme: light;
@@ -24,7 +24,7 @@
 }
 :root[data-theme="light"] {
   --bg: #eef2f6; --panel: #ffffff; --panel-2: #f4f7fa; --line: #d8e0e9; --fg: #15202c; --muted: #56647a;
-  --us: #0f6fa6; --them: #c9342c; --gold: #8a6408; --good: #11784b; --warn: #8f5a05; --ward: #9a6f00; --bad: #c73a3a;
+  --us: #0f6fa6; --them: #c9342c; --gold: #8a6408; --good: #11784b; --warn: #8f5a05; --ward: #9a6f00; --infernal: #c4471a; --ocean: #12817b; --mountain: #82602f; --cloud: #4a86b8; --hextech: #6a4bd0; --chemtech: #4a8f1f; --bad: #c73a3a;
   --us-soft: rgba(22, 131, 194, 0.12); --them-soft: rgba(201, 52, 44, 0.1); --gold-soft: rgba(169, 123, 18, 0.12);
   --good-soft: rgba(23, 151, 95, 0.12); --warn-soft: rgba(184, 115, 10, 0.12); --on-accent: #ffffff;
   color-scheme: light;

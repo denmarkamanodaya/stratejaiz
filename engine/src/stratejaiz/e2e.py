@@ -165,6 +165,16 @@ def run_checks(client: Client, password: str | None, auth_on: bool) -> list[Chec
         validate=lambda rows: _no_locked(rows, set(locked)),
     )
     record(
+        "dragons and Herald",
+        "GET",
+        f"/v1/dragons/{b}?side=red",
+        validate=lambda d: (
+            None
+            if len(d["elements"]) == 6 and d["herald"]["drops"] > 0
+            else "missing elements or Herald drops"
+        ),
+    )
+    record(
         "vision (their wards)",
         "GET",
         f"/v1/vision/{b}?side=red",

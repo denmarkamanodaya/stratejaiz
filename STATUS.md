@@ -24,7 +24,9 @@ by **Jan 11**. Rules summary: [`docs/05-rules-and-judging.md`](docs/05-rules-and
 
 ## Next step
 
-**Next (2026-11-23, owner):** further owner-led refinements (the owner plans to revisit the score computation), then PA (Turnaround). AWS deploy waits on the owner's profile and `.env` secrets; JetBrains evidence still needs real Junie / AI Assistant tasks (D-99). Work through D-114 is pushed; D-115 (vision map) is built locally, not yet committed. Next from the audit: dragon soul by element and Herald drops, then PA.
+**Next (2026-11-23, owner):** further owner-led refinements (the owner plans to revisit the score computation), then PA (Turnaround). AWS deploy waits on the owner's profile and `.env` secrets; JetBrains evidence still needs real Junie / AI Assistant tasks (D-99). Work through D-115 is pushed; D-116 (dragons and Herald) is built locally, not yet committed. Next from the audit: Baron conversion and teamfights, player benchmarks, stage/recency filter; then PA.
+
+**2026-11-23 Dragons and Herald (D-116).** Soul by element, first drake / soul / Elder rates and Herald drop habits on Prep, plus a map layer, a phase timing and a Play beat; `GET /v1/dragons/{team}`. 145 tests, e2e 33/33.
 
 **2026-11-23 Vision map (D-115).** Their control-ward habits on the Prep map (Where / vs league, gaps) and a Their vision panel; `GET /v1/vision/{team}`; 4 new gold tables. 143 tests, e2e 32/32.
 

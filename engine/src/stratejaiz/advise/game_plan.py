@@ -16,6 +16,7 @@ import polars as pl
 
 from stratejaiz.advise.context import AdviceError, Context
 from stratejaiz.advise.draft_analysis import THEIR_COMFORT_EDGE
+from stratejaiz.advise.dragons import top_drop
 from stratejaiz.advise.match import match_prep
 from stratejaiz.advise.planning import options_at
 from stratejaiz.advise.scout import roster
@@ -141,7 +142,10 @@ def _windows(spikes: dict[str, Any], phase: dict[str, Any]) -> dict[str, list[di
 
 
 def _timings(
-    phase: dict[str, Any], objectives: list[dict], spikes: dict[str, Any]
+    phase: dict[str, Any],
+    objectives: list[dict],
+    spikes: dict[str, Any],
+    drop: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     for o in objectives:
@@ -169,7 +173,19 @@ def _timings(
                 }
             )
     rows.sort(key=lambda r: r["t"])
-    return rows[:TIMINGS_PER_PHASE]
+    rows = rows[:TIMINGS_PER_PHASE]
+    if drop and _in(phase, drop["t"]):  # their usual Herald release always shows (D-116)
+        rows.append(
+            {
+                "t": int(drop["t"]),
+                "kind": "drop",
+                "lane": drop["lane"],
+                "share": drop["share"],
+                "n": drop["n"],
+            }
+        )
+        rows.sort(key=lambda r: r["t"])
+    return rows
 
 
 def _gold(ctx: Context, ours: list[dict[str, str]], t: int) -> list[dict[str, Any]]:
@@ -218,7 +234,7 @@ def _phase(
         "options": opts["options"],
         "line": opts["line"],
         "caveat": opts["caveat"],
-        "timings": _timings(phase, match["objectives"], spikes),
+        "timings": _timings(phase, match["objectives"], spikes, match["drop"]),
         "danger": {
             "jungler": _jungler_at(match["jungle"], match["jungle_scope"], JUNGLE_LOOK_S)
             if phase["key"] == "laning"
@@ -352,7 +368,15 @@ def _if_then(ctx: Context) -> list[dict[str, Any]]:
 
 
 STORY_ITEM_SPIKES = 3  # per team: the item spikes with the biggest win-chance bump
-KIND_ORDER = {"phase": 0, "decision": 1, "line": 2, "objective": 3, "gank": 4, "spike": 5}
+KIND_ORDER = {
+    "phase": 0,
+    "decision": 1,
+    "line": 2,
+    "objective": 3,
+    "drop": 4,
+    "gank": 5,
+    "spike": 6,
+}
 
 
 def _reply(step: dict[str, Any] | None) -> dict[str, Any] | None:
@@ -437,6 +461,17 @@ def _phase_beats(phase: dict[str, Any]) -> list[dict[str, Any]]:
                     "n": tm["n"],
                 }
             )
+        elif tm["kind"] == "drop":
+            out.append(
+                {
+                    "t": tm["t"],
+                    "kind": "drop",
+                    "phase": phase["key"],
+                    "lane": tm["lane"],
+                    "p": tm["share"],
+                    "n": tm["n"],
+                }
+            )
     gank = phase["danger"]["first_gank"]
     if gank:
         out.append({"t": gank["t"], "kind": "gank", "phase": phase["key"], **gank})
@@ -484,6 +519,7 @@ def game_plan(
         "jungle": jungle,
         "jungle_scope": scope,
         "expectations": _enemy_expectations(ctx, theirs, their_roster),
+        "drop": top_drop(ctx, their_team),
     }
     verdict = prep["verdict"]
     return {

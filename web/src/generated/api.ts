@@ -140,6 +140,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/dragons/{team_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Dragons */
+        get: operations["dragons_v1_dragons__team_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/export/draft.{fmt}": {
         parameters: {
             query?: never;
@@ -835,6 +852,70 @@ export interface components {
             /** Theirs */
             theirs?: components["schemas"]["Pick"][];
         };
+        /** DragonsOut */
+        DragonsOut: {
+            /** Elements */
+            elements: components["schemas"]["DrakeElement"][];
+            /** Fight For */
+            fight_for: string[];
+            /** Give Up */
+            give_up: string[];
+            herald: components["schemas"]["HeraldReport"];
+            league: components["schemas"]["DrakeSummary"] | null;
+            league_herald: components["schemas"]["HeraldReport"];
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "blue" | "red";
+            summary: components["schemas"]["DrakeSummary"] | null;
+            /** Team */
+            team: string;
+            /** Team Id */
+            team_id: string;
+        };
+        /** DrakeElement */
+        DrakeElement: {
+            /** Drakes */
+            drakes: number;
+            /** Element */
+            element: string;
+            /** League Soul Games */
+            league_soul_games: number;
+            /** League Soul Wr */
+            league_soul_wr: number | null;
+            /** Low Data */
+            low_data: boolean;
+            /** Share */
+            share: number | null;
+            /** Soul Games */
+            soul_games: number;
+            /** Soul Wins */
+            soul_wins: number;
+            /** Soul Wr */
+            soul_wr: number | null;
+            /** Taken */
+            taken: number;
+        };
+        /** DrakeSummary */
+        DrakeSummary: {
+            /** Elder Games */
+            elder_games: number;
+            /** Elder Share */
+            elder_share: number | null;
+            /** Elder Taken */
+            elder_taken: number;
+            /** First Drake Share */
+            first_drake_share: number | null;
+            /** Games */
+            games: number;
+            /** Soul Games */
+            soul_games: number;
+            /** Soul S P50 */
+            soul_s_p50: number | null;
+            /** Soul Share */
+            soul_share: number | null;
+        };
         /** FormPart */
         FormPart: {
             /** Form */
@@ -956,6 +1037,48 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** HeraldLane */
+        HeraldLane: {
+            /** Conversion */
+            conversion: number | null;
+            /** Converted */
+            converted: number | null;
+            /** Delay P50 */
+            delay_p50: number | null;
+            /** Drops */
+            drops: number;
+            /**
+             * Lane
+             * @enum {string}
+             */
+            lane: "mid" | "bot" | "top" | "river" | "other";
+            /** League Share */
+            league_share: number | null;
+            /** Low Data */
+            low_data: boolean;
+            /** Share */
+            share: number | null;
+            /** T P50 */
+            t_p50: number | null;
+        };
+        /** HeraldPoint */
+        HeraldPoint: {
+            /** Drops */
+            drops: number;
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+        };
+        /** HeraldReport */
+        HeraldReport: {
+            /** Drops */
+            drops: number;
+            /** Lanes */
+            lanes: components["schemas"]["HeraldLane"][];
+            /** Points */
+            points: components["schemas"]["HeraldPoint"][];
         };
         /** IfThen */
         IfThen: {
@@ -1941,7 +2064,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "phase" | "decision" | "line" | "objective" | "gank" | "spike";
+            kind: "phase" | "decision" | "line" | "objective" | "drop" | "gank" | "spike";
             /** Lane */
             lane?: string | null;
             /** Low Data */
@@ -2181,11 +2304,15 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "objective" | "spike";
+            kind: "objective" | "spike" | "drop";
+            /** Lane */
+            lane?: string | null;
             /** N */
             n: number | null;
             /** Objective */
             objective?: string | null;
+            /** Share */
+            share?: number | null;
             /** Spike */
             spike?: string | null;
             /** T */
@@ -2669,6 +2796,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DraftScoreOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dragons_v1_dragons__team_id__get: {
+        parameters: {
+            query?: {
+                side?: "blue" | "red";
+            };
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DragonsOut"];
                 };
             };
             /** @description Validation Error */

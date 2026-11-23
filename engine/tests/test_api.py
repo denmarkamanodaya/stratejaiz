@@ -842,6 +842,9 @@ def test_game_plan_has_three_phases_with_n_and_matches_the_prep_estimate(real_ap
         if lane["core"]:
             assert not {s["item"] for s in lane["situational"]} & set(lane["core"]["items"])
     assert plan["if_then"] and all(c["n"] > 0 for c in plan["if_then"])
+    drops = [tm for p in plan["phases"] for tm in p["timings"] if tm["kind"] == "drop"]
+    assert len(drops) <= 1 and all(tm["n"] > 0 and tm["lane"] != "other" for tm in drops)
+    assert len(drops) == sum(1 for x in plan["story"] if x["kind"] == "drop")
 
     behind = json.loads(call(app, "POST", "/v1/match/plan", {**body, "scenario": "behind"})[2])
     applied = [p["scenario_applied"] for p in behind["phases"]]
@@ -930,3 +933,55 @@ def test_vision_tables_count_every_control_ward_once():
     league = s.filter(pl.col("team_id") == LEAGUE)["wards"].sum()
     teams = s.filter(pl.col("team_id") != LEAGUE)["wards"].sum()
     assert league == teams
+
+
+def test_dragons_shares_add_up_and_red_mirrors_herald_drops(real_app):
+    from stratejaiz.advise.dragons import FIGHT_FOR, GIVE_UP
+
+    app, _ctx, (a, _) = real_app
+    blue = json.loads(call(app, "GET", f"/v1/dragons/{a}?side=blue")[2])
+    red = json.loads(call(app, "GET", f"/v1/dragons/{a}?side=red")[2])
+    for e in blue["elements"]:
+        assert 0 <= e["taken"] <= e["drakes"] and e["soul_wins"] <= e["soul_games"]
+    assert sum(e["soul_games"] for e in blue["elements"]) == blue["summary"]["soul_games"]
+    shares = {e["element"]: e["share"] for e in blue["elements"]}
+    assert all(shares[x] >= FIGHT_FOR for x in blue["fight_for"])
+    assert all(shares[x] <= GIVE_UP for x in blue["give_up"])
+    lanes = blue["herald"]["lanes"]
+    assert sum(x["drops"] for x in lanes) == blue["herald"]["drops"]
+    assert all(x["conversion"] is None for x in lanes if x["lane"] in {"river", "other"})
+    assert {(14800 - p["x"], 14800 - p["y"]) for p in blue["herald"]["points"]} == {
+        (p["x"], p["y"]) for p in red["herald"]["points"]
+    }
+    assert call(app, "GET", "/v1/dragons/nope")[0] == 422
+
+
+def test_soul_goes_to_the_first_team_with_four_drakes_and_takes_the_third_drakes_element():
+    import polars as pl
+
+    from stratejaiz.stats.dragons import soul_games
+
+    class S:
+        games = pl.DataFrame(
+            {
+                "game_id": ["g"],
+                "patch": ["16.1"],
+                "blue_team_id": ["A"],
+                "red_team_id": ["B"],
+                "winner_team_id": ["A"],
+            }
+        )
+        objectives = pl.DataFrame(
+            {
+                "game_id": ["g"] * 6,
+                "clock_s": [400, 700, 1000, 1300, 1500, 1800],
+                "team_id": ["B", "A", "A", "A", "B", "A"],
+                "objective": ["dragon"] * 6,
+                "subtype": ["Ocean", "Cloud", "Infernal", "Infernal", "Infernal", "Infernal"],
+            }
+        )
+
+    soul = soul_games(S())
+    assert soul.to_dicts() == [
+        {"game_id": "g", "team_id": "A", "soul_s": 1800, "element": "Infernal", "won": True}
+    ]

@@ -1,0 +1,160 @@
+<title>stratejaiz Dragons and Herald</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: one new Prep panel "Dragons and Herald" between the Phase plan and Lane by lane. Left: dragon element table + soul facts. Right: Herald drop map + lane bars + what follows. Coach Board tokens. */
+:root {
+  --bg: #0d1218; --panel: #141b24; --panel-2: #1a2330; --line: #243041; --fg: #e6edf5; --muted: #8696a9;
+  --us: #2fa8e6; --them: #e5534b; --gold: #d8b25a; --good: #3ecf8e; --warn: #f0a83a; --bad: #ef5d5d;
+  --infernal: #ef6a3a; --ocean: #2fb8b0; --mountain: #b08a5a; --cloud: #9ec7e8; --hextech: #9b7cf0; --chemtech: #7ccf4a;
+  --gold-soft: rgba(216,178,90,.14); --map-dim: .5;
+  --f-display: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
+  --f-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) {
+  --bg: #eef2f6; --panel: #ffffff; --panel-2: #f4f7fa; --line: #d8e0e9; --fg: #15202c; --muted: #56647a;
+  --us: #0f6fa6; --them: #c9342c; --gold: #8a6408; --good: #11784b; --warn: #8f5a05; --bad: #c73a3a;
+  --infernal: #c4471a; --ocean: #12817b; --mountain: #82602f; --cloud: #4a86b8; --hextech: #6a4bd0; --chemtech: #4a8f1f;
+  --gold-soft: rgba(169,123,18,.10); --map-dim: .62; color-scheme: light; } }
+:root[data-theme="light"] {
+  --bg: #eef2f6; --panel: #ffffff; --panel-2: #f4f7fa; --line: #d8e0e9; --fg: #15202c; --muted: #56647a;
+  --us: #0f6fa6; --them: #c9342c; --gold: #8a6408; --good: #11784b; --warn: #8f5a05; --bad: #c73a3a;
+  --infernal: #c4471a; --ocean: #12817b; --mountain: #82602f; --cloud: #4a86b8; --hextech: #6a4bd0; --chemtech: #4a8f1f;
+  --gold-soft: rgba(169,123,18,.10); --map-dim: .62; color-scheme: light; }
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font: 14px/1.5 var(--f-body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 20px 40px; }
+.wrap { width: 100%; display: grid; gap: 14px; }
+h1 { font: 700 26px/1 var(--f-display); margin: 0; }
+h2 { font: 700 15px/1 var(--f-display); letter-spacing: .07em; text-transform: uppercase; margin: 0; }
+h3 { font: 700 13px/1 var(--f-display); letter-spacing: .07em; text-transform: uppercase; margin: 0; color: var(--muted); }
+.lbl { font: 600 11px/1 var(--f-display); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.meta { font-size: 12px; color: var(--muted); }
+.num { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+.n { font: 500 10px/1 var(--f-mono); color: var(--muted); padding: 2px 5px; border-radius: 4px; background: var(--panel-2); border: 1px solid var(--line); white-space: nowrap; }
+.n.low { border-style: dashed; color: var(--warn); }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; min-width: 0; }
+.ph { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.banner { justify-self: start; font: 600 11px var(--f-display); letter-spacing: .08em; text-transform: uppercase; color: var(--gold); border: 1px dashed var(--gold); border-radius: 99px; padding: 4px 10px; }
+.note { font-size: 12.5px; color: var(--muted); border-left: 3px solid var(--gold); padding: 6px 10px; background: var(--gold-soft); border-radius: 6px; }
+.ghost { opacity: .5; padding: 10px 14px; border: 1px dashed var(--line); border-radius: 12px; font: 600 12px var(--f-display); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.cols { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 14px; }
+.box { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: grid; gap: 10px; align-content: start; min-width: 0; }
+.headline { font-size: 15px; font-weight: 600; line-height: 1.35; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { font: 600 10px var(--f-display); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--line); }
+td { padding: 6px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+tr.sel td { background: var(--gold-soft); }
+.el { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+.el i { width: 14px; height: 14px; border-radius: 4px; transform: rotate(45deg); display: inline-block; }
+.bar2 { position: relative; height: 8px; border-radius: 99px; background: var(--panel); overflow: visible; min-width: 90px; }
+.bar2 i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px; background: var(--them); }
+.bar2 b { position: absolute; top: -3px; width: 2px; height: 14px; background: var(--fg); }
+.pos { color: var(--good); } .neg { color: var(--bad); }
+.facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.fact { padding: 8px 10px; border-radius: 9px; background: var(--panel); border: 1px solid var(--line); display: grid; gap: 2px; }
+.fact b { font: 700 20px/1.1 var(--f-display); }
+.mapbox { position: relative; aspect-ratio: 1; width: 100%; max-width: 420px; margin: 0 auto; border-radius: 10px; overflow: hidden; background: var(--panel); border: 1px solid var(--line); }
+.mapbox img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: saturate(.3) brightness(var(--map-dim)); }
+.mapbox svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.lanebar { display: grid; grid-template-columns: 60px minmax(0, 1fr) 90px 60px; gap: 8px; align-items: center; font-size: 13px; padding: 4px 0; }
+.lb { height: 8px; border-radius: 99px; background: var(--panel); overflow: hidden; }
+.lb i { display: block; height: 100%; background: var(--gold); }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { font: 600 12px var(--f-body); color: var(--muted); background: var(--panel-2); border: 0; padding: 6px 10px; cursor: pointer; }
+.seg button[aria-pressed="true"] { color: var(--fg); background: var(--gold-soft); }
+.where { display: grid; gap: 6px; font-size: 13px; }
+.where div { display: flex; gap: 8px; align-items: baseline; }
+.where .t { font: 600 12px var(--f-mono); color: var(--muted); min-width: 46px; }
+button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+footer { font-size: 11px; color: var(--muted); max-width: 100ch; }
+@media (max-width: 1000px) { .cols { grid-template-columns: minmax(0, 1fr); } .facts { grid-template-columns: minmax(0, 1fr); } }
+</style>
+
+<div class="wrap">
+  <div style="display:grid;gap:6px"><span class="lbl">Prep · Game plan</span><h1>Dragons and Herald</h1></div>
+  <span class="banner">Mock for review · example numbers, not GRID data</span>
+  <div class="note">Source: dragon kills with their element (6.9k drakes; the engine already stores the element but never read it) and every Eye of the Herald use with its position (1,683: where and when Herald was released). Proposed as one new panel between <b>Phase plan</b> and <b>Lane by lane</b>; the key facts also feed the Mid and Late phase cards, the Play story and the map.</div>
+  <div class="ghost">Phase plan · Laning · Mid game · Late (unchanged)</div>
+
+  <section class="panel">
+    <div class="ph"><h2>Dragons and Herald</h2><span class="meta">Team B's habits vs the league · options, not orders</span></div>
+    <div class="cols">
+      <div class="box">
+        <div class="ph" style="margin:0"><h3>Dragon soul by element</h3>
+          <div class="seg" role="group" aria-label="Soul view"><button type="button" data-v="theirs" aria-pressed="true">Team B</button><button type="button" data-v="league" aria-pressed="false">League</button></div>
+        </div>
+        <div class="headline" id="dheadline">They fight for Infernal and Ocean, and give up Cloud: they take 29% of Cloud drakes against a league 50%.</div>
+        <div style="overflow-x:auto">
+          <table aria-label="Dragon elements">
+            <thead><tr><th>Element</th><th>Drakes they take</th><th></th><th>Win % with this soul</th><th>Soul games</th></tr></thead>
+            <tbody id="drows"></tbody>
+          </table>
+        </div>
+        <div class="facts">
+          <div class="fact"><span class="lbl">First drake</span><b class="num">58%</b><span class="meta">they take it · league 50% <span class="n">n 142</span></span></div>
+          <div class="fact"><span class="lbl">Soul reached</span><b class="num">41%</b><span class="meta">of their games · median 24:10</span></div>
+          <div class="fact"><span class="lbl">Elder taken</span><b class="num">63%</b><span class="meta">when Elder spawns <span class="n low">⚠ n 8</span></span></div>
+        </div>
+        <span class="meta">Drakes they take = their share of drakes of that element in their games (50% = even). Win % with this soul = how often a team that got that soul won (theirs and the league's). The bar marks the league share.</span>
+      </div>
+
+      <div class="box">
+        <div class="ph" style="margin:0"><h3>Herald drops</h3><span class="meta">where they release Herald</span></div>
+        <div class="headline">They drop Herald mid 52% of the time, usually at ~17:50, 1:20 after taking it.</div>
+        <div class="mapbox"><img id="mm" alt=""><svg id="hmap" viewBox="0 0 100 100" role="img" aria-label="Herald drop points by lane"></svg></div>
+        <div id="lanes"></div>
+        <div class="where">
+          <span class="lbl">What follows a drop (90 s)</span>
+          <div><span class="t">Mid</span><span>first mid tower falls 61% of the time <span class="n">n 31</span></span></div>
+          <div><span class="t">Bot</span><span>bot plates or tower 54% <span class="n">n 13</span></span></div>
+          <div><span class="t">Top</span><span>top plates or tower 40% <span class="n low">⚠ n 5</span></span></div>
+        </div>
+      </div>
+    </div>
+    <div class="note" style="margin-top:12px">Feeds into the plan: Mid phase card timing "Herald drop ~17:50 mid (52%, n 31)"; Late phase card "They give up Cloud soul"; a Play story beat at the drop; and their drop points as a map layer next to Their wards.</div>
+  </section>
+  <div class="ghost">Lane by lane (unchanged)</div>
+
+  <footer>Mock for review only. Every number would come from GRID games with n; fewer than 10 games is flagged. Drake shares count drakes taken by either team in their games. What pros did and how often it worked, not proof. stratejaiz isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</footer>
+</div>
+
+<script>
+const MAPIMG = null; // the review copy embeds the Data Dragon minimap here
+const $ = (id) => document.getElementById(id);
+const pc = (p) => `${Math.round(p * 100)}%`;
+const N = (n) => `<span class="n${n < 10 ? " low" : ""}">${n < 10 ? "⚠ " : ""}n ${n}</span>`;
+// element, colour, their take share, drakes n, their soul win %, league soul win %, their soul games
+const ELEMENTS = [
+  ["Infernal", "--infernal", .64, 121, .86, .81, 14], ["Ocean", "--ocean", .61, 118, .80, .78, 15], ["Mountain", "--mountain", .52, 126, .75, .79, 12],
+  ["Hextech", "--hextech", .49, 131, .78, .80, 9], ["Chemtech", "--chemtech", .47, 115, .71, .77, 7], ["Cloud", "--cloud", .29, 120, .67, .74, 6],
+];
+const LEAGUE_SHARE = .5;
+let view = "theirs";
+function rows() {
+  $("drows").innerHTML = ELEMENTS.map(([el, col, share, n, wr, lwr, sg]) => {
+    const s = view === "theirs" ? share : LEAGUE_SHARE; const w = view === "theirs" ? wr : lwr;
+    const d = Math.round((share - LEAGUE_SHARE) * 100);
+    return `<tr class="${view === "theirs" && Math.abs(d) >= 10 ? "sel" : ""}"><td><span class="el"><i style="background:var(${col})"></i>${el}</span></td>
+      <td class="num">${pc(s)} ${view === "theirs" ? `<b class="${d >= 0 ? "pos" : "neg"}">${d >= 0 ? "+" : ""}${d} pts</b>` : ""} ${N(n)}</td>
+      <td><span class="bar2"><i style="width:${s * 100}%"></i><b style="left:${LEAGUE_SHARE * 100}%"></b></span></td>
+      <td class="num">${pc(w)} <span class="meta">league ${pc(lwr)}</span></td><td>${view === "theirs" ? N(sg) : '<span class="meta">all teams</span>'}</td></tr>`;
+  }).join("");
+}
+document.querySelectorAll("[data-v]").forEach((b) => b.addEventListener("click", () => { view = b.dataset.v; document.querySelectorAll("[data-v]").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); rows(); }));
+rows();
+
+// Herald drop points (their view mirrored to their actual side: their base top-right), example.
+const DROPS = { Mid: [[52, 49], [55, 46], [48, 52], [57, 44], [50, 50], [53, 47], [46, 54], [58, 43], [51, 48], [54, 45]], Bot: [[78, 88], [82, 84], [75, 90], [85, 80]], Top: [[14, 24], [18, 18], [12, 30]], River: [[40, 40], [62, 62]] };
+const SHARES = [["Mid", .52, 31, "17:50"], ["Bot", .22, 13, "18:20"], ["Top", .09, 5, "17:10"], ["River", .17, 10, "16:40"]];
+const COL = { Mid: "var(--gold)", Bot: "var(--us)", Top: "var(--them)", River: "var(--muted)" };
+let s = MAPIMG ? "" : `<rect width="100" height="100" fill="var(--panel)"/><path d="M8 92 L8 8 L92 8 M8 92 L92 92 L92 8 M10 90 L90 10" fill="none" stroke="var(--line)" stroke-width="4"/>`;
+for (const [lane, pts] of Object.entries(DROPS)) pts.forEach(([x, y]) => { s += `<circle cx="${x}" cy="${y}" r="1.9" fill="${COL[lane]}" fill-opacity=".85" stroke="var(--panel)" stroke-width=".4"/>`; });
+s += `<circle cx="33" cy="30" r="3.6" fill="none" stroke="var(--gold)" stroke-width=".6"/><text x="33" y="25" text-anchor="middle" font-size="3" fill="var(--fg)" font-family="Barlow Condensed">Herald pit</text>`;
+$("hmap").innerHTML = s;
+$("lanes").innerHTML = `<span class="lbl">Drop lane</span>` + SHARES.map(([l, sh, n, t]) => `<div class="lanebar"><span style="color:${COL[l]};font-weight:600">${l}</span><span class="lb"><i style="width:${sh * 100}%;background:${COL[l]}"></i></span><span class="num">${pc(sh)} · ~${t}</span>${N(n)}</div>`).join("");
+if (MAPIMG) $("mm").src = MAPIMG; else $("mm").hidden = true;
+</script>

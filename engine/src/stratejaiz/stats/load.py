@@ -46,24 +46,30 @@ def load_silver(var_dir: Path) -> Silver:
         .collect()
         .join(keep, on="game_id")
     )
-    wards = (
-        events.filter(
-            pl.col("type") == "player-lost-item",
-            pl.col("target_name") == "Control Ward",
-            pl.col("x").is_not_null(),
-            ~pl.col("in_base"),
+
+    def _item_used(name: str) -> pl.DataFrame:
+        """Placements of a consumed item outside base (control wards, Eye of the Herald)."""
+        return (
+            events.filter(
+                pl.col("type") == "player-lost-item",
+                pl.col("target_name") == name,
+                pl.col("x").is_not_null(),
+                ~pl.col("in_base"),
+            )
+            .select(
+                "game_id",
+                "clock_s",
+                pl.col("actor_id").alias("player_id"),
+                pl.col("actor_team_id").alias("team_id"),
+                "x",
+                "y",
+            )
+            .collect()
+            .join(keep, on="game_id")
         )
-        .select(
-            "game_id",
-            "clock_s",
-            pl.col("actor_id").alias("player_id"),
-            pl.col("actor_team_id").alias("team_id"),
-            "x",
-            "y",
-        )
-        .collect()
-        .join(keep, on="game_id")
-    )
+
+    wards = _item_used("Control Ward")
+    heralds = _item_used("Eye of the Herald")
     draft = pl.read_parquet(var_dir / "bronze" / "draft" / "*.parquet").join(keep, on="game_id")
     item_map = pl.read_parquet(st / "item_map.parquet").select(
         "patch", "grid_name", "class", "cost"
@@ -77,6 +83,7 @@ def load_silver(var_dir: Path) -> Silver:
         abilities=abilities,
         positions=positions,
         wards=wards,
+        heralds=heralds,
         item_map=item_map,
         champions=champions,
     )

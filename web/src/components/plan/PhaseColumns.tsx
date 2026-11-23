@@ -54,7 +54,9 @@ function PhaseCard({ phase: p, index, on, onSelect }: { phase: Phase; index: num
             <span className="t num">{clock(t.t)}</span>
             {t.kind === "objective"
               ? <span>{OBJ_LABEL[t.objective ?? ""] ?? t.objective}{t.their_first_rate != null && <> · they take it first {pct(t.their_first_rate)}</>}</span>
-              : <span className={t.team === "ours" ? "us-c" : "them-c"}>{t.team === "ours" ? "Our" : "Their"} {t.champion} {SPIKE_LABEL[t.spike ?? ""] ?? t.spike}</span>}
+              : t.kind === "drop"
+                ? <span className="them-c">They usually release Herald {t.lane === "river" ? "in the river" : t.lane} · {pct(t.share)} of drops</span>
+                : <span className={t.team === "ours" ? "us-c" : "them-c"}>{t.team === "ours" ? "Our" : "Their"} {t.champion} {SPIKE_LABEL[t.spike ?? ""] ?? t.spike}</span>}
             {t.n != null ? <N n={t.n} /> : <span />}
           </div>
         ))}

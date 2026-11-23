@@ -165,3 +165,22 @@
 .vis-gap { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 4px 0; border-bottom: 1px solid var(--line); font-size: 12.5px; }
 .vis-gap .sw { width: 12px; height: 12px; border-radius: 3px; border: 1px solid var(--us); background: repeating-linear-gradient(45deg, var(--us) 0 2px, transparent 2px 5px); }
 .vis-roles { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12.5px; }
+
+/* Dragons and Herald (D-116, docs/design/dragons-herald-mock.html) */
+.dh-cols { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 14px; }
+.dh-box { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--line); min-width: 0; }
+.dh-row { display: grid; grid-template-columns: 110px minmax(150px, 1fr) minmax(80px, 140px) minmax(120px, 1fr) 60px; gap: 8px; align-items: center; padding: 6px 4px; border-bottom: 1px solid var(--line); font-size: 13px; }
+.dh-row.head { font: 600 10px var(--f-display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.dh-row.sel { background: var(--gold-soft); }
+.dh-el { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+.dh-el i { width: 12px; height: 12px; border-radius: 3px; transform: rotate(45deg); display: inline-block; }
+.dh-bar { position: relative; height: 8px; border-radius: 99px; background: var(--panel); }
+.dh-bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px; background: var(--them); }
+.dh-bar b { position: absolute; left: 50%; top: -3px; width: 2px; height: 14px; background: var(--fg); }
+.dh-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.dh-facts > div { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 9px; background: var(--panel); border: 1px solid var(--line); }
+.dh-facts b { font: 700 20px/1.1 var(--f-display); }
+.dh-lane { display: grid; grid-template-columns: 60px minmax(0, 1fr) minmax(150px, auto) 56px; gap: 8px; align-items: center; font-size: 13px; padding: 3px 0; }
+.dh-lb { height: 8px; border-radius: 99px; background: var(--panel); overflow: hidden; }
+.dh-lb i { display: block; height: 100%; }
+@media (max-width: 1300px) { .dh-cols { grid-template-columns: minmax(0, 1fr); } }

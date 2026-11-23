@@ -31,6 +31,7 @@ class Silver:
     abilities: pl.DataFrame  # game_id, clock_s, player_id, ability (R casts only in GRID)
     positions: pl.DataFrame  # game_id, clock_s, player_id, x, y (event positions, base excluded)
     wards: pl.DataFrame  # game_id, clock_s, player_id, team_id, x, y (control wards placed, D-115)
+    heralds: pl.DataFrame  # game_id, clock_s, player_id, team_id, x, y (Herald released, D-116)
     item_map: pl.DataFrame  # patch, grid_name, class, cost
     champions: pl.DataFrame  # patch, champion, damage_type, r_cooldown
 
@@ -53,6 +54,7 @@ def subset(s: Silver, game_ids: list[str]) -> Silver:
             "abilities",
             "positions",
             "wards",
+            "heralds",
         )
     }
     return Silver(**per_game, item_map=s.item_map, champions=s.champions)
