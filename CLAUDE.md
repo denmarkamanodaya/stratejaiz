@@ -39,7 +39,7 @@ end-to-end checks green (26). Added after PU: Champions screen (D-100), team-by-
 desktop-only cleanup (D-102), Orgs screen (D-103), Draft analysis (D-104), basis-only scoring
 (D-105: lanes and counters need 10+ games of the pairing), picking from the Draft Score with board tabs
 (D-106), the Draft legend (D-107), a central usage score with a Settings screen and quick-load lineups
-(D-108), and lane estimates that blend matchup games with player form, with designed tooltip cards (D-109), Prep rebuilt as a Game plan (D-110) Play the plan, a narrated story on the scrubber (D-111), Counter folded into Champions with a legend (D-112, D-113), no team logos (D-114), a vision map of their control wards on the Prep map (D-115), dragon soul by element plus Herald drops (D-116), and Baron conversion plus teamfights (D-117).
+(D-108), and lane estimates that blend matchup games with player form, with designed tooltip cards (D-109), Prep rebuilt as a Game plan (D-110) Play the plan, a narrated story on the scrubber (D-111), Counter folded into Champions with a legend (D-112, D-113), no team logos (D-114), a vision map of their control wards on the Prep map (D-115), dragon soul by element plus Herald drops (D-116), Baron conversion plus teamfights (D-117), and their fight follow-ups as if/then cards plus a Baron Play beat (D-118).
 Tunable values live in `var/settings.json` (defaults in `engine/src/stratejaiz/settings.py`). Screens in rail order:
 Champs (with counters, D-112), Orgs, Draft, Prep, Review, Settings. Open: more interface refinements (owner-led), PA (Turnaround),
 AWS deploy (waits on the owner), P9, PR, P10. The phase table

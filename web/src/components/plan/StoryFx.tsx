@@ -22,8 +22,8 @@ export function StoryFx({ beat, geometry: g, side }: StoryFxProps) {
       </g>
     );
   }
-  if (beat.kind === "objective") {
-    const pit = pitOf(beat.objective);
+  if (beat.kind === "objective" || beat.kind === "baron") {
+    const pit = beat.kind === "baron" ? "baron" : pitOf(beat.objective);
     if (!pit) return null;
     const [cx, cy] = xy(g.pits[pit]);
     return <g key={key} className="fx"><circle className="fx-pulse" cx={cx} cy={cy} r={700} fill="var(--gold)" fillOpacity={0.2} stroke="var(--gold)" strokeWidth={120} /></g>;

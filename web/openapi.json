@@ -2413,8 +2413,15 @@
    "IfThen": {
     "properties": {
      "dwp_mean": {
-      "title": "Dwp Mean",
-      "type": "number"
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Dwp Mean"
      },
      "low_data": {
       "title": "Low Data",
@@ -2430,6 +2437,15 @@
       },
       "title": "Next",
       "type": "array"
+     },
+     "scope": {
+      "default": "league",
+      "enum": [
+       "league",
+       "them"
+      ],
+      "title": "Scope",
+      "type": "string"
      },
      "trigger": {
       "title": "Trigger",
@@ -5576,6 +5592,17 @@
       ],
       "title": "Action"
      },
+     "barons": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Barons"
+     },
      "champion": {
       "anyOf": [
        {
@@ -5598,6 +5625,17 @@
       ],
       "title": "Dwp"
      },
+     "ended": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ended"
+     },
      "kind": {
       "enum": [
        "phase",
@@ -5605,6 +5643,7 @@
        "line",
        "objective",
        "drop",
+       "baron",
        "gank",
        "spike"
       ],
@@ -5753,6 +5792,17 @@
        }
       ],
       "title": "Their First Rate"
+     },
+     "towers": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Towers"
      },
      "wp_after": {
       "anyOf": [

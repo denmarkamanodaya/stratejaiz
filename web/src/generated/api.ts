@@ -1218,13 +1218,19 @@ export interface components {
         /** IfThen */
         IfThen: {
             /** Dwp Mean */
-            dwp_mean: number;
+            dwp_mean: number | null;
             /** Low Data */
             low_data: boolean;
             /** N */
             n: number;
             /** Next */
             next: components["schemas"]["NextShare"][];
+            /**
+             * Scope
+             * @default league
+             * @enum {string}
+             */
+            scope: "league" | "them";
             /** Trigger */
             trigger: string;
         };
@@ -2191,15 +2197,19 @@ export interface components {
         StoryBeat: {
             /** Action */
             action?: string | null;
+            /** Barons */
+            barons?: number | null;
             /** Champion */
             champion?: string | null;
             /** Dwp */
             dwp?: number | null;
+            /** Ended */
+            ended?: number | null;
             /**
              * Kind
              * @enum {string}
              */
-            kind: "phase" | "decision" | "line" | "objective" | "drop" | "gank" | "spike";
+            kind: "phase" | "decision" | "line" | "objective" | "drop" | "baron" | "gank" | "spike";
             /** Lane */
             lane?: string | null;
             /** Low Data */
@@ -2227,6 +2237,8 @@ export interface components {
             team?: ("ours" | "theirs") | null;
             /** Their First Rate */
             their_first_rate?: number | null;
+            /** Towers */
+            towers?: number | null;
             /** Wp After */
             wp_after?: number | null;
         };

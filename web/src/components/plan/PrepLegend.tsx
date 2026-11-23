@@ -58,6 +58,8 @@ export function PrepLegend() {
         <div><dt>Teamfight</dt>
           <dd>3+ kills, each within 15 s and about 3,000 units of the previous one. Won = more kills than deaths in it; even fights count for neither side, so the league sits at 50%.
             "After a fight they win": the winner's next tower, dragon, Baron or inhibitor within 60 s, else a reset. Ace = 5 different players of one team die in the fight.</dd></div>
+        <div><dt>If they win a teamfight</dt>
+          <dd>Red-edged if/then cards come from this opponent's own games: what they did within 60 s of a fight they won or an ace. The other cards are every pro team after that swing, with the average win-chance change.</dd></div>
         <div><dt><span className="info-btn" aria-hidden="true">i</span></dt>
           <dd>Hover or click for the full detail behind a number.</dd></div>
       </dl>

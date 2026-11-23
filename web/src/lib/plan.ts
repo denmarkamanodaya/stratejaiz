@@ -27,6 +27,8 @@ export const TRIGGER_LABEL: Record<string, string> = {
   first_dragon_lost: "If we lose first dragon",
   gold_deficit_crossed_1000: "If we fall 1,000 gold behind",
   gold_lead_crossed_1000: "If we get 1,000 gold ahead",
+  their_fight_won: "If they win a teamfight",
+  their_ace: "If they ace us (5 of ours down)",
 };
 
 /** "10, 15–16 min" from spike windows in minutes. */

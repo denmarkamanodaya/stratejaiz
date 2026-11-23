@@ -952,8 +952,9 @@ class NextShare(BaseModel):
 class IfThen(BaseModel):
     trigger: str
     n: int
-    dwp_mean: float
+    dwp_mean: float | None  # empty for cards from this opponent's own games (D-118)
     low_data: bool
+    scope: Literal["league", "them"] = "league"
     next: list[NextShare]
 
 
@@ -973,7 +974,7 @@ class StoryBeat(BaseModel):
     """One Play beat (D-111); fields beyond t/kind/phase depend on the kind."""
 
     t: int
-    kind: Literal["phase", "decision", "line", "objective", "drop", "gank", "spike"]
+    kind: Literal["phase", "decision", "line", "objective", "drop", "baron", "gank", "spike"]
     phase: Literal["laning", "mid", "late"]
     action: str | None = None
     dwp: float | None = None
@@ -990,6 +991,9 @@ class StoryBeat(BaseModel):
     champion: str | None = None
     role: Role | None = None
     spike: str | None = None
+    towers: float | None = None
+    ended: float | None = None
+    barons: int | None = None
 
 
 class SpikeCount(BaseModel):

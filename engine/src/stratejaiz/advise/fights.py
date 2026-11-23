@@ -140,3 +140,13 @@ def fights_report(ctx: Context, team_id: str, side: str) -> dict[str, Any]:
         "league_after_win": _follow(ctx, LEAGUE, "any"),
         "hexes": hexes,
     }
+
+
+def plan_facts(ctx: Context, team_id: str) -> dict[str, Any]:
+    """Their first Baron, Baron conversion and what follows their won fights, for the plan."""
+    return {
+        "first": _first(ctx, team_id),
+        "took": _window(ctx, team_id, "took"),
+        "after_win": _follow(ctx, team_id, "any"),
+        "after_ace": _follow(ctx, team_id, "ace"),
+    }

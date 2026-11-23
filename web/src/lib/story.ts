@@ -42,6 +42,10 @@ export function captionOf(b: Beat, phases: readonly Phase[]): Caption {
     case "drop":
       return { ...base, tone: "them", head: "Herald drop",
         text: `They usually release Herald ${b.lane === "river" ? "in the river" : b.lane} at ~${clock(b.t)} (${pct(b.p)} of their drops).`, detail: "Expect pressure on that lane's tower right after." };
+    case "baron":
+      return { ...base, tone: "them", lowData: b.low_data ?? base.lowData, head: "Their Baron",
+        text: `Their first Baron usually comes at ~${clock(b.t)}; they take the game's first Baron in ${pct(b.p)} of games.`,
+        detail: `With the buff they average ${b.towers?.toFixed(1) ?? "n/a"} towers and end the game ${pct(b.ended)} of the time (${b.barons ?? 0} Barons). Ward the pit before then.` };
     case "gank":
       return { ...base, tone: "them", lowData: b.low_data ?? base.lowData, head: "Gank risk",
         text: `Their jungler's gank risk in ${b.lane} lane peaks at ~${clock(b.t)} (${pct(b.p)} of games).`, detail: "Ward that side of the river before then." };

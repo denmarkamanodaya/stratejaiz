@@ -845,6 +845,14 @@ def test_game_plan_has_three_phases_with_n_and_matches_the_prep_estimate(real_ap
     drops = [tm for p in plan["phases"] for tm in p["timings"] if tm["kind"] == "drop"]
     assert len(drops) <= 1 and all(tm["n"] > 0 and tm["lane"] != "other" for tm in drops)
     assert len(drops) == sum(1 for x in plan["story"] if x["kind"] == "drop")
+    theirs = [c for c in plan["if_then"] if c["scope"] == "them"]
+    assert theirs  # the opponent has won fights in the data
+    assert [c["trigger"] for c in theirs] == ["their_fight_won", "their_ace"][: len(theirs)]
+    assert plan["if_then"][: len(theirs)] == theirs  # their own cards come first
+    assert all(c["dwp_mean"] is None and c["next"] for c in theirs)
+    assert all(c["dwp_mean"] is not None for c in plan["if_then"] if c["scope"] == "league")
+    barons = [x for x in plan["story"] if x["kind"] == "baron"]
+    assert len(barons) == 1 and barons[0]["n"] > 0 and barons[0]["towers"] is not None
 
     behind = json.loads(call(app, "POST", "/v1/match/plan", {**body, "scenario": "behind"})[2])
     applied = [p["scenario_applied"] for p in behind["phases"]]

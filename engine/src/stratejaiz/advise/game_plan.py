@@ -17,6 +17,7 @@ import polars as pl
 from stratejaiz.advise.context import AdviceError, Context
 from stratejaiz.advise.draft_analysis import THEIR_COMFORT_EDGE
 from stratejaiz.advise.dragons import top_drop
+from stratejaiz.advise.fights import plan_facts
 from stratejaiz.advise.match import match_prep
 from stratejaiz.advise.planning import options_at
 from stratejaiz.advise.scout import roster
@@ -348,8 +349,30 @@ def _lanes(prep: dict[str, Any], match: dict[str, Any]) -> list[dict[str, Any]]:
     return out
 
 
-def _if_then(ctx: Context) -> list[dict[str, Any]]:
+def _their_cards(facts: dict[str, Any]) -> list[dict[str, Any]]:
+    """If/then cards from this opponent's own fights (D-118): what they do after a won fight
+    and after an ace. No win-chance change is known for these, so `dwp_mean` stays empty."""
     out = []
+    for trigger, key in (("their_fight_won", "after_win"), ("their_ace", "after_ace")):
+        f = facts[key]
+        if not f["n"]:
+            continue
+        nxt = sorted((x for x in f["next"] if x["share"]), key=lambda x: -x["share"])[:3]
+        out.append(
+            {
+                "trigger": trigger,
+                "n": f["n"],
+                "dwp_mean": None,
+                "low_data": f["low_data"],
+                "scope": "them",
+                "next": [{"action": x["next"], "share": round(x["share"], 3)} for x in nxt],
+            }
+        )
+    return out
+
+
+def _if_then(ctx: Context, facts: dict[str, Any]) -> list[dict[str, Any]]:
+    out = _their_cards(facts)
     for r in ctx.triggers.sort("n", descending=True).to_dicts():
         shares = sorted(
             ((k.removeprefix("share_"), v) for k, v in r.items() if k.startswith("share_")),
@@ -361,6 +384,7 @@ def _if_then(ctx: Context) -> list[dict[str, Any]]:
                 "n": int(r["n"]),
                 "dwp_mean": round(float(r["dwp_mean"]), 4),
                 "low_data": bool(r["low_data"]),
+                "scope": "league",
                 "next": [{"action": a, "share": round(s, 3)} for a, s in shares[:3] if s > 0],
             }
         )
@@ -373,6 +397,7 @@ KIND_ORDER = {
     "decision": 1,
     "line": 2,
     "objective": 3,
+    "baron": 3,
     "drop": 4,
     "gank": 5,
     "spike": 6,
@@ -478,10 +503,31 @@ def _phase_beats(phase: dict[str, Any]) -> list[dict[str, Any]]:
     return out
 
 
-def story(phases: list[dict[str, Any]], spikes: dict[str, Any]) -> list[dict[str, Any]]:
+def _baron_beat(facts: dict[str, Any] | None) -> list[dict[str, Any]]:
+    """Their usual first Baron with what they do with it (D-118)."""
+    first, took = (facts or {}).get("first"), (facts or {}).get("took")
+    if not first or first["first_s_p50"] is None or not took:
+        return []
+    return [
+        {
+            "t": first["first_s_p50"],
+            "kind": "baron",
+            "p": first["took_first_share"],
+            "n": first["games"],
+            "low_data": first["low_data"],
+            "towers": took["towers"],
+            "ended": took["ended_share"],
+            "barons": took["barons"],
+        }
+    ]
+
+
+def story(
+    phases: list[dict[str, Any]], spikes: dict[str, Any], facts: dict[str, Any] | None = None
+) -> list[dict[str, Any]]:
     """Story beats for Play (D-111): phase starts, decisions and the pros' line, objective
-    windows, their first gank and the biggest power spikes, in clock order. Numbers only."""
-    beats = [b for p in phases for b in _phase_beats(p)] + _spike_beats(spikes)
+    windows, their first gank, their usual Baron and the biggest power spikes, in clock order."""
+    beats = [b for p in phases for b in _phase_beats(p)] + _spike_beats(spikes) + _baron_beat(facts)
     beats = [b for b in beats if 0 <= b["t"] <= phases[-1]["to_s"]]
     for b in beats:
         b.setdefault(
@@ -521,6 +567,7 @@ def game_plan(
         "expectations": _enemy_expectations(ctx, theirs, their_roster),
         "drop": top_drop(ctx, their_team),
     }
+    facts = plan_facts(ctx, their_team)
     verdict = prep["verdict"]
     return {
         "our_team": prep["our_team"],
@@ -539,10 +586,10 @@ def game_plan(
         },
         "conditions": _conditions(ctx, {**prep, "_objectives": match["objectives"]}, theirs),
         "phases": (phases := [_phase(ctx, match, p, scen) for p in PHASES]),
-        "story": story(phases, prep["spikes"]),
+        "story": story(phases, prep["spikes"], facts),
         "spike_curve": prep["spikes"]["curve"],
         "lanes": _lanes(prep, match),
-        "if_then": _if_then(ctx),
+        "if_then": _if_then(ctx, facts),
         "notes": [
             "Options are what pro teams did in similar states and how often it worked; "
             "objective moves assume the take succeeds.",

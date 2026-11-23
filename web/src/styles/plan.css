@@ -79,6 +79,8 @@
 .gp-ifs { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; }
 .gp-if { display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--line); font-size: 13px; }
 .gp-if .when { font: 700 13px var(--f-display); letter-spacing: 0.05em; text-transform: uppercase; color: var(--warn); }
+.gp-if.them { border-color: color-mix(in srgb, var(--them) 45%, var(--line)); }
+.gp-if.them .when { color: var(--them); }
 
 /* Minute detail */
 .gp-detail > summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
