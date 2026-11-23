@@ -6,6 +6,7 @@ import { PhaseColumns } from "../components/plan/PhaseColumns";
 import { PrepLegend } from "../components/plan/PrepLegend";
 import { StoryRibbon } from "../components/plan/StoryRibbon";
 import { StoryStage } from "../components/plan/StoryStage";
+import { VisionPanel } from "../components/plan/VisionPanel";
 import { WinConditions } from "../components/plan/WinConditions";
 import { BestMoves } from "../components/prep/BestMoves";
 import { type Expectation, HabitList } from "../components/prep/HabitList";
@@ -14,7 +15,7 @@ import { PlayerRows } from "../components/prep/PlayerRows";
 import { TimelineTrack } from "../components/prep/TimelineTrack";
 import type { SetupState } from "../components/Setup";
 import { N } from "../components/ui/N";
-import { ApiError, api, type Decision, type GamePlan, type Meta, type Timeline } from "../services/api";
+import { ApiError, api, type Decision, type GamePlan, type Meta, type Timeline, type Vision } from "../services/api";
 import { emptyDraft } from "../lib/draft";
 import { clock, pct } from "../lib/format";
 import type { MapGeometry } from "../lib/map";
@@ -80,6 +81,9 @@ export function MatchPrepScreen({ meta, setup }: { meta: Meta; setup: SetupState
   const [storyOpen, setStoryOpen] = useState(false);
   const stageRef = useRef<HTMLDivElement>(null);
   const [layers, setLayers] = useState({ jungler: true, safe: true, threat: true });
+  const [vision, setVision] = useState<Vision | null>(null);
+  const [showWards, setShowWards] = useState(true);
+  const [wardMode, setWardMode] = useState<"heat" | "diff">("heat");
   const [decision, setDecision] = useState<Decision | null>(null);
   const [decisionLoading, setDecisionLoading] = useState(false);
   const [decisionError, setDecisionError] = useState<string | null>(null);
@@ -114,6 +118,14 @@ export function MatchPrepScreen({ meta, setup }: { meta: Meta; setup: SetupState
     return () => { window.clearTimeout(timer); ctrl.abort(); };
     // overrideT and overrides follow `scenario`; listing them would refetch on every render.
   }, [setup, scenario]);
+
+  // Their control-ward habits (D-115), oriented to the side they play in this match.
+  useEffect(() => {
+    const ctrl = new AbortController();
+    const theirSide = setup.side === "blue" ? "red" : "blue";
+    api.vision(setup.theirTeam, theirSide, ctrl.signal).then(setVision).catch(() => { if (!ctrl.signal.aborted) setVision(null); });
+    return () => ctrl.abort();
+  }, [setup.theirTeam, setup.side]);
 
   // Play the plan: advance 30 s per step, stop on each story beat for HOLD_MS (D-111).
   const indexRef = useRef(index);
@@ -252,7 +264,8 @@ export function MatchPrepScreen({ meta, setup }: { meta: Meta; setup: SetupState
                   </div>
                 </div>
                 <div className="mapwrap gp-map">
-                  <MapView geometry={meta.map as unknown as MapGeometry} frame={frame} side={setup.side} layers={layers} threats={threats} showOurs={false} />
+                  <MapView geometry={meta.map as unknown as MapGeometry} frame={frame} side={setup.side} layers={layers} threats={threats} showOurs={false}
+                    wards={showWards && vision ? { hexes: vision.phases.find((p) => p.phase === current)?.hexes ?? [], gaps: vision.phases.find((p) => p.phase === current)?.gaps ?? [], mode: wardMode } : null} />
                 </div>
                 <div className="maptools" style={{ marginTop: 8 }}>
                   {LAYERS.map(([k, label, colour]) => (
@@ -260,14 +273,28 @@ export function MatchPrepScreen({ meta, setup }: { meta: Meta; setup: SetupState
                       <span className="dot" style={{ background: colour }} />{label}
                     </button>
                   ))}
+                  <button type="button" className="tog" aria-pressed={showWards} onClick={() => setShowWards(!showWards)}>
+                    <span className="dot" style={{ background: "var(--ward)" }} />Their wards
+                  </button>
+                  {showWards && (
+                    <span className="seg" role="group" aria-label="Ward view">
+                      <button type="button" aria-pressed={wardMode === "heat"} onClick={() => setWardMode("heat")}>Where</button>
+                      <button type="button" aria-pressed={wardMode === "diff"} onClick={() => setWardMode("diff")}>vs league</button>
+                    </span>
+                  )}
                 </div>
                 <div className="maplegend">
                   {frame.enemy_jungler
                     ? <span>Red glow: where their jungler is usually seen at {clock(t)} ({frame.enemy_jungler.scope}) <N n={frame.enemy_jungler.n} lowData={frame.enemy_jungler.low_data} /></span>
                     : <span>Their jungler's location is tracked until 15:00.</span>}
                   <span>Amber: where fights end in deaths this phase</span><span>Gold dash: deaths mostly happen past this line</span>
+                  {showWards && (wardMode === "heat"
+                    ? <span>Yellow hexes: where they place control wards this phase{vision ? ` (${vision.phases.find((p) => p.phase === current)?.team?.wards ?? 0} wards)` : ""}</span>
+                    : <span>Red: they ward more than the league · blue: less</span>)}
+                  {showWards && <span>Hatched blue circle: a gap, a spot the league wards that they rarely do</span>}
                   <span>Only observed data: no guessed player positions. Map: Riot Data Dragon.</span>
                 </div>
+                {vision && showWards && <VisionPanel vision={vision} phase={current} />}
               </section>
             </aside>
           </div>

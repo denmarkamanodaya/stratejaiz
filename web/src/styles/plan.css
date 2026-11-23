@@ -1,7 +1,7 @@
 /* Game plan (D-110, docs/design/game-plan-mock.html): fluid main column + sticky what-if/map rail. */
 .gp { display: grid; grid-template-columns: minmax(0, 1fr) clamp(360px, 27vw, 640px); gap: 14px; align-items: start; }
 .gp-main { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
-.gp-rail { position: sticky; top: 12px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.gp-rail { position: sticky; top: 12px; display: flex; flex-direction: column; gap: 14px; min-width: 0; max-height: calc(100vh - 190px); overflow-y: auto; overscroll-behavior: contain; }
 .gp-map { width: 100%; }
 .gp-rail .maplegend { max-width: none; }
 .us-c { color: var(--us); }
@@ -90,7 +90,7 @@
 
 @media (max-width: 1100px) {
   .gp { grid-template-columns: minmax(0, 1fr); }
-  .gp-rail { position: static; }
+  .gp-rail { position: static; max-height: none; overflow: visible; }
   .gp-hero { grid-template-columns: minmax(0, 1fr); }
   .gp-estimate { border-right: 0; padding-right: 0; border-bottom: 1px solid var(--line); padding-bottom: 12px; }
   .gp-lane { grid-template-columns: 44px minmax(0, 1fr) 84px; }
@@ -153,3 +153,15 @@
 @keyframes fx-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.35); } }
 @media (prefers-reduced-motion: reduce) { .story-badge, .story-cap, .fx-arrow, .fx-target, .fx-pulse { animation: none; } }
 @media (max-width: 1100px) { .story-grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* Their vision (D-115, docs/design/vision-map-mock.html) */
+.vis { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.vis .ph { margin-bottom: 2px; }
+.vis-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 6px; }
+.vis-kpis > div { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 9px; background: var(--panel-2); border: 1px solid var(--line); }
+.vis-kpis b { font: 700 20px/1.1 var(--f-display); }
+.vis-spot { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 4px 0; border-bottom: 1px solid var(--line); font-size: 12.5px; }
+.vis-spot .rk { font: 700 13px var(--f-display); color: var(--muted); text-align: center; }
+.vis-gap { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 4px 0; border-bottom: 1px solid var(--line); font-size: 12.5px; }
+.vis-gap .sw { width: 12px; height: 12px; border-radius: 3px; border: 1px solid var(--us); background: repeating-linear-gradient(45deg, var(--us) 0 2px, transparent 2px 5px); }
+.vis-roles { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12.5px; }

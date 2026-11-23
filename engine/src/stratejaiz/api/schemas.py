@@ -1010,3 +1010,61 @@ class GamePlanOut(BaseModel):
     lanes: list[LanePlan]
     if_then: list[IfThen]
     notes: list[str]
+
+
+# --- Vision (control-ward habits, D-115) ---
+
+
+class WardHex(BaseModel):
+    x: int
+    y: int
+    wards: int
+    share: float
+    league_share: float
+
+
+class WardZone(BaseModel):
+    zone: str
+    label: str
+    x: int
+    y: int
+    wards: int
+    share: float
+    league_share: float
+    low_data: bool
+
+
+class WardSummary(BaseModel):
+    wards: int
+    games: int
+    per_game: float
+    deep_share: float
+    first_s_p50: int | None
+    first_n: int
+
+
+class VisionPhase(BaseModel):
+    phase: Literal["laning", "mid", "late"]
+    team: WardSummary | None
+    league: WardSummary | None
+    low_data: bool
+    hexes: list[WardHex]
+    spots: list[WardZone]
+    gaps: list[WardZone]
+
+
+class WardRole(BaseModel):
+    role: Role
+    per_game: float
+    league_per_game: float
+    games: int
+    low_data: bool
+
+
+class VisionOut(BaseModel):
+    team_id: str
+    team: str
+    side: Side
+    phases: list[VisionPhase]
+    roles: list[WardRole]
+    notes: list[str]

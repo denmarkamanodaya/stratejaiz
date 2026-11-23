@@ -1,0 +1,194 @@
+<title>stratejaiz Vision Map</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: a scouting "Vision" view (Orgs tab; the same layer on the Prep map). Map with ward heat left; controls, top spots, gaps and role habits right. Coach Board tokens. */
+:root {
+  --bg: #0d1218; --panel: #141b24; --panel-2: #1a2330; --line: #243041; --fg: #e6edf5; --muted: #8696a9;
+  --us: #2fa8e6; --them: #e5534b; --gold: #d8b25a; --good: #3ecf8e; --warn: #f0a83a; --bad: #ef5d5d; --ward: #f0c94a; --sweep: #c06cf0;
+  --us-soft: rgba(47,168,230,.14); --them-soft: rgba(229,83,75,.14); --gold-soft: rgba(216,178,90,.14); --map-dim: .5;
+  --f-display: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
+  --f-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) {
+  --bg: #eef2f6; --panel: #ffffff; --panel-2: #f4f7fa; --line: #d8e0e9; --fg: #15202c; --muted: #56647a;
+  --us: #0f6fa6; --them: #c9342c; --gold: #8a6408; --good: #11784b; --warn: #8f5a05; --bad: #c73a3a; --ward: #b8860b; --sweep: #8a3fb8;
+  --us-soft: rgba(22,131,194,.10); --them-soft: rgba(201,52,44,.09); --gold-soft: rgba(169,123,18,.10); --map-dim: .62; color-scheme: light; } }
+:root[data-theme="light"] {
+  --bg: #eef2f6; --panel: #ffffff; --panel-2: #f4f7fa; --line: #d8e0e9; --fg: #15202c; --muted: #56647a;
+  --us: #0f6fa6; --them: #c9342c; --gold: #8a6408; --good: #11784b; --warn: #8f5a05; --bad: #c73a3a; --ward: #b8860b; --sweep: #8a3fb8;
+  --us-soft: rgba(22,131,194,.10); --them-soft: rgba(201,52,44,.09); --gold-soft: rgba(169,123,18,.10); --map-dim: .62; color-scheme: light; }
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font: 14px/1.5 var(--f-body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 20px 40px; }
+.wrap { width: 100%; display: grid; gap: 14px; }
+h1 { font: 700 26px/1 var(--f-display); margin: 0; }
+h2 { font: 700 15px/1 var(--f-display); letter-spacing: .07em; text-transform: uppercase; margin: 0; }
+.lbl { font: 600 11px/1 var(--f-display); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.meta { font-size: 12px; color: var(--muted); }
+.num { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+.n { font: 500 10px/1 var(--f-mono); color: var(--muted); padding: 2px 5px; border-radius: 4px; background: var(--panel-2); border: 1px solid var(--line); white-space: nowrap; }
+.n.low { border-style: dashed; color: var(--warn); }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; min-width: 0; }
+.ph { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.banner { justify-self: start; font: 600 11px var(--f-display); letter-spacing: .08em; text-transform: uppercase; color: var(--gold); border: 1px dashed var(--gold); border-radius: 99px; padding: 4px 10px; }
+.note { font-size: 12.5px; color: var(--muted); border-left: 3px solid var(--gold); padding: 6px 10px; background: var(--gold-soft); border-radius: 6px; }
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); }
+.tabs span { font: 600 12px var(--f-body); color: var(--muted); padding: 8px 12px; border-bottom: 2px solid transparent; }
+.tabs span.on { color: var(--fg); border-bottom-color: var(--gold); }
+.grid { display: grid; grid-template-columns: minmax(0, 1fr) clamp(320px, 30vw, 560px); gap: 14px; align-items: start; }
+.controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { font: 600 12px var(--f-body); color: var(--muted); background: var(--panel-2); border: 0; padding: 6px 10px; cursor: pointer; }
+.seg button[aria-pressed="true"] { color: var(--fg); background: var(--gold-soft); }
+select { font: 13px var(--f-body); color: var(--fg); background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
+.mapbox { position: relative; aspect-ratio: 1; width: min(100%, 78vh); margin: 0 auto; border-radius: 12px; overflow: hidden; background: var(--panel-2); border: 1px solid var(--line); }
+.mapbox img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: saturate(.3) brightness(var(--map-dim)); }
+.mapbox svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 11px; color: var(--muted); margin-top: 8px; }
+.ramp { display: inline-block; width: 70px; height: 8px; border-radius: 4px; vertical-align: middle; margin: 0 4px; }
+.side { display: grid; gap: 14px; }
+.kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.kpi { padding: 10px; border-radius: 9px; background: var(--panel-2); border: 1px solid var(--line); display: grid; gap: 2px; }
+.kpi b { font: 700 22px/1.1 var(--f-display); }
+.spot { display: grid; grid-template-columns: 22px minmax(0, 1fr) 80px 56px; gap: 8px; align-items: center; padding: 6px 4px; border-bottom: 1px solid var(--line); cursor: pointer; border-radius: 6px; }
+.spot:hover, .spot.on { background: var(--gold-soft); }
+.spot .rk { font: 700 14px var(--f-display); color: var(--muted); text-align: center; }
+.bar { height: 6px; border-radius: 99px; background: var(--panel-2); overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--ward); }
+.gap { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 6px 4px; border-bottom: 1px solid var(--line); font-size: 13px; }
+.gap .sw { width: 12px; height: 12px; border-radius: 3px; background: repeating-linear-gradient(45deg, var(--us) 0 3px, transparent 3px 6px); border: 1px solid var(--us); }
+.role { display: grid; grid-template-columns: 44px minmax(0, 1fr) 70px 70px 56px; gap: 8px; align-items: center; padding: 6px 4px; border-bottom: 1px solid var(--line); font-size: 13px; }
+.role.head { font: 600 10px var(--f-display); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.up { color: var(--good); } .down { color: var(--bad); }
+button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+footer { font-size: 11px; color: var(--muted); max-width: 100ch; }
+@media (max-width: 1000px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+</style>
+
+<div class="wrap">
+  <div style="display:grid;gap:6px"><span class="lbl">Orgs · Vision</span><h1>Where Team B puts vision</h1></div>
+  <span class="banner">Mock for review · example numbers, not GRID data</span>
+  <div class="note">Source: every Control Ward placement in the GRID feeds (a control ward is used up when placed, so each event is a real ward position with time, team and player; ~124k in the data). Shown as a new <b>Vision</b> tab on Orgs and as a <b>Vision</b> layer on the Prep map. Positions are flipped so their side is always top-right.</div>
+  <div class="tabs"><span>Overview</span><span>Head to head</span><span>Champions</span><span class="on">Vision</span></div>
+
+  <div class="grid">
+    <section class="panel">
+      <div class="controls">
+        <div class="seg" role="group" aria-label="Phase">
+          <button type="button" data-ph="0" aria-pressed="true">Laning 0–14</button><button type="button" data-ph="1" aria-pressed="false">Mid 14–26</button><button type="button" data-ph="2" aria-pressed="false">Late 26+</button>
+        </div>
+        <div class="seg" role="group" aria-label="View">
+          <button type="button" data-v="heat" aria-pressed="true">Their wards</button><button type="button" data-v="diff" aria-pressed="false">vs league average</button>
+        </div>
+        <div class="seg" role="group" aria-label="Ward type">
+          <button type="button" data-w="ctrl" aria-pressed="true">Control</button><button type="button" data-w="sweep" aria-pressed="false">+ Oracle sweeps</button>
+        </div>
+        <select aria-label="Patch"><option>All patches</option></select>
+      </div>
+      <div class="mapbox"><img id="mm" alt=""><svg id="map" viewBox="0 0 100 100" role="img" aria-label="Ward heat map"></svg></div>
+      <div class="legend" id="legend"></div>
+    </section>
+
+    <div class="side">
+      <section class="panel">
+        <div class="ph"><h2>At a glance</h2><span class="meta" id="phlabel">Laning 0:00–14:00</span></div>
+        <div class="kpis">
+          <div class="kpi"><span class="lbl">Control wards / game</span><b class="num" id="k1">4.1</b><span class="meta" id="k1d">league 3.6 · <span class="n">n 142</span></span></div>
+          <div class="kpi"><span class="lbl">First control ward</span><b class="num" id="k2">2:48</b><span class="meta">median · league 3:20</span></div>
+          <div class="kpi"><span class="lbl">On our side of map</span><b class="num" id="k3">38%</b><span class="meta" id="k3d">deep wards · league 29%</span></div>
+        </div>
+      </section>
+      <section class="panel">
+        <div class="ph"><h2>Their favourite spots</h2><span class="meta">share of their control wards this phase</span></div>
+        <div id="spots"></div>
+      </section>
+      <section class="panel">
+        <div class="ph"><h2>Gaps: they rarely ward here</h2><span class="meta">league wards it, they don't</span></div>
+        <div id="gaps"></div>
+        <div class="meta" style="margin-top:6px">A gap = the league puts at least 4% of control wards there this phase and this team less than half that. Hatched blue on the map: room to path or set up unseen.</div>
+      </section>
+      <section class="panel">
+        <div class="ph"><h2>Who wards</h2><span class="meta">control wards per game · vs role average</span></div>
+        <div class="role head"><span>Role</span><span>Player</span><span>Control</span><span>vs role</span><span>n</span></div>
+        <div id="roles"></div>
+      </section>
+    </div>
+  </div>
+  <footer>Mock for review only. Every number would come from GRID ward events with n; spots with fewer than 10 wards are flagged. Wards show where vision was placed, not who saw what. What pros did and how often, not proof. stratejaiz isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</footer>
+</div>
+
+<script>
+const MAPIMG = null; // the review copy embeds the Data Dragon minimap here
+const $ = (id) => document.getElementById(id);
+// Named spots (0-100, our base bottom-left, theirs top-right). Example shares per phase.
+const SPOTS = {
+  "Our bot tri-bush": [68, 84], "Dragon pit entrance": [64, 66], "Bot river bush": [58, 72], "Mid river (bot side)": [56, 56],
+  "Mid river (top side)": [44, 44], "Baron pit entrance": [36, 34], "Top river bush": [30, 38], "Their raptors": [55, 33],
+  "Their blue buff": [75, 45], "Our red buff": [48, 75], "Our blue buff": [26, 56], "Top tri-bush (ours)": [16, 30],
+  "Their red buff": [52, 24], "Their bot jungle entrance": [70, 55],
+};
+const PHASES = [
+  { label: "Laning 0:00–14:00", k: [4.1, 3.6, "2:48", 38, 29], them: { "Our bot tri-bush": .14, "Dragon pit entrance": .13, "Bot river bush": .11, "Mid river (bot side)": .09, "Our red buff": .08, "Their raptors": .07, "Mid river (top side)": .06, "Top river bush": .04, "Their bot jungle entrance": .05 },
+    league: { "Dragon pit entrance": .12, "Bot river bush": .10, "Our bot tri-bush": .06, "Mid river (bot side)": .08, "Top river bush": .08, "Top tri-bush (ours)": .06, "Mid river (top side)": .07, "Baron pit entrance": .05, "Their raptors": .06 } },
+  { label: "Mid game 14:00–26:00", k: [5.3, 5.0, "—", 31, 27], them: { "Dragon pit entrance": .16, "Baron pit entrance": .12, "Mid river (bot side)": .10, "Their blue buff": .09, "Bot river bush": .08, "Our red buff": .07, "Mid river (top side)": .07, "Their bot jungle entrance": .06 },
+    league: { "Dragon pit entrance": .13, "Baron pit entrance": .14, "Top river bush": .08, "Mid river (top side)": .09, "Mid river (bot side)": .09, "Our blue buff": .06, "Their red buff": .06 } },
+  { label: "Late 26:00+", k: [6.0, 6.4, "—", 22, 24], them: { "Baron pit entrance": .22, "Top river bush": .14, "Mid river (top side)": .12, "Dragon pit entrance": .10, "Their raptors": .08, "Their red buff": .07 },
+    league: { "Baron pit entrance": .21, "Top river bush": .12, "Mid river (top side)": .10, "Our blue buff": .07, "Dragon pit entrance": .11, "Top tri-bush (ours)": .05 } },
+];
+const N_PHASE = [582, 754, 488]; // control wards placed by this team per phase (example)
+const ROLES = [["SUP", "Rell main", 2.4, 1.9, 142], ["JG", "Pantheon main", 1.1, 1.2, 142], ["BOT", "Kai'Sa main", 0.3, 0.4, 142], ["MID", "Azir main", 0.4, 0.3, 142], ["TOP", "Rumble main", 0.5, 0.5, 141]];
+const SWEEPS = [[60, 70], [62, 64], [45, 46], [36, 35]];
+let ph = 0, view = "heat", sweep = false, focus = null;
+
+function hexes(dist) {
+  // Spread each spot's share over nearby hexes (Gaussian), like the gold table would bin real points.
+  const out = []; const R = 2.4, w = R * Math.sqrt(3), h = R * 1.5;
+  for (let row = 0, y = 4; y < 98; row++, y += h) for (let x = 4 + (row % 2 ? w / 2 : 0); x < 98; x += w) {
+    let v = 0; for (const [name, s] of Object.entries(dist)) { const [sx, sy] = SPOTS[name]; const d2 = (x - sx) ** 2 + (y - sy) ** 2; v += s * Math.exp(-d2 / 14); }
+    out.push({ x, y, v });
+  }
+  return { cells: out, R };
+}
+const hexPath = (x, y, R) => Array.from({ length: 6 }, (_, i) => { const a = Math.PI / 180 * (60 * i - 30); return `${(x + R * Math.cos(a)).toFixed(2)},${(y + R * Math.sin(a)).toFixed(2)}`; }).join(" ");
+function render() {
+  const P = PHASES[ph];
+  const base = MAPIMG ? "" : `<rect width="100" height="100" fill="var(--panel-2)"/><path d="M8 92 L8 8 L92 8 M8 92 L92 92 L92 8 M10 90 L90 10" fill="none" stroke="var(--line)" stroke-width="4"/>`;
+  let s = base;
+  if (view === "heat") {
+    const { cells, R } = hexes(P.them); const max = Math.max(...cells.map((c) => c.v));
+    cells.forEach((c) => { const f = c.v / max; if (f > .12) s += `<polygon points="${hexPath(c.x, c.y, R)}" fill="var(--ward)" fill-opacity="${(.12 + f * .7).toFixed(2)}"/>`; });
+  } else {
+    const a = hexes(P.them).cells, b = hexes(P.league).cells, R = 2.4; const max = Math.max(...a.map((c, i) => Math.abs(c.v - b[i].v)));
+    a.forEach((c, i) => { const d = (c.v - b[i].v) / max; if (Math.abs(d) > .15) s += `<polygon points="${hexPath(c.x, c.y, R)}" fill="var(${d > 0 ? "--them" : "--us"})" fill-opacity="${(.15 + Math.abs(d) * .6).toFixed(2)}"/>`; });
+  }
+  gapsOf(P).forEach(([name]) => { const [x, y] = SPOTS[name]; s += `<circle cx="${x}" cy="${y}" r="4.2" fill="url(#hatch)" stroke="var(--us)" stroke-width=".5" stroke-dasharray="1 1"/>`; });
+  if (sweep) SWEEPS.forEach(([x, y]) => { s += `<circle cx="${x}" cy="${y}" r="3.2" fill="none" stroke="var(--sweep)" stroke-width=".7"/><circle cx="${x}" cy="${y}" r=".8" fill="var(--sweep)"/>`; });
+  if (focus) { const [x, y] = SPOTS[focus]; s += `<circle cx="${x}" cy="${y}" r="5.5" fill="none" stroke="var(--fg)" stroke-width=".8"/><text x="${x}" y="${y - 6.5}" text-anchor="middle" font-size="3.2" font-weight="700" fill="var(--fg)" font-family="Barlow Condensed">${focus}</text>`; }
+  s = `<defs><pattern id="hatch" width="2" height="2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="2" stroke="var(--us)" stroke-width=".7"/></pattern></defs>` + s +
+    `<text x="96" y="6" text-anchor="end" font-size="3" fill="var(--them)" font-family="Barlow Condensed" font-weight="700">THEIR SIDE</text><text x="4" y="97" font-size="3" fill="var(--us)" font-family="Barlow Condensed" font-weight="700">OUR SIDE</text>`;
+  $("map").innerHTML = s;
+  $("legend").innerHTML = view === "heat"
+    ? `<span>Fewer <span class="ramp" style="background:linear-gradient(90deg,transparent,var(--ward))"></span> more control wards</span><span><span style="color:var(--us)">▨</span> gap (league wards, they don't)</span>${sweep ? '<span><span style="color:var(--sweep)">◎</span> where they sweep (Oracle Lens)</span>' : ""}<span><span class="n">n ${N_PHASE[ph]}</span> control wards this phase</span>`
+    : `<span><span style="color:var(--them)">■</span> they ward more than the league</span><span><span style="color:var(--us)">■</span> they ward less</span><span><span class="n">n ${N_PHASE[ph]}</span> vs league n 41,288</span>`;
+  $("phlabel").textContent = P.label;
+  $("k1").textContent = P.k[0]; $("k1d").innerHTML = `league ${P.k[1]} · <span class="n">n 142</span>`;
+  $("k2").textContent = P.k[2]; $("k3").textContent = `${P.k[3]}%`; $("k3d").textContent = `deep wards · league ${P.k[4]}%`;
+  const spots = Object.entries(P.them).sort((a, b) => b[1] - a[1]).slice(0, 6);
+  $("spots").innerHTML = spots.map(([name, sh], i) => { const lg = P.league[name] ?? 0; const d = Math.round((sh - lg) * 100);
+    const n = Math.round(sh * N_PHASE[ph]);
+    return `<div class="spot${focus === name ? " on" : ""}" data-s="${name}"><span class="rk">${i + 1}</span><span>${name}<span class="meta"> · league ${Math.round(lg * 100)}% <b class="${d >= 0 ? "up" : "down"}">${d >= 0 ? "+" : ""}${d} pts</b></span></span><span class="bar"><i style="width:${sh / spots[0][1] * 100}%"></i></span><span class="num" style="text-align:right">${Math.round(sh * 100)}% <span class="n${n < 10 ? " low" : ""}">n ${n}</span></span></div>`; }).join("");
+  document.querySelectorAll(".spot").forEach((el) => el.addEventListener("click", () => { focus = focus === el.dataset.s ? null : el.dataset.s; render(); }));
+  $("gaps").innerHTML = gapsOf(P).map(([name, lg, th]) => `<div class="gap"><span class="sw"></span><span>${name}</span><span class="num">${Math.round(th * 100)}% vs league ${Math.round(lg * 100)}%</span></div>`).join("") || `<div class="meta">No clear gap this phase.</div>`;
+  $("roles").innerHTML = ROLES.map(([r, p, v, avg, n]) => `<div class="role"><b>${r}</b><span>${p}</span><span class="num">${v.toFixed(1)}</span><span class="num ${v >= avg ? "up" : "down"}">${v >= avg ? "+" : ""}${(v - avg).toFixed(1)}</span><span class="n">n ${n}</span></div>`).join("");
+}
+function gapsOf(P) { return Object.entries(P.league).filter(([n, lg]) => lg >= .04 && (P.them[n] ?? 0) < lg / 2).map(([n, lg]) => [n, lg, P.them[n] ?? 0]); }
+document.querySelectorAll("[data-ph]").forEach((b) => b.addEventListener("click", () => { ph = +b.dataset.ph; focus = null; document.querySelectorAll("[data-ph]").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); render(); }));
+document.querySelectorAll("[data-v]").forEach((b) => b.addEventListener("click", () => { view = b.dataset.v; document.querySelectorAll("[data-v]").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); render(); }));
+document.querySelectorAll("[data-w]").forEach((b) => b.addEventListener("click", () => { sweep = b.dataset.w === "sweep"; document.querySelectorAll("[data-w]").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); render(); }));
+if (MAPIMG) $("mm").src = MAPIMG; else $("mm").hidden = true;
+render();
+</script>

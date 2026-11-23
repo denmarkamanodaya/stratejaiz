@@ -39,6 +39,7 @@ from stratejaiz.advise.context import ROLES, AdviceError, Context
 from stratejaiz.advise.game_plan import game_plan
 from stratejaiz.advise.match import check_match_inputs, match_prep
 from stratejaiz.advise.timeline import timeline_frames
+from stratejaiz.advise.vision import vision_report
 from stratejaiz.api import auth, exports
 from stratejaiz.api.schemas import (
     ChampionStatsOut,
@@ -72,6 +73,7 @@ from stratejaiz.api.schemas import (
     StrongIntoRequest,
     TimelineOut,
     TimelineRequest,
+    VisionOut,
 )
 from stratejaiz.config import Config
 from stratejaiz.model.zones import MAP_GEOMETRY, ZONES
@@ -387,6 +389,10 @@ def create_app(
     def counter(body: CounterRequest) -> list[dict[str, Any]]:
         ctx.check_champion(body.enemy)
         return lanes.counter_picks(ctx, body.role, body.enemy, body.locked, body.pool, body.side)
+
+    @app.get("/v1/vision/{team_id}", response_model=VisionOut)
+    def vision(team_id: str, side: Side = "blue") -> dict[str, Any]:
+        return vision_report(ctx, team_id, side)
 
     @app.post("/v1/counter/into", response_model=list[CounterRow])
     def counter_into(body: StrongIntoRequest) -> list[dict[str, Any]]:

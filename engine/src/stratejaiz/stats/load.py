@@ -46,6 +46,24 @@ def load_silver(var_dir: Path) -> Silver:
         .collect()
         .join(keep, on="game_id")
     )
+    wards = (
+        events.filter(
+            pl.col("type") == "player-lost-item",
+            pl.col("target_name") == "Control Ward",
+            pl.col("x").is_not_null(),
+            ~pl.col("in_base"),
+        )
+        .select(
+            "game_id",
+            "clock_s",
+            pl.col("actor_id").alias("player_id"),
+            pl.col("actor_team_id").alias("team_id"),
+            "x",
+            "y",
+        )
+        .collect()
+        .join(keep, on="game_id")
+    )
     draft = pl.read_parquet(var_dir / "bronze" / "draft" / "*.parquet").join(keep, on="game_id")
     item_map = pl.read_parquet(st / "item_map.parquet").select(
         "patch", "grid_name", "class", "cost"
@@ -58,6 +76,7 @@ def load_silver(var_dir: Path) -> Silver:
         draft=draft,
         abilities=abilities,
         positions=positions,
+        wards=wards,
         item_map=item_map,
         champions=champions,
     )

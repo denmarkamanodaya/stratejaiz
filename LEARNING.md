@@ -8,6 +8,9 @@ Gotchas found while working with the data, newest first. Add a dated entry whene
 |---|---|---|
 | Team logos are not Riot assets | Licence section 6 grants no right to any team logo; D-44 covers Riot assets only | No logos or crests (D-114) |
 | Control wards carry positions | `player-lost-item` "Control Ward": 123,893 events with x,y (a ward is consumed when placed) | Best unused signal: a vision map is possible |
+| Oracle Lens "lost-item" is a trinket swap | Its events are not sweeps and carry no sweep position | No sweep layer in the vision map (D-115) |
+| Stealth wards are mostly trinket swaps in base | 88% of Stealth Ward "lost-item" events are in base | The vision map uses control wards only |
+| Coarse zones hide habits | With 11 zones every team looked like the league | Spots are 1,500-unit cells named by the nearest landmark |
 | Unused signals already parsed | `objectives.subtype` (drake element), Eye of the Herald use, Hand of Baron / Bloody Petals buffs, multikills, respawns, silver vision/CS/damage, assists | Audit list in D-114 |
 
 ## 2026-11-23: game plan

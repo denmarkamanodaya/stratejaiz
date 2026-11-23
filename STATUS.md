@@ -24,7 +24,9 @@ by **Jan 11**. Rules summary: [`docs/05-rules-and-judging.md`](docs/05-rules-and
 
 ## Next step
 
-**Next (2026-11-23, owner):** further owner-led refinements (the owner plans to revisit the score computation), then PA (Turnaround). AWS deploy waits on the owner's profile and `.env` secrets; JetBrains evidence still needs real Junie / AI Assistant tasks (D-99). All work through D-114 is pushed. Next: owner picks features from the untapped-data audit (D-114), then PA.
+**Next (2026-11-23, owner):** further owner-led refinements (the owner plans to revisit the score computation), then PA (Turnaround). AWS deploy waits on the owner's profile and `.env` secrets; JetBrains evidence still needs real Junie / AI Assistant tasks (D-99). Work through D-114 is pushed; D-115 (vision map) is built locally, not yet committed. Next from the audit: dragon soul by element and Herald drops, then PA.
+
+**2026-11-23 Vision map (D-115).** Their control-ward habits on the Prep map (Where / vs league, gaps) and a Their vision panel; `GET /v1/vision/{team}`; 4 new gold tables. 143 tests, e2e 32/32.
 
 **2026-11-23 Team logos dropped (D-114).** No logos or crests (licence section 6; logos are not Riot assets). Untapped-data audit delivered to the owner; nothing built from it yet.
 

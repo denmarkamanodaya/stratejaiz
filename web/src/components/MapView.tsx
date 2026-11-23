@@ -11,15 +11,18 @@ interface MapViewProps {
   geometry: MapGeometry; frame: Frame; side: "blue" | "red"; layers: Layers; threats: Hex[];
   /** Draw our players' rule-placed portraits (off on the Game plan map: they are not observed data). */
   showOurs?: boolean;
+  /** Their control-ward hexes (D-115): heat of their wards, or their share minus the league's. */
+  wards?: { hexes: { x: number; y: number; share: number; league_share: number }[]; gaps: { x: number; y: number }[]; mode: "heat" | "diff" } | null;
   /** Extra SVG drawn on top, in game coordinates (story overlay, D-111). */
   children?: React.ReactNode;
 }
 
 const LANE_OF: Record<string, "top" | "mid" | "bot"> = { top: "top", mid: "mid", bot: "bot", support: "bot" };
 const PORTRAIT_R = 520;
+const WARD_HEX = 289; // 500-unit pointy-top hexes, as binned by the engine (stats/maps.py)
 
 /** Dimmed Summoner's Rift minimap with our portraits, gold safe lines, their jungler's red glow and threat zones. */
-export function MapView({ geometry: g, frame, side, layers, threats, showOurs = true, children }: MapViewProps) {
+export function MapView({ geometry: g, frame, side, layers, threats, showOurs = true, wards = null, children }: MapViewProps) {
   const S = g.size;
   const { minimap, champions } = useImages();
   const theirSide = side === "blue" ? "red" : "blue";
@@ -51,6 +54,37 @@ export function MapView({ geometry: g, frame, side, layers, threats, showOurs = 
     threats.forEach((h, i) => {
       const [cx, cy] = xy([h.x, h.y]);
       els.push(<circle key={`t-${i}`} cx={cx} cy={cy} r={520} fill="var(--warn)" fillOpacity={Math.min(0.55, 0.15 + h.share * 3)} />);
+    });
+  }
+  if (wards && wards.hexes.length) {
+    const hex = (cx: number, cy: number) => Array.from({ length: 6 }, (_, i) => {
+      const a = (Math.PI / 180) * (60 * i - 30);
+      return `${(cx + WARD_HEX * Math.cos(a)).toFixed(0)},${(cy + WARD_HEX * Math.sin(a)).toFixed(0)}`;
+    }).join(" ");
+    if (wards.mode === "heat") {
+      const max = Math.max(...wards.hexes.map((h) => h.share));
+      wards.hexes.forEach((h, i) => {
+        const f = max ? h.share / max : 0;
+        if (f < 0.08) return;
+        const [cx, cy] = xy([h.x, h.y]);
+        els.push(<polygon key={`w-${i}`} points={hex(cx, cy)} fill="var(--ward)" fillOpacity={0.1 + f * 0.7} />);
+      });
+    } else {
+      const max = Math.max(...wards.hexes.map((h) => Math.abs(h.share - h.league_share)));
+      wards.hexes.forEach((h, i) => {
+        const d = max ? (h.share - h.league_share) / max : 0;
+        if (Math.abs(d) < 0.15) return;
+        const [cx, cy] = xy([h.x, h.y]);
+        els.push(<polygon key={`w-${i}`} points={hex(cx, cy)} fill={d > 0 ? "var(--them)" : "var(--us)"} fillOpacity={0.12 + Math.abs(d) * 0.6} />);
+      });
+    }
+  }
+  if (wards && wards.gaps.length) {
+    els.push(<defs key="gap-defs"><pattern id="gap-hatch" width={220} height={220} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <line x1={0} y1={0} x2={0} y2={220} stroke="var(--us)" strokeWidth={70} /></pattern></defs>);
+    wards.gaps.forEach((gp, i) => {
+      const [cx, cy] = xy([gp.x, gp.y]);
+      els.push(<circle key={`gap-${i}`} cx={cx} cy={cy} r={700} fill="url(#gap-hatch)" stroke="var(--us)" strokeWidth={60} strokeDasharray="120 90" />);
     });
   }
   (["baron", "dragon"] as const).forEach((k) => {

@@ -10,6 +10,7 @@ export type Frame = S["Frame"];
 export type MatchPrep = S["MatchPrepOut"];
 export type Decision = S["DecisionOut"];
 export type GamePlan = S["GamePlanOut"];
+export type Vision = S["VisionOut"];
 export type GamePlanRequest = S["GamePlanRequest"];
 export type CounterRow = S["CounterRow"];
 export type Pick = S["Pick"];
@@ -89,6 +90,8 @@ export const api = {
   champions: (patch: string | null, signal?: AbortSignal) =>
     request<ChampionStats>("GET", `/v1/champions${patch ? `?${new URLSearchParams({ patch }).toString()}` : ""}`, undefined, signal),
   prep: (body: MatchRequest, signal?: AbortSignal) => request<MatchPrep>("POST", "/v1/match/prep", body, signal),
+  vision: (team: string, side: "blue" | "red", signal?: AbortSignal) =>
+    request<Vision>("GET", `/v1/vision/${encodeURIComponent(team)}?side=${side}`, undefined, signal),
   plan: (body: GamePlanRequest, signal?: AbortSignal) => request<GamePlan>("POST", "/v1/match/plan", body, signal),
   timeline: (body: TimelineRequest, signal?: AbortSignal) =>
     request<Timeline>("POST", "/v1/match/timeline", body, signal),

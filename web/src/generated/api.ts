@@ -430,6 +430,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/vision/{team_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Vision */
+        get: operations["vision_v1_vision__team_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2271,6 +2288,105 @@ export interface components {
             /** Start Wp */
             start_wp: number;
         };
+        /** VisionOut */
+        VisionOut: {
+            /** Notes */
+            notes: string[];
+            /** Phases */
+            phases: components["schemas"]["VisionPhase"][];
+            /** Roles */
+            roles: components["schemas"]["WardRole"][];
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "blue" | "red";
+            /** Team */
+            team: string;
+            /** Team Id */
+            team_id: string;
+        };
+        /** VisionPhase */
+        VisionPhase: {
+            /** Gaps */
+            gaps: components["schemas"]["WardZone"][];
+            /** Hexes */
+            hexes: components["schemas"]["WardHex"][];
+            league: components["schemas"]["WardSummary"] | null;
+            /** Low Data */
+            low_data: boolean;
+            /**
+             * Phase
+             * @enum {string}
+             */
+            phase: "laning" | "mid" | "late";
+            /** Spots */
+            spots: components["schemas"]["WardZone"][];
+            team: components["schemas"]["WardSummary"] | null;
+        };
+        /** WardHex */
+        WardHex: {
+            /** League Share */
+            league_share: number;
+            /** Share */
+            share: number;
+            /** Wards */
+            wards: number;
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+        };
+        /** WardRole */
+        WardRole: {
+            /** Games */
+            games: number;
+            /** League Per Game */
+            league_per_game: number;
+            /** Low Data */
+            low_data: boolean;
+            /** Per Game */
+            per_game: number;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "top" | "jungle" | "mid" | "bot" | "support";
+        };
+        /** WardSummary */
+        WardSummary: {
+            /** Deep Share */
+            deep_share: number;
+            /** First N */
+            first_n: number;
+            /** First S P50 */
+            first_s_p50: number | null;
+            /** Games */
+            games: number;
+            /** Per Game */
+            per_game: number;
+            /** Wards */
+            wards: number;
+        };
+        /** WardZone */
+        WardZone: {
+            /** Label */
+            label: string;
+            /** League Share */
+            league_share: number;
+            /** Low Data */
+            low_data: boolean;
+            /** Share */
+            share: number;
+            /** Wards */
+            wards: number;
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+            /** Zone */
+            zone: string;
+        };
         /** WinConditions */
         WinConditions: {
             /** Edges */
@@ -3126,6 +3242,39 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    vision_v1_vision__team_id__get: {
+        parameters: {
+            query?: {
+                side?: "blue" | "red";
+            };
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VisionOut"];
                 };
             };
             /** @description Validation Error */

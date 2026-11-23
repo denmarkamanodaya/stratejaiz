@@ -38,6 +38,14 @@ export function PrepLegend() {
           <dd>Gold line above the scrubber: win chance on the plan if each move succeeds (each phase starts from its own planner state). Dashed: even game. Blue / red bands: we / they have reached more power spikes that minute.</dd></div>
         <div><dt>Gold arrow</dt>
           <dd>Where the planned move happens on the map (dragon pit, Baron pit, the lane's tower). Fixed places, not tracked player positions.</dd></div>
+        <div><dt><span className="dot" style={{ background: "var(--ward)", display: "inline-block", width: 10, height: 10, borderRadius: 3 }} /> Their wards</dt>
+          <dd>Map layer from every control ward the opponent placed (a control ward is used up when placed, so each one is a real position).
+            "Where": brighter hexes = more of their wards in the scrubber's phase. "vs league": red where they ward more than the league, blue where less.</dd></div>
+        <div><dt>Gap</dt>
+          <dd>Hatched blue circle: a spot where the league puts at least 3% of its control wards in this phase and they put less than half of that.
+            Room to path or set up unseen. Needs at least 30 of their wards in the phase.</dd></div>
+        <div><dt>Favourite spots</dt>
+          <dd>1,500-unit areas named by the nearest landmark (from their side: "their raptors" is their jungle), with their share of wards, the league's share and the gap in points.</dd></div>
         <div><dt><span className="info-btn" aria-hidden="true">i</span></dt>
           <dd>Hover or click for the full detail behind a number.</dd></div>
       </dl>

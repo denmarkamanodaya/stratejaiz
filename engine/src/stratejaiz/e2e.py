@@ -165,6 +165,16 @@ def run_checks(client: Client, password: str | None, auth_on: bool) -> list[Chec
         validate=lambda rows: _no_locked(rows, set(locked)),
     )
     record(
+        "vision (their wards)",
+        "GET",
+        f"/v1/vision/{b}?side=red",
+        validate=lambda v: (
+            None
+            if len(v["phases"]) == 3 and all(p["team"] and p["hexes"] for p in v["phases"])
+            else "missing phases or hexes"
+        ),
+    )
+    record(
         "counter into",
         "POST",
         "/v1/counter/into",

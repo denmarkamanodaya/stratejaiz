@@ -889,3 +889,44 @@ def test_strong_into_reads_the_champion_side_and_lists_supported_pairs_first(rea
     assert supported == sorted(supported, reverse=True)
     status, _, raw = call(app, "POST", "/v1/counter/into", {"role": "top", "champion": "Nobody"})
     assert status == 422
+
+
+def test_vision_shares_add_up_red_mirrors_blue_and_gaps_follow_the_rule(real_app):
+    from stratejaiz.advise.vision import GAP_LEAGUE_SHARE, GAP_RATIO
+
+    app, _ctx, (a, _) = real_app
+    blue = json.loads(call(app, "GET", f"/v1/vision/{a}?side=blue")[2])
+    red = json.loads(call(app, "GET", f"/v1/vision/{a}?side=red")[2])
+    assert [p["phase"] for p in blue["phases"]] == ["laning", "mid", "late"]
+    for pb, pr in zip(blue["phases"], red["phases"], strict=True):
+        assert pb["team"]["wards"] > 0 and pb["team"]["games"] > 0
+        assert sum(h["share"] for h in pb["hexes"]) <= 1.0001
+        assert {(14800 - h["x"], 14800 - h["y"]) for h in pb["hexes"]} == {
+            (h["x"], h["y"]) for h in pr["hexes"]
+        }
+        for g in pb["gaps"]:
+            assert (
+                g["league_share"] >= GAP_LEAGUE_SHARE and g["share"] < g["league_share"] * GAP_RATIO
+            )
+    assert [r["role"] for r in blue["roles"]] == ["top", "jungle", "mid", "bot", "support"]
+    assert call(app, "GET", "/v1/vision/nope")[0] == 422
+
+
+def test_vision_tables_count_every_control_ward_once():
+    import polars as pl
+
+    from stratejaiz.stats.vision import LEAGUE
+
+    var = Path(os.environ.get("STRATEJAIZ_VAR", "var"))
+    if not (var / "gold" / "ward_summary.parquet").exists():
+        pytest.skip("needs var/gold")
+    s = pl.read_parquet(var / "gold" / "ward_summary.parquet")
+    h = pl.read_parquet(var / "gold" / "ward_hexes.parquet")
+    for team in (LEAGUE, s.filter(pl.col("team_id") != LEAGUE)["team_id"][0]):
+        assert (
+            s.filter(pl.col("team_id") == team)["wards"].sum()
+            == h.filter(pl.col("team_id") == team)["wards"].sum()
+        )
+    league = s.filter(pl.col("team_id") == LEAGUE)["wards"].sum()
+    teams = s.filter(pl.col("team_id") != LEAGUE)["wards"].sum()
+    assert league == teams

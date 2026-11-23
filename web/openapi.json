@@ -5847,6 +5847,292 @@
     "title": "Verdict",
     "type": "object"
    },
+   "VisionOut": {
+    "properties": {
+     "notes": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Notes",
+      "type": "array"
+     },
+     "phases": {
+      "items": {
+       "$ref": "#/components/schemas/VisionPhase"
+      },
+      "title": "Phases",
+      "type": "array"
+     },
+     "roles": {
+      "items": {
+       "$ref": "#/components/schemas/WardRole"
+      },
+      "title": "Roles",
+      "type": "array"
+     },
+     "side": {
+      "enum": [
+       "blue",
+       "red"
+      ],
+      "title": "Side",
+      "type": "string"
+     },
+     "team": {
+      "title": "Team",
+      "type": "string"
+     },
+     "team_id": {
+      "title": "Team Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "team_id",
+     "team",
+     "side",
+     "phases",
+     "roles",
+     "notes"
+    ],
+    "title": "VisionOut",
+    "type": "object"
+   },
+   "VisionPhase": {
+    "properties": {
+     "gaps": {
+      "items": {
+       "$ref": "#/components/schemas/WardZone"
+      },
+      "title": "Gaps",
+      "type": "array"
+     },
+     "hexes": {
+      "items": {
+       "$ref": "#/components/schemas/WardHex"
+      },
+      "title": "Hexes",
+      "type": "array"
+     },
+     "league": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/WardSummary"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "low_data": {
+      "title": "Low Data",
+      "type": "boolean"
+     },
+     "phase": {
+      "enum": [
+       "laning",
+       "mid",
+       "late"
+      ],
+      "title": "Phase",
+      "type": "string"
+     },
+     "spots": {
+      "items": {
+       "$ref": "#/components/schemas/WardZone"
+      },
+      "title": "Spots",
+      "type": "array"
+     },
+     "team": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/WardSummary"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "phase",
+     "team",
+     "league",
+     "low_data",
+     "hexes",
+     "spots",
+     "gaps"
+    ],
+    "title": "VisionPhase",
+    "type": "object"
+   },
+   "WardHex": {
+    "properties": {
+     "league_share": {
+      "title": "League Share",
+      "type": "number"
+     },
+     "share": {
+      "title": "Share",
+      "type": "number"
+     },
+     "wards": {
+      "title": "Wards",
+      "type": "integer"
+     },
+     "x": {
+      "title": "X",
+      "type": "integer"
+     },
+     "y": {
+      "title": "Y",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "x",
+     "y",
+     "wards",
+     "share",
+     "league_share"
+    ],
+    "title": "WardHex",
+    "type": "object"
+   },
+   "WardRole": {
+    "properties": {
+     "games": {
+      "title": "Games",
+      "type": "integer"
+     },
+     "league_per_game": {
+      "title": "League Per Game",
+      "type": "number"
+     },
+     "low_data": {
+      "title": "Low Data",
+      "type": "boolean"
+     },
+     "per_game": {
+      "title": "Per Game",
+      "type": "number"
+     },
+     "role": {
+      "enum": [
+       "top",
+       "jungle",
+       "mid",
+       "bot",
+       "support"
+      ],
+      "title": "Role",
+      "type": "string"
+     }
+    },
+    "required": [
+     "role",
+     "per_game",
+     "league_per_game",
+     "games",
+     "low_data"
+    ],
+    "title": "WardRole",
+    "type": "object"
+   },
+   "WardSummary": {
+    "properties": {
+     "deep_share": {
+      "title": "Deep Share",
+      "type": "number"
+     },
+     "first_n": {
+      "title": "First N",
+      "type": "integer"
+     },
+     "first_s_p50": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "First S P50"
+     },
+     "games": {
+      "title": "Games",
+      "type": "integer"
+     },
+     "per_game": {
+      "title": "Per Game",
+      "type": "number"
+     },
+     "wards": {
+      "title": "Wards",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "wards",
+     "games",
+     "per_game",
+     "deep_share",
+     "first_s_p50",
+     "first_n"
+    ],
+    "title": "WardSummary",
+    "type": "object"
+   },
+   "WardZone": {
+    "properties": {
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "league_share": {
+      "title": "League Share",
+      "type": "number"
+     },
+     "low_data": {
+      "title": "Low Data",
+      "type": "boolean"
+     },
+     "share": {
+      "title": "Share",
+      "type": "number"
+     },
+     "wards": {
+      "title": "Wards",
+      "type": "integer"
+     },
+     "x": {
+      "title": "X",
+      "type": "integer"
+     },
+     "y": {
+      "title": "Y",
+      "type": "integer"
+     },
+     "zone": {
+      "title": "Zone",
+      "type": "string"
+     }
+    },
+    "required": [
+     "zone",
+     "label",
+     "x",
+     "y",
+     "wards",
+     "share",
+     "league_share",
+     "low_data"
+    ],
+    "title": "WardZone",
+    "type": "object"
+   },
    "WinConditions": {
     "properties": {
      "edges": {
@@ -7131,6 +7417,59 @@
      }
     },
     "summary": "State Advise"
+   }
+  },
+  "/v1/vision/{team_id}": {
+   "get": {
+    "operationId": "vision_v1_vision__team_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "team_id",
+      "required": true,
+      "schema": {
+       "title": "Team Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "side",
+      "required": false,
+      "schema": {
+       "default": "blue",
+       "enum": [
+        "blue",
+        "red"
+       ],
+       "title": "Side",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/VisionOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Vision"
    }
   }
  }
