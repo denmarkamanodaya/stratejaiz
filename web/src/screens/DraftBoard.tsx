@@ -1,18 +1,18 @@
 import { useEffect, useMemo, useState } from "react";
-import { Portrait } from "../components/Icons";
-import { N } from "../components/ui/N";
 import type { SetupState } from "../components/Setup";
+import { BanOptions } from "../components/draft/BanOptions";
 import { ChampionPicker } from "../components/draft/ChampionPicker";
-import { DraftOptions } from "../components/draft/DraftOptions";
+import { DraftTabs } from "../components/draft/DraftTabs";
+import { TheirComfort } from "../components/draft/TheirComfort";
 import { DraftScope } from "../components/draft/DraftScope";
 import { DraftScore } from "../components/draft/DraftScore";
 import { Playbook } from "../components/draft/Playbook";
 import { DraftSlots } from "../components/draft/DraftSlots";
 import { SeriesGrid } from "../components/draft/SeriesGrid";
 import { assignRoles, bansOf, emptyDraft, type GameDraft, isComplete, lockedBy, nextEmpty, ORDER, ownerOf,
-  picksOf, primaryRole, usedIn } from "../lib/draft";
-import { pct, ROLE_LABEL, ROLES } from "../lib/format";
-import { ApiError, api, type DraftBoard, type Meta, type Role } from "../services/api";
+  picksOf, primaryRole, setRolePick, usedIn } from "../lib/draft";
+import { ROLES } from "../lib/format";
+import { ApiError, api, type DraftBoard, type Meta, type Playbook as Book, type Role } from "../services/api";
 
 const DEBOUNCE_MS = 150;
 
@@ -27,6 +27,7 @@ export function DraftBoardScreen({ meta, setup, onSetup, onOpenPrep }: DraftBoar
   const [board, setBoard] = useState<DraftBoard | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [book, setBook] = useState<Book | null>(null);
   const byRole = meta.champions;
   const allChamps = useMemo(() => [...new Set(Object.values(byRole).flat())], [byRole]);
   const name = (id: string) => String(meta.teams.find((t) => String(t.team_id) === id)?.name ?? id);
@@ -101,7 +102,6 @@ export function DraftBoardScreen({ meta, setup, onSetup, onOpenPrep }: DraftBoar
 
   const complete = isComplete(draft);
   const seriesOver = series.length >= setup.bestOf;
-  const enemyKnown = theirPicks.some((p) => p.role === optRole);
 
   // Step 1 (D-104): nothing else shows until an opponent and patch have been analysed.
   const scope = setup.draftScope;
@@ -114,51 +114,43 @@ export function DraftBoardScreen({ meta, setup, onSetup, onOpenPrep }: DraftBoar
   );
   if (!scope) return scopeCard;
 
+  const onSetRole = (who: "ours" | "theirs", role: Role, champion: string | null) =>
+    setDraft(setRolePick(draft, who, role, champion, byRole));
+
+  const boardTab = seriesOver
+    ? <section className="panel"><p className="meta">All {setup.bestOf} games of the series are drafted. Reopen the last game to edit it.</p></section>
+    : (
+      <section className="db-live">
+        <div className="panel">
+          <div className="ph"><h2>Game {setup.gameNumber} draft</h2><span className="lbl">Pro order · click a slot to fill or change it</span></div>
+          <DraftSlots draft={draft} selected={selected} ourName={ourName} theirName={theirName} onSelect={setSelected} />
+        </div>
+        <ChampionPicker title={`${step.kind === "ban" ? "Ban" : "Pick"} for ${mine ? ourName : theirName} ${step.label}`}
+          champions={allChamps} byRole={byRole} locked={locked} used={used} role={filter} onRole={setFilter}
+          onPick={pickChampion} onClear={draft.slots[selected] ? clearSlot : undefined} />
+      </section>
+    );
+
   return (
     <>
       {scopeCard}
-      <Playbook team={setup.theirTeam} patch={scopePatch} />
+      <Playbook team={setup.theirTeam} patch={scopePatch} onLoaded={setBook} />
       <DraftScore ourTeam={setup.ourTeam} theirTeam={setup.theirTeam} patch={scopePatch} draft={draft}
-        seriesPicks={setup.seriesPicks} byRole={byRole} />
+        seriesPicks={setup.seriesPicks} byRole={byRole}
+        pickSuggestions={board && !loading ? board.pick_suggestions : null} pickRole={optRole} onPickRole={setOptRole}
+        theirUsual={book?.roles ?? null} theirName={theirName} champions={allChamps} locked={locked} used={used}
+        onSetRole={onSetRole} />
+      {board ? <TheirComfort board={board} /> : !error && <div className="panel skeleton">Loading their comfort picks…</div>}
       {error && <div className="error" role="alert">{error}</div>}
-      <SeriesGrid series={series} bestOf={setup.bestOf} gameNumber={setup.gameNumber} ourName={ourName} theirName={theirName} onResult={setResult} onRemoveLast={reopenLast} />
-      {seriesOver ? <section className="panel"><p className="meta">All {setup.bestOf} games of the series are drafted. Reopen the last game to edit it.</p></section> : (
-        <section className="db-live">
-          <div className="panel">
-            <div className="ph"><h2>Game {setup.gameNumber} draft</h2><span className="lbl">Pro order · click a slot to fill or change it</span></div>
-            <DraftSlots draft={draft} selected={selected} ourName={ourName} theirName={theirName} onSelect={setSelected} />
-          </div>
-          <ChampionPicker title={`${step.kind === "ban" ? "Ban" : "Pick"} for ${mine ? ourName : theirName} ${step.label}`}
-            champions={allChamps} byRole={byRole} locked={locked} used={used} role={filter} onRole={setFilter}
-            onPick={pickChampion} onClear={draft.slots[selected] ? clearSlot : undefined} />
-        </section>
-      )}
-      {board && !seriesOver && (
-        <DraftOptions picks={board.pick_suggestions} bans={board.ban_suggestions} role={optRole} onRole={setOptRole}
-          enemyKnown={enemyKnown} game={setup.gameNumber} loading={loading} theirName={theirName} />
-      )}
-      {!board && !error && <div className="panel skeleton">Loading draft options…</div>}
-      {board && (
-        <section className="panel">
-          <div className="ph"><h2>Their remaining comfort</h2><span className="lbl">Per player, still unlocked and unused</span></div>
-          {ROLES.filter((r) => board.their_pools[r]).map((r) => {
-            const pool = board.their_pools[r]!;
-            return (
-              <div className="pool" key={r}>
-                <span className="rl">{ROLE_LABEL[r]}<span>{pool.player}</span></span>
-                <div className="pp">
-                  {pool.comfort.map((c) => (
-                    <span className="c" key={c.champion} title={`${c.champion}: ${c.n} games, ${pct(c.wr)} WR`}>
-                      <Portrait name={c.champion} side="them" />{c.champion}<span className="n">{c.n}g · {pct(c.wr)}</span>{c.low_data && <N n={c.n} lowData />}
-                    </span>
-                  ))}
-                  {pool.comfort.length === 0 && <span className="meta">No unlocked comfort picks left.</span>}
-                </div>
-              </div>
-            );
-          })}
-        </section>
-      )}
+      <DraftTabs tabs={[
+        { key: "board", label: `Game ${setup.gameNumber} draft`, content: boardTab },
+        { key: "series", label: "Fearless series", content: (
+          <SeriesGrid series={series} bestOf={setup.bestOf} gameNumber={setup.gameNumber} ourName={ourName} theirName={theirName}
+            onResult={setResult} onRemoveLast={reopenLast} />) },
+        { key: "bans", label: "Ban options", content: board
+          ? <BanOptions bans={board.ban_suggestions} game={setup.gameNumber} theirName={theirName} loading={loading} />
+          : <div className="panel skeleton">Loading ban options…</div> },
+      ]} />
       <section className="panel ph" style={{ marginBottom: 0 }}>
         <span className="meta">{complete ? `Both comps are in. Match Prep opens with them, our ${draft.ourSide} side and ${locked.size} locks.`
           : `Fill all 10 picks to send the draft to Match Prep (${ourPicks.length + theirPicks.length}/10 so far).`}</span>

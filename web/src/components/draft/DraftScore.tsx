@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import { pct, ROLE_LABEL } from "../../lib/format";
 import type { GameDraft } from "../../lib/draft";
-import { assignRoles, picksOf } from "../../lib/draft";
-import { ApiError, api, type DraftScore as Score } from "../../services/api";
+import { assignRoles, hasFreePick, pickReason, picksOf } from "../../lib/draft";
+import { ApiError, api, type DraftScore as Score, type PickOption, type Playbook, type Role } from "../../services/api";
 import { Portrait } from "../Icons";
 import { N } from "../ui/N";
+import { RolePicker, type Suggestion } from "./RolePicker";
 
 interface DraftScoreProps {
   ourTeam: string;
@@ -13,6 +14,16 @@ interface DraftScoreProps {
   draft: GameDraft;
   seriesPicks: string[][];
   byRole: Record<string, string[]>;
+  /** Pick options from the draft board for `pickRole` (null while loading). */
+  pickSuggestions: PickOption[] | null;
+  pickRole: Role;
+  onPickRole: (role: Role) => void;
+  theirUsual: Playbook["roles"] | null;
+  theirName: string;
+  champions: string[];
+  locked: Set<string>;
+  used: Set<string>;
+  onSetRole: (who: "ours" | "theirs", role: Role, champion: string | null) => void;
 }
 
 const DEBOUNCE_MS = 150;
@@ -36,8 +47,10 @@ function Meter({ label, value, n, hint }: { label: string; value: number | null 
 }
 
 /** Step 3: live score of our draft: win-chance estimate, lanes, comfort and counter coverage (D-104). */
-export function DraftScore({ ourTeam, theirTeam, patch, draft, seriesPicks, byRole }: DraftScoreProps) {
+export function DraftScore(props: DraftScoreProps) {
+  const { ourTeam, theirTeam, patch, draft, seriesPicks, byRole } = props;
   const [score, setScore] = useState<Score | null>(null);
+  const [open, setOpen] = useState<{ who: "ours" | "theirs"; role: Role } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -53,6 +66,33 @@ export function DraftScore({ ourTeam, theirTeam, patch, draft, seriesPicks, byRo
 
   if (error) return <div className="error">{error}</div>;
   if (!score) return <div className="panel skeleton">Scoring the draft…</div>;
+
+  const openPicker = (who: "ours" | "theirs", role: Role) => {
+    if (who === "ours") props.onPickRole(role);
+    setOpen(open && open.who === who && open.role === role ? null : { who, role });
+  };
+  const suggestions = (who: "ours" | "theirs", role: Role): Suggestion[] | null => {
+    if (who === "ours") {
+      if (props.pickRole !== role || props.pickSuggestions === null) return null;
+      return props.pickSuggestions.map((o) => ({
+        champion: o.champion, n: o.n, lowData: o.low_data, reason: pickReason(o),
+        metric: o.p_win == null ? "–" : o.low_data ? "no basis" : pct(o.p_win),
+      }));
+    }
+    if (!props.theirUsual) return null;
+    const row = props.theirUsual.find((r) => r.role === role);
+    return (row?.champions ?? []).map((c) => ({
+      champion: c.champion, n: c.picks, lowData: c.low_data, metric: `${c.wins}/${c.picks}`,
+      reason: `${props.theirName}: ${c.wins} wins in ${c.picks} games on it` +
+        (c.edge != null ? ` · ${c.edge >= 0 ? "+" : "−"}${Math.abs(Math.round(c.edge * 100))} pts vs the champion's average` : ""),
+    }));
+  };
+  const cell = (who: "ours" | "theirs", role: Role, champ: string | null, children: React.ReactNode) => (
+    <button type="button" className="ds-cell ds-edit" aria-haspopup="dialog" aria-expanded={open?.who === who && open.role === role}
+      onClick={() => openPicker(who, role)} title={champ ? `Change ${who === "ours" ? "our" : "their"} ${ROLE_LABEL[role]}` : `Pick ${ROLE_LABEL[role]}`}>
+      {children}<span className="ds-pen" aria-hidden="true">✎</span>
+    </button>
+  );
   const o = score.overall;
   return (
     <section className="panel">
@@ -73,28 +113,35 @@ export function DraftScore({ ourTeam, theirTeam, patch, draft, seriesPicks, byRo
       </div>
       <div className="ds-table" role="table" aria-label="Draft by role">
         <div className="ds-row head" role="row"><span>Role</span><span>Our pick · comfort</span><span>Their pick · lane</span><span>Best answer to them</span></div>
-        {score.roles.map((r) => (
-          <div className="ds-row" role="row" key={r.role}>
+        {score.roles.map((r) => {
+          const role = r.role as Role;
+          return (
+          <div className="ds-rowwrap" key={r.role}>
+          <div className="ds-row" role="row">
             <span className="rl">{ROLE_LABEL[r.role]}</span>
-            <span className="ds-cell">
-              {r.ours ? <><Portrait name={r.ours} /><b>{r.ours}</b><OffRole games={r.ours_role_games} role={r.role} />
+            {cell("ours", role, r.ours, r.ours ? <><Portrait name={r.ours} /><b>{r.ours}</b><OffRole games={r.ours_role_games} role={r.role} />
                 {r.comfort && <span className={`chip-level ${r.comfort.level}`} title={`${r.comfort.player ?? "Our player"}: ${r.comfort.wins}/${r.comfort.games} on ${r.ours}`}>
-                  {LEVEL_LABEL[r.comfort.level]} · {r.comfort.games}g</span>}</> : <span className="meta">Not picked</span>}
-            </span>
-            <span className="ds-cell">
-              {r.theirs ? <><Portrait name={r.theirs} side="them" /><b>{r.theirs}</b><OffRole games={r.theirs_role_games} role={r.role} />
+                  {LEVEL_LABEL[r.comfort.level]} · {r.comfort.games}g</span>}</> : <span className="meta">Pick {ROLE_LABEL[r.role]}…</span>)}
+            {cell("theirs", role, r.theirs, r.theirs ? <><Portrait name={r.theirs} side="them" /><b>{r.theirs}</b><OffRole games={r.theirs_role_games} role={r.role} />
                 {r.lane && (r.lane.counted
                   ? <><span className={`num ${r.lane.p_win >= 0.5 ? "win" : "loss"}`}>{pct(r.lane.p_win)}</span><N n={r.lane.n} lowData={r.lane.low_data} /></>
                   : <span className="chip-level low" title={`Only ${r.lane.n} pro games of this pairing; not used in the estimate`}>no basis · n {r.lane.n}</span>)}</>
-                : r.expected_enemy ? <span className="meta">Likely {r.expected_enemy}</span> : <span className="meta">Not picked</span>}
-            </span>
+                : <span className="meta">{r.expected_enemy ? `Their ${ROLE_LABEL[r.role]}… (likely ${r.expected_enemy})` : `Their ${ROLE_LABEL[r.role]}…`}</span>)}
             <span className="ds-cell">
               {r.answer ? <><Portrait name={r.answer.champion} /><b>{r.answer.champion}</b>
                 <span className="num">{pct(r.answer.p_win)}</span>{r.answer.in_pool && <span className="chip-level high">in pool</span>}
                 <N n={r.answer.n} lowData={r.answer.low_data} /></> : <span className="meta">{r.theirs || r.expected_enemy ? "No counter with 10+ games" : "—"}</span>}
             </span>
           </div>
-        ))}
+          {open && open.role === role && (
+            <RolePicker side={open.who} role={role} current={open.who === "ours" ? r.ours : r.theirs}
+              suggestions={suggestions(open.who, role)} canAdd={hasFreePick(draft, open.who)}
+              champions={props.champions} byRole={byRole} locked={props.locked} used={props.used}
+              onPick={(c) => { props.onSetRole(open.who, role, c); setOpen(null); }} onClose={() => setOpen(null)} />
+          )}
+          </div>
+          );
+        })}
       </div>
     </section>
   );

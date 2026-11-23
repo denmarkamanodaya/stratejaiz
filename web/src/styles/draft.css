@@ -101,3 +101,33 @@ button.link { font-size: 11px; background: none; border: 0; color: var(--us); pa
 .chip-level.medium { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 45%, transparent); }
 .chip-level.low { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 45%, transparent); }
 .note-warn { font-size: 12px; color: var(--warn); }
+
+/* Draft Score picking, tabs, [i] tips (D-106) */
+.ds-rowwrap { position: relative; }
+.ds-edit { border: 1px dashed transparent; border-radius: 8px; background: none; padding: 4px 6px; text-align: left; color: inherit; font: inherit;
+  cursor: pointer; width: 100%; }
+.ds-edit:hover, .ds-edit[aria-expanded="true"] { border-color: var(--line); background: var(--panel-2); }
+.ds-pen { margin-left: auto; color: var(--muted); opacity: 0; font-size: 12px; }
+.ds-edit:hover .ds-pen, .ds-edit:focus-visible .ds-pen { opacity: 1; }
+.role-picker { position: absolute; z-index: 30; left: 70px; right: 0; top: calc(100% - 2px); background: var(--panel); border: 1px solid var(--line);
+  border-radius: 10px; padding: 12px; display: grid; gap: 10px; box-shadow: 0 16px 40px var(--scrim); max-height: 560px; overflow: auto; }
+.role-picker .db-grid { max-height: 240px; }
+.rp-suggest { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px; }
+.rp-item { display: flex; align-items: center; gap: 6px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 4px 6px; }
+.rp-choose { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; background: none; border: 0; padding: 0; text-align: left; color: inherit; font: inherit; cursor: pointer; }
+.rp-choose b { font-weight: 600; font-size: 13px; }
+.rp-choose .chip-img { width: 30px; height: 30px; }
+.info { position: relative; display: inline-flex; }
+.info-btn { width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--muted); background: none; color: var(--muted);
+  font: 700 11px/1 var(--f-mono); display: grid; place-items: center; padding: 0; cursor: pointer; }
+.info-btn:hover, .info.open .info-btn { color: var(--gold); border-color: var(--gold); }
+.info-tip { position: absolute; z-index: 40; right: 0; bottom: calc(100% + 6px); width: max-content; max-width: 300px; background: var(--fg); color: var(--bg);
+  font-size: 12px; line-height: 1.4; padding: 6px 9px; border-radius: 6px; opacity: 0; pointer-events: none; transition: opacity 0.12s; }
+.info:hover .info-tip, .info:focus-within .info-tip, .info.open .info-tip { opacity: 1; }
+.db-tabs-wrap { display: grid; gap: 0; }
+.db-tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); }
+.db-tabs button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 10px 16px; margin-bottom: -1px;
+  font: 700 13px var(--f-display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.db-tabs button[aria-selected="true"] { color: var(--fg); border-bottom-color: var(--gold); }
+.db-tabs button:hover { color: var(--fg); }
+.db-tabs-wrap [role="tabpanel"] { padding-top: 14px; }

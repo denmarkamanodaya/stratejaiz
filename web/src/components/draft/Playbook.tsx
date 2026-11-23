@@ -21,17 +21,19 @@ function sentence(p: Play): string {
 }
 
 /** Step 2: the opponent's playbook for the chosen patch window (D-104). */
-export function Playbook({ team, patch }: { team: string; patch: string | null }) {
+export function Playbook({ team, patch, onLoaded }: { team: string; patch: string | null; onLoaded?: (book: Book | null) => void }) {
   const [book, setBook] = useState<Book | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     const ctrl = new AbortController();
     setBook(null);
+    onLoaded?.(null);
     api.playbook(team, patch, ctrl.signal)
-      .then((b) => { setBook(b); setError(null); })
+      .then((b) => { setBook(b); setError(null); onLoaded?.(b); })
       .catch((e) => { if (!ctrl.signal.aborted) setError(e instanceof ApiError ? e.message : String(e)); });
     return () => ctrl.abort();
+    // onLoaded is the parent's state setter (stable), so it is not a dependency.
   }, [team, patch]);
 
   if (error) return <div className="error">{error}</div>;

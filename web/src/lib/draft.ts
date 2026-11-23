@@ -1,7 +1,7 @@
 // Draft rules for the Draft Board (approved mock docs/design/draft-board-mock.html): pro draft
 // order, which slots belong to us, picks and bans of a game, and role assignment. Pure.
-import type { Pick, Role } from "../services/api";
-import { ROLES } from "./format";
+import type { Pick, PickOption, Role } from "../services/api";
+import { pct, ROLE_LABEL, ROLES } from "./format";
 
 export type Side = "blue" | "red";
 
@@ -91,4 +91,34 @@ export function assignRoles(slots: Slot[], byRole: Record<string, string[]>): Pi
     taken.add(role);
   }
   return out.sort((a, b) => ROLES.indexOf(a.role) - ROLES.indexOf(b.role));
+}
+
+/**
+ * Puts `champion` in `role` for one side, or empties that role when `champion` is null. A pick
+ * slot already holding the role is replaced; otherwise the side's first empty pick slot (pro
+ * order) is used. Returns the same draft when the side has no empty pick slot left.
+ */
+export function setRolePick(d: GameDraft, who: "ours" | "theirs", role: Role, champion: string | null, byRole: Record<string, string[]>): GameDraft {
+  const resolved = assignRoles(picksOf(d, who), byRole);
+  const holder = resolved.find((p) => p.role === role)?.champion;
+  const slots = d.slots.slice();
+  const index = holder
+    ? slots.findIndex((s, i) => s?.champion === holder && ORDER[i]!.kind === "pick" && ownerOf(d, i) === who)
+    : slots.findIndex((s, i) => !s && ORDER[i]!.kind === "pick" && ownerOf(d, i) === who);
+  if (index < 0) return d;
+  slots[index] = champion ? { champion, role } : null;
+  return { ...d, slots };
+}
+
+/** True when the side can still take a new role (an empty pick slot remains). */
+export const hasFreePick = (d: GameDraft, who: "ours" | "theirs"): boolean =>
+  d.slots.some((s, i) => !s && ORDER[i]!.kind === "pick" && ownerOf(d, i) === who);
+
+/** The reason line of a pick option: "vs Bard · our SUP: 13 games, 77% WR · our player's pool". */
+export function pickReason(o: PickOption): string {
+  return [
+    o.vs && o.p_win != null ? `vs ${o.vs}` : null,
+    o.player_n ? `our ${ROLE_LABEL[o.role]}: ${o.player_n} games, ${pct(o.player_wr ?? 0)} WR` : `not in our ${ROLE_LABEL[o.role]}'s pool`,
+    o.source,
+  ].filter(Boolean).join(" · ");
 }
