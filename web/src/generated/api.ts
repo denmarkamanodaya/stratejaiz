@@ -1106,7 +1106,9 @@ export interface operations {
                 their_team: string;
                 ours: string;
                 theirs: string;
-                side?: string;
+                side?: "blue" | "red";
+                game_number?: number;
+                locked?: string;
             };
             header?: never;
             path: {

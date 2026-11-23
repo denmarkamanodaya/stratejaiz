@@ -11,7 +11,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import (
     HTMLResponse,
@@ -41,6 +41,7 @@ from stratejaiz.api.schemas import (
     MetaOut,
     PlanTimelineRequest,
     ScoutRequest,
+    Side,
     StateRequest,
     TimelineOut,
     TimelineRequest,
@@ -280,9 +281,26 @@ def create_app(
 
     @app.get("/v1/export/prep.{fmt}")
     def export_prep(
-        fmt: str, our_team: str, their_team: str, ours: str, theirs: str, side: str = "blue"
+        fmt: str,
+        our_team: str,
+        their_team: str,
+        ours: str,
+        theirs: str,
+        side: Side = "blue",
+        game_number: int = Query(1, ge=1, le=5),
+        locked: str = Query("", max_length=2000),
     ) -> Response:
-        report = match_prep(ctx, our_team, their_team, _parse_comp(ours), _parse_comp(theirs), side)
+        series = [[c.strip() for c in locked.split(",") if c.strip()]] if locked else []
+        report = match_prep(
+            ctx,
+            our_team,
+            their_team,
+            _parse_comp(ours),
+            _parse_comp(theirs),
+            side,
+            game_number,
+            series,
+        )
         if fmt == "md":
             return PlainTextResponse(exports.prep_markdown(report), media_type="text/markdown")
         if fmt == "csv":

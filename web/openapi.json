@@ -2505,7 +2505,34 @@
       "required": false,
       "schema": {
        "default": "blue",
+       "enum": [
+        "blue",
+        "red"
+       ],
        "title": "Side",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "game_number",
+      "required": false,
+      "schema": {
+       "default": 1,
+       "maximum": 5,
+       "minimum": 1,
+       "title": "Game Number",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "locked",
+      "required": false,
+      "schema": {
+       "default": "",
+       "maxLength": 2000,
+       "title": "Locked",
        "type": "string"
       }
      }

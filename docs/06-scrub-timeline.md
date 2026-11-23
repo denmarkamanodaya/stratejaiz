@@ -39,7 +39,9 @@ static script.
 
 **State overrides** (replaces the separate State Explorer screen): at any t the coach can set
 "we are +1,500 gold", "first dragon lost" or "top died". Frames from t onward are recomputed from that
-state, using M3 neighbours and the planner.
+state, using M3 neighbours and the planner. From t onward the win chance is the share of the 50
+nearest pro states (M3) whose team went on to win, shown with n (D-98): one fixed set of games, so it
+stays the same at every later minute.
 
 ## Review mode
 

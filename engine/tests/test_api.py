@@ -400,3 +400,47 @@ def test_image_dir_prefers_the_bundle_copy_then_the_newest_cache(tmp_path):
     assert image_dir(tmp_path) == tmp_path / "ddragon" / "16.17.1" / "img"
     (tmp_path / "images").mkdir()
     assert image_dir(tmp_path) == tmp_path / "images"
+
+
+@pytest.mark.skipif(not HAS_MODELS, reason="var/ artefacts not built")
+def test_override_curve_is_the_neighbours_win_share_from_the_override_minute(real_app):
+    from stratejaiz.advise.state import state_vector
+
+    app, ctx, (a, b) = real_app
+    ours, theirs = _real_comps(ctx)
+    body = {
+        "our_team": a,
+        "their_team": b,
+        "ours": ours,
+        "theirs": theirs,
+        "side": "blue",
+        "override_t": 900,
+        "overrides": {"gold_diff": 0},
+    }
+    eng = ctx.engine
+    rows, _ = eng.index.query(state_vector(900, "blue", {"gold_diff": 0}), 900, k=50)
+    won = round(sum(float(eng.label[r]) for r in rows) / len(rows), 4)
+
+    status, _, raw = call(app, "POST", "/v1/match/timeline", body)
+
+    after = [f["wp"] for f in json.loads(raw)["frames"] if f["t"] >= 900]
+    assert status == 200
+    assert {w["p"] for w in after} == {won}
+    assert all(w["basis"] == "similar pro games" and w["n"] == 50 for w in after)
+
+
+@pytest.mark.skipif(not HAS_MODELS, reason="var/ artefacts not built")
+def test_prep_export_carries_the_game_number_and_refuses_locked_champions(real_app):
+    app, ctx, (a, b) = real_app
+    ours, theirs = _real_comps(ctx)
+    comp = lambda picks: ",".join(f"{p['role']}:{p['champion']}" for p in picks)  # noqa: E731
+    base = f"/v1/export/prep.md?our_team={a}&their_team={b}&ours={comp(ours)}&theirs={comp(theirs)}"
+
+    status, _, md = call(app, "GET", base.replace(" ", "%20") + "&game_number=3")
+    locked_status, _, _ = call(
+        app, "GET", (base + f"&game_number=2&locked={ours[0]['champion']}").replace(" ", "%20")
+    )
+
+    assert status == 200
+    assert "game 3" in md.decode()
+    assert locked_status == 422

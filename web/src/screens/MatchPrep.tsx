@@ -149,6 +149,8 @@ export function MatchPrepScreen({ meta, setup, onSetup }: { meta: Meta; setup: S
     our_team: setup.ourTeam, their_team: setup.theirTeam, side: setup.side,
     ours: setup.ours.map((p) => `${p.role}:${p.champion}`).join(","),
     theirs: setup.theirs.map((p) => `${p.role}:${p.champion}`).join(","),
+    game_number: String(setup.gameNumber),
+    locked: setup.seriesPicks.flat().join(","),
   };
 
   return (
@@ -158,7 +160,7 @@ export function MatchPrepScreen({ meta, setup, onSetup }: { meta: Meta; setup: S
       <section className="panel verdict" aria-live="polite">
         <div><h2>Win chance at {clock(t)}</h2><div className="wp num">{frame ? pct(frame.wp.p) : "…"}</div></div>
         <div className="meta">
-          {frame?.wp.basis === "similar pro games" ? `How the ${frame.wp.n} most similar pro games went from your override`
+          {frame?.wp.basis === "similar pro games" ? `Share of the ${frame.wp.n} most similar pro games (from your override) that went on to win`
             : "Even game on this side (state model); comp effects shown per lane"}
           {prep && <><br />Fight windows (we reach more spikes): {prep.spikes.windows.filter((w) => w.kind === "fight")
             .map((w) => `${w.from}–${w.to} min`).join(", ") || "none"}</>}

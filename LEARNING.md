@@ -8,8 +8,8 @@ Gotchas found while working with the data, newest first. Add a dated entry whene
 |---|---|---|
 | Draft order is not role order | Picks went to Match Prep in draft order, so the player cards read TOP, SUP, JG… | `assignRoles` returns picks sorted top to support |
 | Off-meta drafted champions vanished from Setup | The role select lists only champions with 3+ pro games in that role, so a drafted Vladimir mid showed "Azir" | The select keeps the current pick listed |
-| Override curve tells two stories | With an override, the frame at the override minute shows M1 on the 50 neighbours (about 50%); later frames converge to how those games ended (38% for one even-gold probe at 15:00) | Open engine question for the owner: show the neighbours' result share from the override minute, or keep M1 then results |
-| Prep export ignores the game number | `/v1/export/prep.md` has no `game_number`/`series_picks` params, so game 2 exports say "game 1" | Follow-up (engine + export link) |
+| Override curve tells two stories | With an override, the frame at the override minute shows M1 on the 50 neighbours (about 50%); later frames converge to how those games ended (38% for one even-gold probe at 15:00) | Owner chose the result share from the override minute (D-98) |
+| Prep export ignores the game number | `/v1/export/prep.md` has no `game_number`/`series_picks` params, so game 2 exports say "game 1" | Fixed: export takes `game_number` and `locked` (D-98) |
 | e2e did not cover icons | The image bundle could ship without `/dd/` and still pass 19/19 | `stratejaiz e2e` checks the minimap; 20 checks now |
 | Chrome downloads land in ~/Downloads | macOS privacy blocks the shell from moving files out of Downloads | Move recordings (e.g. `p8_flow.gif`) by hand |
 

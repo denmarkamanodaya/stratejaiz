@@ -244,8 +244,9 @@ def _enemy_expectations(
 def _wp_curve(
     ctx: Context, side: str, override_t: int | None, overrides: dict[str, float] | None
 ) -> list[dict]:
-    """Even-game M1 per frame; from an override onward, how the 50 most similar pro states went
-    (their M1 at the same time offset, or their result if the game had ended)."""
+    """Even-game M1 per frame; from an override onward, the share of the 50 most similar pro
+    states whose team went on to win (D-98). One fixed set of games, so the value is the same at
+    every later minute: what actually happened, not a model estimate that drifts toward it."""
     eng = ctx.engine
     wp = eng.m1.predict(even_states(TIMES, side))
     curve = [
@@ -255,26 +256,11 @@ def _wp_curve(
     if override_t is None:
         return curve
     rows, _ = eng.index.query(state_vector(override_t, side, overrides), override_t, k=50)
-    index = _frame_index(ctx)
+    won = float(np.mean([float(eng.label[r]) for r in rows]))
     for point in curve:
-        if point["t"] < override_t:
-            continue
-        ahead = point["t"] - override_t
-        vals = []
-        for r in rows:
-            later = index.get((eng.game[r], eng.team[r], int(eng.t[r]) + ahead))
-            vals.append(float(eng.wp[later]) if later is not None else float(eng.label[r]))
-        point.update(p=round(float(np.mean(vals)), 4), basis="similar pro games", n=len(vals))
+        if point["t"] >= override_t:
+            point.update(p=round(won, 4), basis="similar pro games", n=len(rows))
     return curve
-
-
-def _frame_index(ctx: Context) -> dict[tuple[str, str, int], int]:
-    """(game, team, t) -> row, built once per context."""
-    if "frame_index" not in ctx.cache:
-        eng = ctx.engine
-        rows = zip(eng.game, eng.team, eng.t, strict=True)
-        ctx.cache["frame_index"] = {(g, tm, int(t)): i for i, (g, tm, t) in enumerate(rows)}
-    return ctx.cache["frame_index"]
 
 
 def timeline_frames(
