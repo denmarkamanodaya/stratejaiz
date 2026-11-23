@@ -5,6 +5,7 @@ import { assignRoles, hasFreePick, pickReason, picksOf } from "../../lib/draft";
 import { ApiError, api, type DraftScore as Score, type PickOption, type Playbook, type Role } from "../../services/api";
 import { Portrait } from "../Icons";
 import { InfoTip } from "../ui/InfoTip";
+import { LaneTip } from "./LaneTip";
 import { N } from "../ui/N";
 import { RolePicker, type Suggestion } from "./RolePicker";
 
@@ -36,21 +37,6 @@ const LEVEL_LABEL: Record<string, string> = { high: "High", medium: "Medium", lo
 function OffRole({ games, role }: { games: number | null | undefined; role: string }) {
   if (games == null || games >= 10) return null;
   return <span className="chip-level low" title={`Only ${games} pro games as ${ROLE_LABEL[role]}`}>off-role · {games}g</span>;
-}
-
-type LaneInfo = NonNullable<Score["roles"][number]["lane"]>;
-
-/** The [i] breakdown of a lane estimate: matchup games, both players' form and how they blend. */
-function laneReason(l: LaneInfo, ours: string, theirs: string): string {
-  const side = (f: LaneInfo["form_ours"], champ: string) => f.source === "none"
-    ? `${champ}: no record`
-    : `${champ}: ${f.wins}/${f.games} (${f.source === "player" ? "player" : "team"}) vs own ${pct(f.overall_wr)} → form ${f.form >= 0 ? "+" : "−"}${Math.abs(Math.round(f.form * 100))} pts`;
-  return [
-    `Matchup: ${l.n} pro games, model ${pct(l.p_matchup)}`,
-    side(l.form_ours, ours),
-    side(l.form_theirs, theirs),
-    `Form prior ${pct(l.prior)} weighted as ${l.prior_weight} games → lane ${pct(l.p_win)} (basis ${l.basis_games} games)`,
-  ].join(" · ");
 }
 
 function Meter({ label, value, n, hint }: { label: string; value: number | null | undefined; n: number; hint: string }) {
@@ -167,7 +153,7 @@ export function DraftScore(props: DraftScoreProps) {
                       <span className="src">{r.lane.source}</span><N n={r.lane.basis_games} lowData={false} label="basis" /></>
                   : <span className="chip-level low" title={`Only ${r.lane.basis_games} games of basis; not used in the estimate`}>no basis · {r.lane.basis_games}g</span>)}</>
                 : <span className="meta">{r.expected_enemy ? `Their ${ROLE_LABEL[r.role]}… (likely ${r.expected_enemy})` : `Their ${ROLE_LABEL[r.role]}…`}</span>)}
-            {r.lane && r.ours && r.theirs ? <span className="ds-why"><InfoTip text={laneReason(r.lane, r.ours, r.theirs)} label={`How the ${ROLE_LABEL[r.role]} lane is estimated`} /></span> : <span />}
+            {r.lane && r.ours && r.theirs ? <span className="ds-why"><InfoTip wide label={`How the ${ROLE_LABEL[r.role]} lane is estimated`}><LaneTip lane={r.lane} role={r.role} ours={r.ours} theirs={r.theirs} /></InfoTip></span> : <span />}
             <span className="ds-cell">
               {r.answer ? <><Portrait name={r.answer.champion} /><b>{r.answer.champion}</b>
                 <span className="num">{pct(r.answer.p_win)}</span>{r.answer.in_pool && <span className="chip-level high">in pool</span>}

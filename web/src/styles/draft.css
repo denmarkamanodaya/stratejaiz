@@ -149,3 +149,29 @@ button.link { font-size: 11px; background: none; border: 0; color: var(--us); pa
 /* Lane estimate (D-109) */
 .src { font: 500 10px/1 var(--f-mono); color: var(--muted); }
 .ds-why { display: grid; place-items: center; }
+
+/* Designed tooltip card (lane breakdown) */
+.info-tip.card { top: calc(100% + 6px); bottom: auto; background: var(--panel); color: var(--fg); border: 1px solid var(--line); box-shadow: 0 14px 34px var(--scrim);
+  padding: 12px; border-radius: 10px; max-width: none; }
+.info-tip.wide { width: 360px; }
+.lt { display: grid; gap: 10px; font-size: 12px; text-align: left; }
+.lt-head { display: grid; gap: 4px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+.lt-big { font: 700 30px/1 var(--f-display); }
+.lt-big.us { color: var(--us); } .lt-big.them { color: var(--them); }
+.lt-chips { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.lt-row { display: grid; gap: 2px; }
+.lt-sides { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: stretch; }
+.lt-vs { font: 700 12px var(--f-display); color: var(--muted); align-self: center; }
+.lt-side { display: grid; gap: 3px; align-content: start; background: var(--panel-2); border: 1px solid var(--line); border-top: 3px solid var(--us);
+  border-radius: 8px; padding: 8px; }
+.lt-side.them { border-top-color: var(--them); }
+.lt-side-h { display: flex; align-items: center; gap: 6px; }
+.lt-side-h .chip-img { width: 24px; height: 24px; }
+.lt-rec { font-weight: 600; }
+.lt-form { font: 600 11px var(--f-mono); }
+.lt-form.pos { color: var(--good); } .lt-form.neg { color: var(--bad); }
+.lt-mix { display: grid; gap: 3px; }
+.lt-mix-bar { height: 8px; border-radius: 99px; background: var(--gold); overflow: hidden; display: block; }
+.lt-mix-bar i { display: block; height: 100%; background: var(--us); }
+.lt-mix-lbl { display: flex; justify-content: space-between; font: 500 10px var(--f-mono); color: var(--muted); }
+.lt-foot { color: var(--muted); line-height: 1.45; }
