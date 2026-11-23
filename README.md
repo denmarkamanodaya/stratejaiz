@@ -25,8 +25,12 @@ stratejaiz shows:
 
 It also answers single questions, recomputing on every change:
 
-- **Fearless draft board:** a series draft organizer that locks every champion already played in
-  the series, suggests bans against the opponent's best remaining picks, and suggests counters for your picks.
+- **Draft:** pick the opponent and a patch, then read their playbook (usual picks per role with core
+  items, jungle and objective habits) and draft with a live score: a win-chance estimate, lane
+  matchups, your players' comfort on their picks, and how well you can answer theirs. The Fearless
+  board locks every champion already played in the series and suggests bans and picks.
+- **Orgs:** any organization's record, form, roster, picks and bans for a chosen patch, and its head
+  to head against every opponent.
 
 - **Champions:** every champion's pick, ban, presence and win rate across the pro games, by role and
   patch, and which teams pick it and how well (win rate pulled toward the champion's average, with
@@ -47,8 +51,8 @@ writes the plan in plain words from the engine's numbers. It never invents a sta
 
 ## Status
 
-Working locally: Match Prep, Fearless Draft Board, Counters, Scouting and Champions, in the Coach
-Board design. Turnaround (upload a lost game) and the hosted demo come next. See [`STATUS.md`](STATUS.md)
+Working locally: Champions, Orgs, Draft, Match Prep and Counters, in the Coach Board design
+(desktop and laptop). Turnaround (upload a lost game) and the hosted demo come next. See [`STATUS.md`](STATUS.md)
 and [`docs/`](docs/).
 
 ## Running it

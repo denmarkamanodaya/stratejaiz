@@ -35,8 +35,10 @@ The engine answers five questions, and recomputes whenever an input changes:
 ## Status
 
 As of 2026-11-23: P0–P8 and PU (Coach Board redesign) done and running locally; local and Docker-image
-end-to-end checks green. Added after PU: Champions screen (D-100) and team-by-champion records (D-101).
-Open: interface cleanup, PA (Turnaround), AWS deploy (waits on the owner), P9, PR, P10. The phase table
+end-to-end checks green (26). Added after PU: Champions screen (D-100), team-by-champion records (D-101),
+desktop-only cleanup (D-102), Orgs screen (D-103) and Draft analysis (D-104). Screens in rail order:
+Champs, Orgs, Draft, Prep, Counter, Review. Open: more interface refinements (owner-led), PA (Turnaround),
+AWS deploy (waits on the owner), P9, PR, P10. The phase table
 and next step are in `STATUS.md`. The plan is in `docs/`.
 
 ## Layout

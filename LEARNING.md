@@ -2,6 +2,15 @@
 
 Gotchas found while working with the data, newest first. Add a dated entry whenever something costs time.
 
+## 2026-11-23: Orgs and Draft analysis
+
+| Finding | Detail | Consequence |
+|---|---|---|
+| Per-game history breaks the hosting rule | A head-to-head game list is per-game rows; the hosted demo may hold aggregates only | Head-to-head is built from summed tables (`org_matchups`, `h2h_champions`); no game list anywhere |
+| Team habits tables are all-patch | `jungle_paths_team`, `objective_windows`, `team_tendencies` have no patch column | Playbook "game plays" are labelled "all patches"; form, roster and picks follow the patch |
+| Shared setting caused surprises | Browsing Orgs changed the Match Prep opponent | Orgs keeps its own `orgTeam`; "Set as opponent" copies it |
+| Removing the strip removes its controls | The Edit-lineup drawer held our team, side and series length | Draft's step 1 now sets them; check what a component carries before removing it |
+
 ## 2026-11-23: team records
 
 | Finding | Detail | Consequence |
