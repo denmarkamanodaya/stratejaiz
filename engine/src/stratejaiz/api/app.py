@@ -46,6 +46,7 @@ from stratejaiz.advise.game_plan import game_plan
 from stratejaiz.advise.insights import insights
 from stratejaiz.advise.match import check_match_inputs, match_prep
 from stratejaiz.advise.scorecard import scorecard
+from stratejaiz.advise.story_frames import story_frames
 from stratejaiz.advise.timeline import timeline_frames
 from stratejaiz.advise.vision import vision_report
 from stratejaiz.api import auth, exports
@@ -92,6 +93,7 @@ from stratejaiz.api.schemas import (
     SettingsOut,
     Side,
     StateRequest,
+    StoryFramesOut,
     StrongIntoRequest,
     TimelineOut,
     TimelineRequest,
@@ -396,6 +398,11 @@ def create_app(
             body.series_picks,
             body.scenario,
         )
+
+    @app.post("/v1/match/story-frames", response_model=StoryFramesOut)
+    def match_story_frames(body: MatchRequest) -> dict[str, Any]:
+        _check(ctx, body)
+        return story_frames(ctx, _picks(body.ours), _picks(body.theirs), body.side)
 
     @app.post("/v1/match/timeline", response_model=TimelineOut)
     def timeline(body: TimelineRequest) -> dict[str, Any]:

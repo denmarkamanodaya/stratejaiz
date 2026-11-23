@@ -58,10 +58,23 @@ class LaneSettings(BaseModel):
     )
 
 
+class StorySettings(BaseModel):
+    """How Play the plan adds up team power from gold, levels and power spikes (D-133)."""
+
+    model_config = ConfigDict(extra="forbid")
+    power_level_weight: float = Field(
+        0.6, ge=0.0, le=5.0, description="power from each champion level (gold counts 1 per 1,000)"
+    )
+    power_spike_weight: float = Field(
+        1.5, ge=0.0, le=10.0, description="power from each power spike a champion has reached"
+    )
+
+
 class Settings(BaseModel):
     model_config = ConfigDict(extra="forbid")
     usage: UsageSettings = Field(default_factory=UsageSettings)
     lane: LaneSettings = Field(default_factory=LaneSettings)
+    story: StorySettings = Field(default_factory=StorySettings)
 
 
 def defaults() -> Settings:

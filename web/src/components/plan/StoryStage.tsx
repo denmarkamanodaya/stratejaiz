@@ -1,91 +1,142 @@
+// Play the plan v2 (D-133, docs/design/play-the-plan-v2-mock.html): power tug-of-war on top, our
+// champions | the map | their champions, a one-line caption under the map. The story clock comes
+// from MatchRoom (30 s steps, holds on beats); useGlide eases between steps so nothing jumps.
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Frame, GamePlan } from "../../services/api";
-import { ACTION_LABEL, clock, pct, signedPct } from "../../lib/format";
-import type { MapGeometry } from "../../lib/map";
-import { phaseGoal } from "../../lib/plan";
-import { captionOf, momentum } from "../../lib/story";
+import { clock } from "../../lib/format";
+import type { MapGeometry, Pt } from "../../lib/map";
+import { pointAtDepth } from "../../lib/map";
+import { captionOf, momentum, moveOf, pitOf } from "../../lib/story";
+import { eventsBetween, positionsAt, powerAt, type StoryFrames } from "../../lib/storyFrames";
 import { MapView } from "../MapView";
-import { Portrait } from "../Icons";
 import { N } from "../ui/N";
+import { ChampionRail } from "./story/ChampionRail";
 import { StoryFx } from "./StoryFx";
+import { type Cause, PowerBar } from "./story/PowerBar";
+import { type Chip, type ObjClock, StoryMap } from "./story/StoryMap";
+import { useGlide } from "./story/useGlide";
 
 interface Hex { x: number; y: number; n: number; share: number }
 
 interface StoryStageProps {
-  plan: GamePlan; frame: Frame; t: number; beatI: number | null; showCaption: boolean;
-  geometry: MapGeometry; side: "blue" | "red"; threats: Hex[];
-  onBeat: (i: number) => void; onClose: () => void;
+  plan: GamePlan; story: StoryFrames | null; frame: Frame; t: number; beatI: number | null; showCaption: boolean;
+  geometry: MapGeometry; side: "blue" | "red"; threats: Hex[]; scenario: string; loading: boolean;
+  onScenario: (key: string) => void; onBeat: (i: number) => void; onClose: () => void;
 }
 
-const LAYERS = { jungler: true, safe: false, threat: true };
+const LAYERS = { jungler: true, safe: false, threat: false };
+const CHIP_MS = 1800;
+const GLOW_MS = 1200;
+const STEP_S = 30;
+const LANE = { top: "top", mid: "mid", bot: "bot" } as const;
 
-/** Play the plan (D-111, docs/design/game-plan-play-mock.html): animated map, caption card, phase card and beat list. */
-export function StoryStage({ plan, frame, t, beatI, showCaption, geometry, side, threats, onBeat, onClose }: StoryStageProps) {
-  const beats = plan.story;
-  const beat = beatI !== null ? beats[beatI] ?? null : null;
-  const phase = plan.phases.find((p) => t >= p.from_s && t < p.to_s) ?? plan.phases[plan.phases.length - 1]!;
+/** Play the plan: the game told with the map, the champions and the power bar. */
+export function StoryStage({ plan, story, frame, t, beatI, showCaption, geometry: g, side, threats, scenario, loading, onScenario, onBeat, onClose }: StoryStageProps) {
+  const shown = useGlide(t);
+  const [follow, setFollow] = useState<string | null>(null);
+  const [chips, setChips] = useState<Chip[]>([]);
+  const [causes, setCauses] = useState<Cause[]>([]);
+  const [glow, setGlow] = useState<Set<string>>(new Set());
+  const prev = useRef(t);
+  const seq = useRef(0);
+  const theirSide = side === "blue" ? "red" : "blue";
+
+  // Items completing and spikes landing on one forward 30 s step of the story clock (not on a scrub
+  // or a beat jump): chips on tokens, glows, power causes.
+  useEffect(() => {
+    const t0 = prev.current;
+    prev.current = t;
+    if (!story || t - t0 !== STEP_S) return;
+    const ev = eventsBetween(story, t0, t);
+    if (!ev.length) return;
+    const fresh = ev.map((e) => ({ id: ++seq.current, key: e.key, text: e.text }));
+    setChips((c) => [...c, ...fresh].slice(-8));
+    const spikes = ev.filter((e) => e.spike).map((e) => ({ id: ++seq.current, team: e.team, text: `${e.champion}: ${e.text}` }));
+    if (spikes.length) setCauses((c) => [...c, ...spikes].slice(-4));
+    setGlow((s) => new Set([...s, ...ev.map((e) => e.key)]));
+    const ids = new Set([...fresh.map((f) => f.id), ...spikes.map((s) => s.id)]);
+    const keys = ev.map((e) => e.key);
+    window.setTimeout(() => { setChips((c) => c.filter((x) => !ids.has(x.id))); setCauses((c) => c.filter((x) => !ids.has(x.id))); }, CHIP_MS);
+    window.setTimeout(() => setGlow((s) => { const n = new Set(s); keys.forEach((k) => n.delete(k)); return n; }), GLOW_MS);
+  }, [t, story]);
+
+  const beat = beatI !== null ? plan.story[beatI] ?? null : null;
   const cap = beat && showCaption ? captionOf(beat, plan.phases) : null;
-  const wp = momentum(plan.phases).filter((m) => m.t <= t).pop()?.wp ?? plan.estimate.start_wp;
-  const minute = plan.spike_curve.find((c) => c.minute === Math.min(35, Math.floor(t / 60)));
-  const diff = minute ? minute.ours - minute.theirs : 0;
-  const spikes = beats.filter((b, i) => b.kind === "spike" && beatI !== null && i <= beatI).slice(-4);
-  const best = phase.options[0];
+  const wp = momentum(plan.phases).filter((m) => m.t <= shown).pop()?.wp ?? plan.estimate.start_wp;
+  const positions = useMemo(() => (story ? positionsAt(story, shown, side, g) : new Map()), [story, shown, side, g]);
+  const power = story ? powerAt(story, shown) : null;
+
+  const lanePt = (lane: string | null | undefined, s: "blue" | "red"): Pt | null =>
+    lane && lane in LANE ? pointAtDepth(g.lanes[lane as keyof typeof LANE], 0.45, s, g.diagonal).p : null;
+  // The beat's focus point for the spotlight; following a champion overrides it.
+  const focus = useMemo((): { p: Pt; r: number } | null => {
+    if (follow) { const p = positions.get(follow); return p ? { p: p.p, r: 2300 } : null; }
+    if (!beat || !showCaption) return null;
+    if ((beat.kind === "decision" || beat.kind === "line") && beat.action) { const m = moveOf(beat.action, g, side); return m ? { p: m.to, r: 2900 } : null; }
+    if (beat.kind === "objective" || beat.kind === "baron") { const pit = beat.kind === "baron" ? "baron" : pitOf(beat.objective); return pit ? { p: g.pits[pit], r: 2600 } : null; }
+    if (beat.kind === "gank" || beat.kind === "drop") { const p = lanePt(beat.lane, beat.kind === "gank" ? side : theirSide); return p ? { p, r: 2800 } : null; }
+    if (beat.kind === "spike" && beat.role && beat.team) { const p = positions.get(`${beat.team}:${beat.role}`); return p ? { p: p.p, r: 2300 } : null; }
+    return null;
+  }, [follow, beat, showCaption, positions, g, side]);
+
+  // Next objective window per pit, coloured by who usually takes it first.
+  const clocks = useMemo((): ObjClock[] => {
+    const out: ObjClock[] = [];
+    for (const pit of ["dragon", "baron"] as const) {
+      const next = plan.story.find((b) => b.t >= shown && ((b.kind === "objective" && pitOf(b.objective) === pit) || (b.kind === "baron" && pit === "baron")));
+      if (next) out.push({ pit, at: next.t, label: next.kind === "baron" ? "Baron" : next.objective === "dragon" ? "Dragon" : "Herald", theirs: (next.kind === "baron" ? next.p : next.their_first_rate) != null && (next.kind === "baron" ? next.p! : next.their_first_rate!) >= 0.5 });
+    }
+    return out;
+  }, [plan.story, shown]);
+
+  const gank = useMemo(() => {
+    if (!beat || beat.kind !== "gank" || !showCaption) return null;
+    const jg = positions.get("theirs:jungle");
+    const to = lanePt(beat.lane, side);
+    return jg && to ? { from: jg.p, to } : null;
+  }, [beat, showCaption, positions]);
+
+  const ours = story?.players.filter((p) => p.team === "ours") ?? [];
+  const theirs = story?.players.filter((p) => p.team === "theirs") ?? [];
+  const toggle = (k: string) => setFollow((f) => (f === k ? null : k));
   return (
-    <section className="panel story" aria-label="Play the plan">
+    <section className="panel story2" aria-label="Play the plan">
       <div className="ph"><h2>Play the plan</h2>
-        <span className="meta">Space plays · ← → steps · click a beat to jump</span>
+        <span className="meta">Space plays · ← → steps · click a champion to follow</span>
+        <div className="st-whatif" role="group" aria-label="What if">
+          {plan.scenarios.map((s) => (
+            <button key={s.key} type="button" aria-pressed={s.key === scenario} onClick={() => onScenario(s.key)}>{s.label}</button>
+          ))}
+          {loading && <span className="st-faint">updating…</span>}
+        </div>
         <button type="button" className="tog" onClick={onClose}>Close</button>
       </div>
-      <div className="story-grid">
-        <div className="story-map mapwrap">
-          <MapView geometry={geometry} frame={frame} side={side} layers={LAYERS} threats={threats} showOurs={false}>
-            <StoryFx beat={showCaption ? beat : null} geometry={geometry} side={side} />
-          </MapView>
-          <span className="story-chip">{phase.name}</span>
-          <span className="story-clock num">{clock(t)}</span>
-          <div className="story-badges">
-            {spikes.map((b) => (
-              <span key={`${b.t}-${b.champion}`} className="story-badge">
-                <Portrait name={b.champion ?? ""} side={b.team === "ours" ? "us" : "them"} size={24} />
-                <span className={b.team === "ours" ? "us-c" : "them-c"}>{b.team === "ours" ? "Our" : "Their"} {b.champion}</span>
-              </span>
-            ))}
+      {power && (
+        <PowerBar share={power.share} win={wp} ours={power.ours} theirs={power.theirs} causes={causes}
+          usName={plan.our_team.name} themName={plan.their_team.name} />
+      )}
+      <div className="s2-grid">
+        <ChampionRail team="ours" name={plan.our_team.name} players={ours} foes={theirs} t={shown} follow={follow} glow={glow} onFollow={toggle} />
+        <div className="s2-map">
+          <div className="story-map mapwrap">
+            <MapView geometry={g} frame={frame} side={side} layers={LAYERS} threats={threats} showOurs={false}>
+              <StoryFx beat={showCaption ? beat : null} geometry={g} side={side} />
+              {story && <StoryMap story={story} g={g} t={shown} positions={positions} follow={follow} glow={glow} chips={chips}
+                focus={focus} clocks={clocks} gank={gank} onFollow={toggle} />}
+            </MapView>
+            <span className="story-clock num">{clock(shown)}</span>
           </div>
-          {cap && (
-            <div key={`${beat!.kind}-${beat!.t}`} className={`story-cap tone-${cap.tone}`} aria-live="polite">
-              <span className="lbl">{clock(beat!.t)} · {cap.head}</span>
-              <b>{cap.text} {cap.n != null && <N n={cap.n} lowData={cap.lowData} />}</b>
-              {cap.detail && <span className="meta">{cap.detail}</span>}
-            </div>
-          )}
-        </div>
-        <div className="story-side">
-          <div className="story-phase">
-            <div className="ph"><h2>{phase.name}</h2><span className="meta num">{clock(phase.from_s)}–{phase.key === "late" ? "end" : clock(phase.to_s)}</span></div>
-            <span className="lbl">Goal</span>
-            <span className="gp-goal">{phaseGoal(phase)}</span>
-            {best && (
-              <div className="gp-best">
-                <span />
-                <div><span className="lbl">Best option at {clock(phase.decision_s)}</span><b>{ACTION_LABEL[best.action] ?? best.action}</b></div>
-                <span className={`dwp ${best.dwp >= 0 ? "pos" : "neg"}`}>{signedPct(best.dwp)}<small><N n={best.n} lowData={best.n < 30} /></small></span>
-              </div>
-            )}
-            <div className="story-stakes">
-              <div><span className="lbl">Win chance on the plan</span><b className="num">{pct(wp, 1)}</b><span className="meta">if each move succeeds</span></div>
-              <div><span className="lbl">Stronger right now</span><b className={diff > 0 ? "us-c" : diff < 0 ? "them-c" : ""}>{diff > 0 ? "Us" : diff < 0 ? "Them" : "Even"}</b>
-                <span className="meta">{minute ? `spikes reached at ${minute.minute} min: ${minute.ours} vs ${minute.theirs}` : "no spike data"}</span></div>
-            </div>
+          <div className={`s2-cap tone-${cap?.tone ?? "fg"}`} aria-live="polite">
+            {cap ? <><span className="num">{clock(beat!.t)}</span><b>{cap.text}</b>{cap.n != null && <N n={cap.n} lowData={cap.lowData} />}
+              <button type="button" className="st-link" onClick={() => beatI !== null && onBeat(beatI)} title={cap.detail || undefined}>{cap.head}</button></>
+              : <span className="meta">Press play. Each champion sits where its fights usually happen; items, levels and power follow the clock.</span>}
           </div>
-          <div className="story-beats" role="list">
-            {beats.map((b, i) => (
-              <button key={`${b.kind}-${b.t}-${i}`} type="button" role="listitem" onClick={() => onBeat(i)}
-                className={`story-beat${i === beatI ? " now" : ""}${beatI !== null && i < beatI ? " done" : ""}`}>
-                <span className="num">{clock(b.t)}</span><span className={`bdot k-${b.kind}${b.team ? ` ${b.team}` : ""}`} />
-                <span>{captionOf(b, plan.phases).head}{b.kind === "spike" ? `: ${b.champion}` : b.action ? `: ${ACTION_LABEL[b.action] ?? b.action}` : ""}</span>
-              </button>
-            ))}
+          <div className="s2-legend">
+            <span><i className="us" />us</span><span><i className="them" />them</span><span><i className="gold" />win chance</span>
+            <span>glow = power spike</span><span>red haze = their jungler</span><span>ring = objective timer</span><span>dashed = low data (n &lt; 10)</span>
           </div>
         </div>
+        <ChampionRail team="theirs" name={plan.their_team.name} players={theirs} foes={ours} t={shown} follow={follow} glow={glow} onFollow={toggle} />
       </div>
     </section>
   );

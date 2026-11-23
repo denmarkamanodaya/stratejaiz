@@ -684,10 +684,17 @@ class LaneSettingsIO(BaseModel):
     min_player_games: int = Field(ge=1, le=20)
 
 
+class StorySettingsIO(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    power_level_weight: float = Field(ge=0.0, le=5.0)
+    power_spike_weight: float = Field(ge=0.0, le=10.0)
+
+
 class SettingsIO(BaseModel):
     model_config = ConfigDict(extra="forbid")
     usage: UsageSettingsIO
     lane: LaneSettingsIO | None = None  # omitted = keep the current lane settings
+    story: StorySettingsIO | None = None  # omitted = keep the current story settings
 
 
 class SettingsOut(BaseModel):
@@ -1568,3 +1575,65 @@ class PickBuild(BaseModel):
 
 class BuildsOut(BaseModel):
     builds: list[PickBuild]
+
+
+# --- Play the plan v2 story frames (D-133) ---
+
+
+class StoryPlayerFrame(BaseModel):
+    t: int
+    gold: int
+    level: float
+    n: int
+    items: list[str]
+    next_item: str | None
+    next_s: int | None
+
+
+class StoryZone(BaseModel):
+    phase: str
+    zone: str = Field(description="side-free zone of most kills and deaths in this phase")
+    share: float
+    n: int
+    low_data: bool
+
+
+class StorySpike(BaseModel):
+    spike: str
+    label: str
+    t: int
+    wp_bump: float | None
+    n: int
+    low_data: bool
+
+
+class StoryPlayer(BaseModel):
+    team: Literal["ours", "theirs"]
+    role: Role
+    champion: str
+    frames: list[StoryPlayerFrame]
+    zones: list[StoryZone]
+    spikes: list[StorySpike]
+    n: int
+    low_data: bool
+
+
+class TeamPower(BaseModel):
+    gold: int
+    level: float
+    spikes: int
+    power: float
+
+
+class PowerPoint(BaseModel):
+    t: int
+    ours: TeamPower
+    theirs: TeamPower
+    share: float = Field(description="our share of the two teams' power, 0-1")
+
+
+class StoryFramesOut(BaseModel):
+    side: Side
+    step_s: int
+    players: list[StoryPlayer]
+    power: list[PowerPoint]

@@ -395,6 +395,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/match/story-frames": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Match Story Frames */
+        post: operations["match_story_frames_v1_match_story_frames_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/match/timeline": {
         parameters: {
             query?: never;
@@ -2759,6 +2776,18 @@ export interface components {
             /** Wr */
             wr: number;
         };
+        /** PowerPoint */
+        PowerPoint: {
+            ours: components["schemas"]["TeamPower"];
+            /**
+             * Share
+             * @description our share of the two teams' power, 0-1
+             */
+            share: number;
+            /** T */
+            t: number;
+            theirs: components["schemas"]["TeamPower"];
+        };
         /** PreviewOut */
         PreviewOut: {
             /** Patch */
@@ -2940,6 +2969,7 @@ export interface components {
         /** SettingsIO */
         SettingsIO: {
             lane?: components["schemas"]["LaneSettingsIO"] | null;
+            story?: components["schemas"]["StorySettingsIO"] | null;
             usage: components["schemas"]["UsageSettingsIO"];
         };
         /** SettingsOut */
@@ -3139,6 +3169,62 @@ export interface components {
             /** Wp After */
             wp_after?: number | null;
         };
+        /** StoryFramesOut */
+        StoryFramesOut: {
+            /** Players */
+            players: components["schemas"]["StoryPlayer"][];
+            /** Power */
+            power: components["schemas"]["PowerPoint"][];
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "blue" | "red";
+            /** Step S */
+            step_s: number;
+        };
+        /** StoryPlayer */
+        StoryPlayer: {
+            /** Champion */
+            champion: string;
+            /** Frames */
+            frames: components["schemas"]["StoryPlayerFrame"][];
+            /** Low Data */
+            low_data: boolean;
+            /** N */
+            n: number;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "top" | "jungle" | "mid" | "bot" | "support";
+            /** Spikes */
+            spikes: components["schemas"]["StorySpike"][];
+            /**
+             * Team
+             * @enum {string}
+             */
+            team: "ours" | "theirs";
+            /** Zones */
+            zones: components["schemas"]["StoryZone"][];
+        };
+        /** StoryPlayerFrame */
+        StoryPlayerFrame: {
+            /** Gold */
+            gold: number;
+            /** Items */
+            items: string[];
+            /** Level */
+            level: number;
+            /** N */
+            n: number;
+            /** Next Item */
+            next_item: string | null;
+            /** Next S */
+            next_s: number | null;
+            /** T */
+            t: number;
+        };
         /** StoryReply */
         StoryReply: {
             /** Low Data */
@@ -3149,6 +3235,44 @@ export interface components {
             p: number;
             /** Reply */
             reply: string;
+        };
+        /** StorySettingsIO */
+        StorySettingsIO: {
+            /** Power Level Weight */
+            power_level_weight: number;
+            /** Power Spike Weight */
+            power_spike_weight: number;
+        };
+        /** StorySpike */
+        StorySpike: {
+            /** Label */
+            label: string;
+            /** Low Data */
+            low_data: boolean;
+            /** N */
+            n: number;
+            /** Spike */
+            spike: string;
+            /** T */
+            t: number;
+            /** Wp Bump */
+            wp_bump: number | null;
+        };
+        /** StoryZone */
+        StoryZone: {
+            /** Low Data */
+            low_data: boolean;
+            /** N */
+            n: number;
+            /** Phase */
+            phase: string;
+            /** Share */
+            share: number;
+            /**
+             * Zone
+             * @description side-free zone of most kills and deaths in this phase
+             */
+            zone: string;
         };
         /**
          * StrongIntoRequest
@@ -3203,6 +3327,17 @@ export interface components {
             win_rate: number;
             /** Wins */
             wins: number;
+        };
+        /** TeamPower */
+        TeamPower: {
+            /** Gold */
+            gold: number;
+            /** Level */
+            level: number;
+            /** Power */
+            power: number;
+            /** Spikes */
+            spikes: number;
         };
         /** TeamRef */
         TeamRef: {
@@ -4348,6 +4483,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MatchPrepOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    match_story_frames_v1_match_story_frames_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MatchRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoryFramesOut"];
                 };
             };
             /** @description Validation Error */

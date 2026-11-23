@@ -6727,6 +6727,33 @@
     "title": "PoolPick",
     "type": "object"
    },
+   "PowerPoint": {
+    "properties": {
+     "ours": {
+      "$ref": "#/components/schemas/TeamPower"
+     },
+     "share": {
+      "description": "our share of the two teams' power, 0-1",
+      "title": "Share",
+      "type": "number"
+     },
+     "t": {
+      "title": "T",
+      "type": "integer"
+     },
+     "theirs": {
+      "$ref": "#/components/schemas/TeamPower"
+     }
+    },
+    "required": [
+     "t",
+     "ours",
+     "theirs",
+     "share"
+    ],
+    "title": "PowerPoint",
+    "type": "object"
+   },
    "PreviewOut": {
     "properties": {
      "patch": {
@@ -7358,6 +7385,16 @@
       "anyOf": [
        {
         "$ref": "#/components/schemas/LaneSettingsIO"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "story": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/StorySettingsIO"
        },
        {
         "type": "null"
@@ -8024,6 +8061,172 @@
     "title": "StoryBeat",
     "type": "object"
    },
+   "StoryFramesOut": {
+    "properties": {
+     "players": {
+      "items": {
+       "$ref": "#/components/schemas/StoryPlayer"
+      },
+      "title": "Players",
+      "type": "array"
+     },
+     "power": {
+      "items": {
+       "$ref": "#/components/schemas/PowerPoint"
+      },
+      "title": "Power",
+      "type": "array"
+     },
+     "side": {
+      "enum": [
+       "blue",
+       "red"
+      ],
+      "title": "Side",
+      "type": "string"
+     },
+     "step_s": {
+      "title": "Step S",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "side",
+     "step_s",
+     "players",
+     "power"
+    ],
+    "title": "StoryFramesOut",
+    "type": "object"
+   },
+   "StoryPlayer": {
+    "properties": {
+     "champion": {
+      "title": "Champion",
+      "type": "string"
+     },
+     "frames": {
+      "items": {
+       "$ref": "#/components/schemas/StoryPlayerFrame"
+      },
+      "title": "Frames",
+      "type": "array"
+     },
+     "low_data": {
+      "title": "Low Data",
+      "type": "boolean"
+     },
+     "n": {
+      "title": "N",
+      "type": "integer"
+     },
+     "role": {
+      "enum": [
+       "top",
+       "jungle",
+       "mid",
+       "bot",
+       "support"
+      ],
+      "title": "Role",
+      "type": "string"
+     },
+     "spikes": {
+      "items": {
+       "$ref": "#/components/schemas/StorySpike"
+      },
+      "title": "Spikes",
+      "type": "array"
+     },
+     "team": {
+      "enum": [
+       "ours",
+       "theirs"
+      ],
+      "title": "Team",
+      "type": "string"
+     },
+     "zones": {
+      "items": {
+       "$ref": "#/components/schemas/StoryZone"
+      },
+      "title": "Zones",
+      "type": "array"
+     }
+    },
+    "required": [
+     "team",
+     "role",
+     "champion",
+     "frames",
+     "zones",
+     "spikes",
+     "n",
+     "low_data"
+    ],
+    "title": "StoryPlayer",
+    "type": "object"
+   },
+   "StoryPlayerFrame": {
+    "properties": {
+     "gold": {
+      "title": "Gold",
+      "type": "integer"
+     },
+     "items": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "level": {
+      "title": "Level",
+      "type": "number"
+     },
+     "n": {
+      "title": "N",
+      "type": "integer"
+     },
+     "next_item": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Next Item"
+     },
+     "next_s": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Next S"
+     },
+     "t": {
+      "title": "T",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "t",
+     "gold",
+     "level",
+     "n",
+     "items",
+     "next_item",
+     "next_s"
+    ],
+    "title": "StoryPlayerFrame",
+    "type": "object"
+   },
    "StoryReply": {
     "properties": {
      "low_data": {
@@ -8050,6 +8253,108 @@
      "low_data"
     ],
     "title": "StoryReply",
+    "type": "object"
+   },
+   "StorySettingsIO": {
+    "additionalProperties": false,
+    "properties": {
+     "power_level_weight": {
+      "maximum": 5.0,
+      "minimum": 0.0,
+      "title": "Power Level Weight",
+      "type": "number"
+     },
+     "power_spike_weight": {
+      "maximum": 10.0,
+      "minimum": 0.0,
+      "title": "Power Spike Weight",
+      "type": "number"
+     }
+    },
+    "required": [
+     "power_level_weight",
+     "power_spike_weight"
+    ],
+    "title": "StorySettingsIO",
+    "type": "object"
+   },
+   "StorySpike": {
+    "properties": {
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "low_data": {
+      "title": "Low Data",
+      "type": "boolean"
+     },
+     "n": {
+      "title": "N",
+      "type": "integer"
+     },
+     "spike": {
+      "title": "Spike",
+      "type": "string"
+     },
+     "t": {
+      "title": "T",
+      "type": "integer"
+     },
+     "wp_bump": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Wp Bump"
+     }
+    },
+    "required": [
+     "spike",
+     "label",
+     "t",
+     "wp_bump",
+     "n",
+     "low_data"
+    ],
+    "title": "StorySpike",
+    "type": "object"
+   },
+   "StoryZone": {
+    "properties": {
+     "low_data": {
+      "title": "Low Data",
+      "type": "boolean"
+     },
+     "n": {
+      "title": "N",
+      "type": "integer"
+     },
+     "phase": {
+      "title": "Phase",
+      "type": "string"
+     },
+     "share": {
+      "title": "Share",
+      "type": "number"
+     },
+     "zone": {
+      "description": "side-free zone of most kills and deaths in this phase",
+      "title": "Zone",
+      "type": "string"
+     }
+    },
+    "required": [
+     "phase",
+     "zone",
+     "share",
+     "n",
+     "low_data"
+    ],
+    "title": "StoryZone",
     "type": "object"
    },
    "StrongIntoRequest": {
@@ -8162,6 +8467,34 @@
      "low_data"
     ],
     "title": "TeamChampionRow",
+    "type": "object"
+   },
+   "TeamPower": {
+    "properties": {
+     "gold": {
+      "title": "Gold",
+      "type": "integer"
+     },
+     "level": {
+      "title": "Level",
+      "type": "number"
+     },
+     "power": {
+      "title": "Power",
+      "type": "number"
+     },
+     "spikes": {
+      "title": "Spikes",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "gold",
+     "level",
+     "spikes",
+     "power"
+    ],
+    "title": "TeamPower",
     "type": "object"
    },
    "TeamRef": {
@@ -10496,6 +10829,44 @@
      }
     },
     "summary": "Prep"
+   }
+  },
+  "/v1/match/story-frames": {
+   "post": {
+    "operationId": "match_story_frames_v1_match_story_frames_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/MatchRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/StoryFramesOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Match Story Frames"
    }
   },
   "/v1/match/timeline": {

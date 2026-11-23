@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { MapView } from "../components/MapView";
 import { StoryRibbon } from "../components/plan/StoryRibbon";
 import { StoryStage } from "../components/plan/StoryStage";
+import type { StoryFrames } from "../lib/storyFrames";
 import { VisionPanel } from "../components/plan/VisionPanel";
 import { BriefPage } from "../components/studio/BriefPage";
 import { LanesPage } from "../components/studio/LanesPage";
@@ -168,6 +169,16 @@ export function MatchRoomScreen({ meta, setup, onSetup, mode, onMode, zone, only
   const scen = scenarios.current.find((s) => s.key === scenario);
   const overrideT = scen?.t ?? null;
   const overrides = scen?.overrides ?? {};
+
+  // Play the plan v2 (D-133): champion frames for the animated story, fetched when the story opens.
+  const [storyFrames, setStoryFrames] = useState<StoryFrames | null>(null);
+  const storyKey = JSON.stringify([setup.ourTeam, setup.theirTeam, setup.ours, setup.theirs, setup.side]);
+  useEffect(() => {
+    if (!storyOpen) return;
+    const ctrl = new AbortController();
+    api.storyFrames(request(setup), ctrl.signal).then(setStoryFrames).catch(() => { if (!ctrl.signal.aborted) setStoryFrames(null); });
+    return () => ctrl.abort();
+  }, [storyOpen, storyKey]);
 
   // Setup or scenario change: wait 150 ms, cancel the stale request, fetch the plan and the frames.
   useEffect(() => {
@@ -409,8 +420,9 @@ export function MatchRoomScreen({ meta, setup, onSetup, mode, onMode, zone, only
         <div className="stack studio">
           <div ref={stageRef} className="gp-stage-anchor">
             {storyOpen && (
-              <StoryStage plan={plan} frame={frame} t={t} beatI={beatI} showCaption={showCaption}
+              <StoryStage plan={plan} story={storyFrames} frame={frame} t={t} beatI={beatI} showCaption={showCaption}
                 geometry={meta.map as unknown as MapGeometry} side={setup.side} threats={threats}
+                scenario={scenario} loading={loading} onScenario={setScenario}
                 onBeat={(i) => { setPlaying(false); enterBeat(i); }} onClose={() => { setPlaying(false); setStoryOpen(false); }} />
             )}
           </div>

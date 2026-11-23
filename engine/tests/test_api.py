@@ -1675,3 +1675,51 @@ def test_most_played_card_compares_the_top_share_with_an_even_spread():
     assert mid["champion"] == "Ahri"
     assert mid["value"] == pytest.approx(9 / 54, abs=1e-4)
     assert mid["baseline"] == pytest.approx((21 / 3) / 54, abs=1e-4)
+
+
+# -- Play the plan v2 story frames (D-133) --------------------------------------------------
+
+
+def test_team_power_rises_when_a_spike_is_reached_and_counts_gold_and_levels():
+    from stratejaiz.advise.story_frames import team_power
+
+    frame = {"gold": 5000, "level": 10.0}
+    players = [{"frames": [frame], "spikes": [{"t": 600}]}, {"frames": [frame], "spikes": []}]
+    before = team_power(players, 0, 599, 0.6, 1.5)
+    after = team_power(players, 0, 600, 0.6, 1.5)
+    # 10,000 gold = 10, levels 20 x 0.6 = 12, spikes 0 or 1 x 1.5
+    assert before["power"] == pytest.approx(22.0)
+    assert after["power"] == pytest.approx(23.5)
+    assert after["spikes"] == 1 and after["level"] == 10.0
+
+
+def test_inventory_keeps_one_pair_of_boots_and_one_dorans_starter():
+    from stratejaiz.advise.story_frames import _one_per_slot
+
+    items = [
+        "Doran's Ring",
+        "Ionian Boots of Lucidity",
+        "Mercury's Treads",
+        "Doran's Shield",
+        "Malignance",
+    ]
+    assert _one_per_slot(items) == ["Doran's Ring", "Ionian Boots of Lucidity", "Malignance"]
+
+
+@pytest.mark.skipif(not HAS_MODELS, reason="var/ artefacts not built")
+def test_story_frames_route_returns_ten_players_with_71_frames_and_power(real_app):
+    app, ctx, (a, b) = real_app
+    ours, theirs = _real_comps(ctx)
+    body = {"our_team": a, "their_team": b, "ours": ours, "theirs": theirs}
+    status, _, raw = call(app, "POST", "/v1/match/story-frames", body)
+    assert status == 200
+    d = json.loads(raw)
+    assert len(d["players"]) == 10 and {p["team"] for p in d["players"]} == {"ours", "theirs"}
+    for p in d["players"]:
+        assert len(p["frames"]) == 71 and p["frames"][-1]["t"] == 2100
+        assert p["low_data"] == (p["n"] < 10)
+        assert (
+            sum("Boots" in i or "Treads" in i or "Greaves" in i for i in p["frames"][-1]["items"])
+            <= 1
+        )
+    assert len(d["power"]) == 71 and all(0 <= x["share"] <= 1 for x in d["power"])

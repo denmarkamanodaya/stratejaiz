@@ -1,0 +1,485 @@
+<title>stratejaiz Play the Plan v2</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: power tug-of-war on top; our rail | map stage | their rail; story ribbon + scrubber under. Same Coach Board tokens as the app. */
+:root {
+  --bg: #0d1218; --panel: #141b24; --panel-2: #1a2330; --line: #243041; --fg: #e6edf5; --muted: #8696a9;
+  --us: #2fa8e6; --them: #e5534b; --gold: #d8b25a; --good: #3ecf8e; --warn: #f0a83a;
+  --us-soft: rgba(47,168,230,.18); --them-soft: rgba(229,83,75,.18); --gold-soft: rgba(216,178,90,.16);
+  --scrim: rgba(3,6,10,.62);
+  --f-display: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
+  --f-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) {
+  --bg: #eef2f6; --panel: #ffffff; --panel-2: #f4f7fa; --line: #d8e0e9; --fg: #15202c; --muted: #56647a;
+  --us: #0f6fa6; --them: #c9342c; --gold: #8a6408; --good: #11784b; --warn: #8f5a05;
+  --us-soft: rgba(22,131,194,.14); --them-soft: rgba(201,52,44,.12); --gold-soft: rgba(138,100,8,.12);
+  --scrim: rgba(10,16,24,.5); color-scheme: light;
+} }
+:root[data-theme="light"] {
+  --bg: #eef2f6; --panel: #ffffff; --panel-2: #f4f7fa; --line: #d8e0e9; --fg: #15202c; --muted: #56647a;
+  --us: #0f6fa6; --them: #c9342c; --gold: #8a6408; --good: #11784b; --warn: #8f5a05;
+  --us-soft: rgba(22,131,194,.14); --them-soft: rgba(201,52,44,.12); --gold-soft: rgba(138,100,8,.12);
+  --scrim: rgba(10,16,24,.5); color-scheme: light;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--f-body); font-size: 14px; }
+.wrap { max-width: 1440px; margin: 0 auto; padding-block: 18px 28px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 12px; }
+.num { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+.kicker { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.mockflag { justify-self: start; font-size: 11px; color: var(--gold); border: 1px dashed var(--gold); border-radius: 999px; padding: 2px 10px; }
+h1 { font-family: var(--f-display); font-size: 30px; margin: 0; letter-spacing: .01em; text-wrap: balance; }
+.head { display: flex; align-items: end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.head .tools { display: flex; gap: 8px; flex-wrap: wrap; }
+button { font: inherit; color: inherit; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+button[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); background: var(--gold-soft); }
+
+/* Power tug-of-war */
+.power { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center; }
+.pside { display: grid; gap: 2px; }
+.pside b { font-family: var(--f-display); font-size: 26px; line-height: 1; }
+.pside.us b { color: var(--us); } .pside.them { text-align: right; } .pside.them b { color: var(--them); }
+.pside small { color: var(--muted); font-size: 12px; }
+.tug { position: relative; height: 34px; }
+.tug .bar { position: absolute; inset: 9px 0; border-radius: 999px; overflow: hidden; display: flex; background: var(--them); }
+.tug .fill { background: var(--us); height: 100%; transition: width .35s ease; }
+.tug .mid { position: absolute; left: 50%; top: 2px; bottom: 2px; width: 2px; background: var(--fg); opacity: .5; }
+.tug .wp { position: absolute; top: 0; transform: translateX(-50%); transition: left .35s ease; display: grid; justify-items: center; }
+.tug .wp i { width: 14px; height: 14px; border-radius: 50%; background: var(--gold); border: 2px solid var(--panel); margin-top: 10px; box-shadow: 0 0 0 4px var(--gold-soft); }
+.causes { position: absolute; left: 0; right: 0; top: -2px; height: 0; }
+.cause { position: absolute; top: -18px; transform: translateX(-50%); font-size: 11px; white-space: nowrap; padding: 1px 7px; border-radius: 999px; background: var(--panel-2); border: 1px solid var(--line); animation: rise 1.6s ease forwards; }
+.cause.us { color: var(--us); border-color: var(--us); } .cause.them { color: var(--them); border-color: var(--them); }
+@keyframes rise { from { opacity: 0; transform: translate(-50%, 6px); } 15% { opacity: 1; transform: translate(-50%, 0); } 80% { opacity: 1; } to { opacity: 0; transform: translate(-50%, -10px); } }
+
+/* Stage */
+.stage { display: grid; grid-template-columns: 270px minmax(0, 1fr) 270px; gap: 12px; align-items: start; }
+.rail { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px; display: grid; gap: 6px; }
+.rail h2 { font-family: var(--f-display); font-size: 18px; margin: 2px 4px 4px; }
+.rail.us h2 { color: var(--us); } .rail.them h2 { color: var(--them); }
+.pl { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 8px; align-items: center; padding: 6px; border-radius: 10px; border: 1px solid transparent; cursor: pointer; }
+.pl:hover { background: var(--panel-2); }
+.pl.follow { border-color: var(--gold); background: var(--gold-soft); }
+.pl.dim { opacity: .45; }
+.av { position: relative; width: 48px; height: 48px; }
+.av img { position: absolute; inset: 5px; width: 38px; height: 38px; border-radius: 50%; }
+.av svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+.av .lv { position: absolute; right: -4px; bottom: -3px; font-family: var(--f-mono); font-size: 10px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 0 4px; }
+.av.spike img { animation: glow 1.2s ease; }
+@keyframes glow { 0% { box-shadow: 0 0 0 0 var(--gold); } 40% { box-shadow: 0 0 0 7px var(--gold-soft); } 100% { box-shadow: 0 0 0 0 transparent; } }
+.pinfo { display: grid; gap: 4px; min-width: 0; }
+.pinfo .top { display: flex; justify-content: space-between; gap: 6px; font-size: 12px; }
+.pinfo .top b { font-weight: 600; }
+.pinfo .g { font-family: var(--f-mono); font-size: 11px; color: var(--muted); }
+.g .up { color: var(--good); } .g .down { color: var(--them); }
+.slots { display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px; }
+.slot { aspect-ratio: 1; max-width: 100%; border-radius: 4px; background: var(--panel-2); border: 1px solid var(--line); overflow: hidden; position: relative; }
+.slot img { width: 100%; height: 100%; display: block; }
+.slot.new img { animation: pop .7s ease; }
+.slot.ghost { border-style: dashed; border-color: var(--gold); }
+.slot.ghost img { opacity: .35; filter: grayscale(1); }
+.slot.ghost span { position: absolute; inset: auto 0 0; font-family: var(--f-mono); font-size: 8px; text-align: center; background: var(--scrim); color: #fff; }
+@keyframes pop { 0% { transform: scale(1.6); filter: brightness(2); } 100% { transform: scale(1); filter: none; } }
+
+.mapcard { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px; display: grid; gap: 8px; }
+.map { position: relative; width: 100%; max-width: 100%; aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: #0b1016; }
+.map > img.base { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .62; }
+.map svg.fx { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tok { position: absolute; width: 9%; aspect-ratio: 1; transform: translate(-50%, -50%); z-index: 3; cursor: pointer; }
+.tok img { width: 100%; height: 100%; border-radius: 50%; border: 2px solid var(--us); display: block; background: var(--bg); }
+.tok.them img { border-color: var(--them); }
+.tok .blob { position: absolute; left: 50%; top: 50%; border-radius: 50%; transform: translate(-50%, -50%); z-index: -1; pointer-events: none; }
+.tok.us .blob { background: radial-gradient(circle, var(--us-soft) 0%, transparent 70%); }
+.tok.them .blob { background: radial-gradient(circle, var(--them-soft) 0%, transparent 70%); }
+.tok.follow img { box-shadow: 0 0 0 3px var(--gold); }
+.tok.low img { border-style: dashed; }
+.tok.spike img { animation: glow 1.2s ease; }
+.tok .chip { position: absolute; left: 50%; bottom: 105%; transform: translateX(-50%); white-space: nowrap; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px; background: var(--panel); border: 1px solid var(--gold); color: var(--gold); animation: rise 1.8s ease forwards; pointer-events: none; }
+.spot { position: absolute; inset: 0; background: var(--scrim); z-index: 4; pointer-events: none; opacity: 0; transition: opacity .35s ease; }
+.spot.on { opacity: 1; }
+.caption { display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 8px 12px; border-radius: 10px; background: var(--panel-2); border-left: 3px solid var(--gold); }
+.caption.them { border-left-color: var(--them); } .caption.us { border-left-color: var(--us); }
+.caption .t { font-family: var(--f-mono); color: var(--muted); font-size: 12px; }
+.caption .txt { flex: 1; min-width: 0; font-weight: 500; }
+.n { font-family: var(--f-mono); font-size: 10px; border: 1px solid var(--line); border-radius: 5px; padding: 0 5px; color: var(--muted); white-space: nowrap; }
+.n.low { color: var(--warn); border-color: var(--warn); border-style: dashed; }
+.legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 11px; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 5px; }
+.legend i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+/* Ribbon */
+.ribbon { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px 12px; display: grid; gap: 8px; }
+.ctrl { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ctrl .clock { font-family: var(--f-display); font-size: 24px; min-width: 64px; }
+.ctrl .phase { font-size: 12px; color: var(--muted); }
+.ctrl .sp { margin-left: auto; display: flex; gap: 4px; }
+.track { position: relative; height: 78px; }
+.track svg { position: absolute; inset: 0 0 18px; width: 100%; height: 60px; overflow: visible; }
+.beat { position: absolute; top: 0; transform: translateX(-50%); width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel-2); font-size: 11px; display: grid; place-items: center; padding: 0; z-index: 2; }
+.beat.us { border-color: var(--us); color: var(--us); } .beat.them { border-color: var(--them); color: var(--them); } .beat.gold { border-color: var(--gold); color: var(--gold); }
+.beat.on { background: var(--gold); color: var(--bg); border-color: var(--gold); }
+.phases { position: absolute; left: 0; right: 0; bottom: 18px; height: 0; }
+.phases span { position: absolute; top: 2px; font-size: 10px; color: var(--muted); letter-spacing: .08em; text-transform: uppercase; }
+input[type=range] { width: 100%; accent-color: var(--gold); position: absolute; left: 0; right: 0; bottom: -6px; margin: 0; }
+
+.tip { position: fixed; z-index: 50; pointer-events: none; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; font-size: 12px; line-height: 1.45; max-width: 260px; box-shadow: 0 12px 28px var(--scrim); }
+.tip b { display: block; margin-bottom: 2px; }
+
+@media (max-width: 1080px) {
+  .stage { grid-template-columns: minmax(0, 1fr); }
+  .mapcard { order: -1; }
+  .power { grid-template-columns: 1fr; }
+  .pside.them { text-align: left; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+</style>
+
+<div class="wrap">
+  <span class="mockflag">Mock · example numbers, not real data</span>
+  <div class="head">
+    <div><span class="kicker">Game plan · Play the plan</span><h1>Us vs Them · how this game usually unfolds</h1></div>
+    <div class="tools">
+      <button type="button" id="whatif" aria-pressed="false" title="Replay the game as if our first gank fails">What if our 3:15 gank fails?</button>
+    </div>
+  </div>
+
+  <section class="power" aria-label="Team power">
+    <div class="pside us"><span class="kicker">Our power</span><b class="num" id="pUs">50%</b><small id="gUs">gold 0 · avg lvl 1</small></div>
+    <div class="tug" id="tug">
+      <div class="causes" id="causes"></div>
+      <div class="bar"><div class="fill" id="fill" style="width:50%"></div></div>
+      <div class="mid"></div>
+      <div class="wp" id="wp" style="left:52%"><i></i></div>
+    </div>
+    <div class="pside them"><span class="kicker">Their power</span><b class="num" id="pThem">50%</b><small id="gThem">gold 0 · avg lvl 1</small></div>
+  </section>
+
+  <div class="stage">
+    <aside class="rail us" id="railUs" aria-label="Our champions"><h2>Us</h2></aside>
+    <section class="mapcard">
+      <div class="map" id="map">
+        <img class="base" id="mapimg" alt="Summoner's Rift">
+        <svg class="fx" id="fx" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
+        <div class="spot" id="spot"></div>
+      </div>
+      <div class="caption" id="caption"><span class="t num" id="capT">0:00</span><span class="txt" id="capTxt">Press play. The map shows where each champion usually is, minute by minute.</span><span class="n" id="capN" hidden></span></div>
+      <div class="legend">
+        <span><i style="background:var(--us)"></i>us</span><span><i style="background:var(--them)"></i>them</span>
+        <span><i style="background:var(--gold)"></i>win chance</span>
+        <span>glow = power spike</span><span>red haze = their jungler, likely zone</span><span>ring = objective timer</span><span>dashed = low data (n &lt; 10)</span>
+      </div>
+    </section>
+    <aside class="rail them" id="railThem" aria-label="Their champions"><h2>Them</h2></aside>
+  </div>
+
+  <section class="ribbon" aria-label="Story timeline">
+    <div class="ctrl">
+      <button type="button" id="play" aria-label="Play">▶ Play</button>
+      <button type="button" id="prev" aria-label="Previous beat">←</button>
+      <button type="button" id="next" aria-label="Next beat">→</button>
+      <span class="clock num" id="clock">0:00</span><span class="phase" id="phase">Laning</span>
+      <span class="sp"><button type="button" data-sp="1" aria-pressed="true">1×</button><button type="button" data-sp="2" aria-pressed="false">2×</button><button type="button" data-sp="4" aria-pressed="false">4×</button></span>
+    </div>
+    <div class="track" id="track">
+      <svg id="spark" viewBox="0 0 1000 60" preserveAspectRatio="none"></svg>
+      <div class="phases"><span style="left:0%">Laning</span><span style="left:40%">Mid game</span><span style="left:71.4%">Late</span></div>
+      <label class="kicker" for="scrub" style="position:absolute;width:1px;height:1px;overflow:hidden">Game time</label>
+      <input type="range" id="scrub" min="0" max="2100" step="1" value="0">
+    </div>
+  </section>
+</div>
+<div class="tip" id="tip" hidden></div>
+
+<script>
+const FILES = {"Gnar":"Gnar.png","Vi":"Vi.png","Taliyah":"Taliyah.png","Ashe":"Ashe.png","Alistar":"Alistar.png","Rumble":"Rumble.png","Xin Zhao":"XinZhao.png","Ahri":"Ahri.png","Jhin":"Jhin.png","Rakan":"Rakan.png"};
+const ICONS = null;
+const ITEMS = null;
+const MAP = null;
+const END = 2100;
+const DRAGON = [67, 71], BARON = [33, 29];
+const mm = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+
+// Example comps. path: [t seconds, x%, y%]; items: [name, completion second]; spikes: [t, label, win-chance bump]
+const TEAM = {
+  us: [
+    { role: "top", c: "Gnar", n: 41, rate: 395, lvl: 1.0, path: [[0,16,34],[300,14,26],[600,18,22],[840,22,30],[1080,40,58],[1200,60,66],[1380,48,52],[1680,30,34],[1800,33,31],[2100,52,44]],
+      items: [["Doran's Blade",0],["Plated Steelcaps",540],["Black Cleaver",690],["Sterak's Gage",1260],["Dead Man's Plate",1740]], spikes: [[690,"Black Cleaver","+2.1%"],[360,"level 6","+1.4%"]] },
+    { role: "jungle", c: "Vi", n: 28, rate: 360, lvl: .95, path: [[0,30,62],[90,38,74],[195,20,36],[300,30,56],[420,58,78],[600,40,48],[780,62,70],[1080,56,64],[1200,64,68],[1380,44,48],[1680,34,36],[1800,33,30],[2100,50,46]],
+      items: [["Eclipse",720],["Plated Steelcaps",900],["Sterak's Gage",1380],["Dead Man's Plate",1860]], spikes: [[720,"Eclipse","+1.8%"]] },
+    { role: "mid", c: "Taliyah", n: 37, rate: 410, lvl: 1.05, path: [[0,44,56],[420,46,54],[600,52,48],[780,60,68],[1080,48,54],[1200,64,66],[1380,46,50],[1680,36,36],[1800,35,31],[2100,52,48]],
+      items: [["Doran's Ring",0],["Sorcerer's Shoes",600],["Stormsurge",780],["Shadowflame",1320],["Zhonya's Hourglass",1800]], spikes: [[780,"Stormsurge","+1.6%"]] },
+    { role: "bot", c: "Ashe", n: 9, rate: 430, lvl: 1.0, path: [[0,70,86],[480,76,84],[840,80,78],[1080,62,70],[1200,66,72],[1380,50,54],[1680,38,38],[1800,36,32],[2100,54,50]],
+      items: [["Doran's Blade",0],["Kraken Slayer",720],["Berserker's Greaves",840],["Infinity Edge",1290],["Lord Dominik's Regards",1800]], spikes: [[1290,"Infinity Edge","+2.6%"]] },
+    { role: "support", c: "Alistar", n: 33, rate: 250, lvl: .85, path: [[0,73,84],[420,66,76],[600,58,70],[840,64,72],[1080,60,66],[1200,66,70],[1380,48,52],[1680,36,38],[1800,34,33],[2100,54,48]],
+      items: [["Celestial Opposition",0],["Boots of Swiftness",600],["Locket of the Iron Solari",900],["Knight's Vow",1500],["Zeke's Convergence",1980]], spikes: [] },
+  ],
+  them: [
+    { role: "top", c: "Rumble", n: 46, rate: 400, lvl: 1.0, path: [[0,24,20],[300,22,24],[600,26,18],[840,34,26],[1080,56,56],[1200,70,60],[1380,58,44],[1680,40,28],[1800,38,24],[2100,60,38]],
+      items: [["Doran's Ring",0],["Liandry's Torment",660],["Sorcerer's Shoes",780],["Zhonya's Hourglass",1380],["Rabadon's Deathcap",1980]], spikes: [[360,"level 6","+2.4%"],[660,"Liandry's Torment","+1.9%"]] },
+    { role: "jungle", c: "Xin Zhao", n: 10, rate: 370, lvl: .97, path: [[0,70,38],[150,62,30],[180,28,28],[240,40,24],[420,72,44],[600,58,32],[900,36,30],[1080,60,52],[1200,70,62],[1380,58,44],[1620,38,28],[1800,36,26],[2100,62,40]],
+      items: [["Sundered Sky",720],["Plated Steelcaps",840],["Sterak's Gage",1320],["Dead Man's Plate",1890]], spikes: [[720,"Sundered Sky","+2.0%"]] },
+    { role: "mid", c: "Ahri", n: 9, rate: 405, lvl: 1.05, path: [[0,56,44],[420,54,46],[600,48,52],[840,40,40],[1080,58,52],[1200,70,64],[1380,60,46],[1680,42,30],[1800,40,26],[2100,62,42]],
+      items: [["Doran's Ring",0],["Stormsurge",750],["Sorcerer's Shoes",870],["Shadowflame",1290],["Rabadon's Deathcap",1860]], spikes: [[360,"level 6","+1.7%"]] },
+    { role: "bot", c: "Jhin", n: 9, rate: 425, lvl: 1.0, path: [[0,82,74],[480,84,70],[840,78,64],[1080,72,60],[1200,72,66],[1380,62,46],[1680,44,30],[1800,42,27],[2100,64,44]],
+      items: [["Doran's Blade",0],["The Collector",690],["Infinity Edge",1230],["Lord Dominik's Regards",1750]], spikes: [[1230,"Infinity Edge","+3.1%"]] },
+    { role: "support", c: "Rakan", n: 8, rate: 255, lvl: .85, path: [[0,84,72],[420,74,60],[600,62,50],[840,70,58],[1080,66,58],[1200,72,64],[1380,60,44],[1680,42,30],[1800,40,25],[2100,62,40]],
+      items: [["Celestial Opposition",0],["Ionian Boots of Lucidity",600],["Redemption",960],["Knight's Vow",1560],["Zeke's Convergence",2040]], spikes: [] },
+  ],
+};
+
+// Win chance keyframes (engine momentum); the what-if branch applies after the failed gank.
+const WIN = [[0,.52],[195,.54],[360,.52],[690,.55],[780,.57],[1101,.55],[1200,.58],[1230,.55],[1290,.58],[1620,.53],[1800,.56],[2100,.58]];
+const WIN_FAIL = [[0,.52],[195,.48],[360,.46],[690,.49],[780,.5],[1101,.47],[1200,.5],[1230,.47],[1290,.5],[1620,.45],[1800,.48],[2100,.5]];
+
+// Story beats: t, tone, icon, one-line text, n, focus [x, y, radius%], optional gank [from, to]
+const BEATS = [
+  { t: 0, tone: "gold", ic: "◆", txt: "Laning: play through mid, Taliyah has lane priority.", n: 37, f: [46, 54, 18] },
+  { t: 150, tone: "them", ic: "!", txt: "Their Xin Zhao usually ganks top around 2:30.", n: 10, f: [22, 26, 20], gank: [[62, 30], [20, 26]] },
+  { t: 195, tone: "gold", ic: "★", txt: "Best option: Vi ganks top at 3:15 (+2.0% win chance).", n: 61, f: [18, 32, 18], fork: true },
+  { t: 300, tone: "them", ic: "◷", txt: "First dragon window: they take it first 59% of games.", n: 41, f: [67, 71, 14] },
+  { t: 360, tone: "them", ic: "▲", txt: "Level 6: Rumble spikes harder than Gnar.", n: 46, f: [22, 22, 16] },
+  { t: 690, tone: "us", ic: "▲", txt: "Gnar finishes Black Cleaver: our top is now ahead.", n: 41, f: [18, 22, 16] },
+  { t: 840, tone: "them", ic: "◷", txt: "Herald: they release it mid 45% of the time.", n: 33, f: [40, 40, 16] },
+  { t: 1101, tone: "them", ic: "⚑", txt: "Herald drop mid at ~18:21. Expect mid tower pressure.", n: 33, f: [50, 50, 16] },
+  { t: 1200, tone: "gold", ic: "★", txt: "Second dragon: group bot early, we win 61% of mid-game fights.", n: 69, f: [66, 68, 18] },
+  { t: 1230, tone: "them", ic: "▲", txt: "Jhin finishes Infinity Edge, their biggest spike.", n: 9, f: [70, 64, 16] },
+  { t: 1290, tone: "us", ic: "▲", txt: "Ashe answers with Infinity Edge.", n: 9, f: [64, 70, 16] },
+  { t: 1620, tone: "them", ic: "◷", txt: "Their Baron usually comes at ~27:00. Ward the pit before.", n: 22, f: [33, 29, 16] },
+  { t: 1800, tone: "gold", ic: "★", txt: "Late: fight at Baron with the stronger front line.", n: 54, f: [34, 31, 18] },
+];
+const OBJ = [
+  { name: "Dragon", at: DRAGON, windows: [300, 600, 900, 1200, 1500, 1800], who: "them", p: "59%", n: 41 },
+  { name: "Herald", at: BARON, windows: [840], who: "them", p: "45%", n: 33, until: 1200 },
+  { name: "Baron", at: BARON, windows: [1500, 1620, 1980], who: "them", p: "54%", n: 22, from: 1200 },
+];
+
+const PHASES = [[0, 840, "Laning"], [840, 1500, "Mid game"], [1500, 2101, "Late"]];
+const state = { t: 0, playing: false, speed: 1, whatIf: false, follow: null, lastT: 0, beat: null };
+const $ = (id) => document.getElementById(id);
+const icon = (c) => ICONS?.[c] ?? "";
+const itemIcon = (n) => ITEMS?.[n] ?? "";
+
+const lerp = (a, b, k) => a + (b - a) * k;
+function at(path, t) {
+  let i = 0; while (i < path.length - 1 && path[i + 1][0] <= t) i++;
+  const a = path[i], b = path[Math.min(i + 1, path.length - 1)];
+  if (a === b || b[0] === a[0]) return [a[1], a[2]];
+  const k = Math.min(1, Math.max(0, (t - a[0]) / (b[0] - a[0])));
+  const e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+  return [lerp(a[1], b[1], e), lerp(a[2], b[2], e)];
+}
+const winAt = (t) => { const w = state.whatIf ? WIN_FAIL : WIN; return at(w.map(([s, p]) => [s, p, 0]), t)[0]; };
+const level = (p, t) => Math.min(18, Math.max(1, Math.floor(1 + 17 * (1 - Math.exp(-t * p.lvl / 1100)))));
+function gold(p, side, t) {
+  let g = 500 + p.rate * t / 60;
+  if (state.whatIf && t > 195) { if (side === "them" && (p.role === "jungle" || p.role === "top")) g += 300; if (side === "us" && p.role === "jungle") g -= 250; }
+  return Math.round(g);
+}
+const owned = (p, t) => p.items.filter(([, s]) => s <= t);
+function pathOf(p, side) {
+  if (!state.whatIf) return p.path;
+  if (side === "us" && p.role === "jungle") return p.path.map(([s, x, y]) => s > 195 && s < 420 ? [s, 22, 70] : [s, x, y]);
+  if (side === "us" && p.role === "top") return p.path.map(([s, x, y]) => s > 195 && s < 600 ? [s, 12, 40] : [s, x, y]);
+  return p.path;
+}
+
+// Build rails and tokens once.
+const ROW = {}, TOK = {};
+for (const side of ["us", "them"]) {
+  const rail = $(side === "us" ? "railUs" : "railThem");
+  for (const p of TEAM[side]) {
+    const key = side + p.role;
+    const row = document.createElement("div");
+    row.className = "pl"; row.tabIndex = 0; row.dataset.key = key;
+    row.innerHTML = `<div class="av"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="none" stroke="var(--line)" stroke-width="3"/><circle class="ring" cx="24" cy="24" r="22" fill="none" stroke="var(--${side})" stroke-width="3" stroke-dasharray="138.2" stroke-dashoffset="138.2" stroke-linecap="round"/></svg><img alt="${p.c}" src="${icon(p.c)}"><span class="lv">1</span></div>
+      <div class="pinfo"><div class="top"><b>${p.c}</b><span class="g"></span></div><div class="slots">${"<div class='slot'></div>".repeat(6)}</div></div>`;
+    row.addEventListener("click", () => toggleFollow(key));
+    row.addEventListener("keydown", (e) => { if (e.key === "Enter") toggleFollow(key); });
+    rail.appendChild(row); ROW[key] = { row, p, side, shown: 0 };
+    const tok = document.createElement("div");
+    tok.className = `tok ${side}${p.n < 10 ? " low" : ""}`;
+    tok.innerHTML = `<span class="blob"></span><img alt="${p.c}" src="${icon(p.c)}">`;
+    tok.addEventListener("click", () => toggleFollow(key));
+    hover(tok, () => `<b>${p.c} · ${p.role}</b>Usually here around ${mm(state.t)}.<br>Gold ~${gold(p, side, state.t).toLocaleString()} · level ${level(p, state.t)}<br><span class="n${p.n < 10 ? " low" : ""}">n ${p.n}${p.n < 10 ? " · low data" : ""}</span>`);
+    $("map").appendChild(tok); TOK[key] = tok;
+  }
+}
+
+function toggleFollow(key) { state.follow = state.follow === key ? null : key; render(true); }
+
+function hover(el, html) {
+  el.addEventListener("mousemove", (e) => { const tip = $("tip"); tip.innerHTML = html(); tip.hidden = false;
+    tip.style.left = Math.min(innerWidth - 276, e.clientX + 14) + "px"; tip.style.top = Math.min(innerHeight - 120, e.clientY + 14) + "px"; });
+  el.addEventListener("mouseleave", () => { $("tip").hidden = true; });
+}
+hover($("tug"), () => { const s = sums(); return `<b>Team power at ${mm(state.t)}</b>Gold ${s.us.g.toLocaleString()} vs ${s.them.g.toLocaleString()}<br>Avg level ${s.us.l.toFixed(1)} vs ${s.them.l.toFixed(1)}<br>Power spikes reached: ${s.us.k} vs ${s.them.k}<br>Gold marker = win chance ${(winAt(state.t) * 100).toFixed(1)}%`; });
+
+function sums() {
+  const o = {};
+  for (const side of ["us", "them"]) {
+    let g = 0, l = 0, k = 0;
+    for (const p of TEAM[side]) { g += gold(p, side, state.t); l += level(p, state.t); k += p.spikes.filter(([s]) => s <= state.t).length; }
+    o[side] = { g, l: l / 5, k, power: g / 1000 + l * .6 + k * 1.5 };
+  }
+  return o;
+}
+
+function chip(key, text) {
+  const c = document.createElement("span"); c.className = "chip"; c.textContent = text;
+  TOK[key].appendChild(c); setTimeout(() => c.remove(), 1800);
+  TOK[key].classList.remove("spike"); void TOK[key].offsetWidth; TOK[key].classList.add("spike");
+  const av = ROW[key].row.querySelector(".av"); av.classList.remove("spike"); void av.offsetWidth; av.classList.add("spike");
+}
+function cause(side, text, frac) {
+  const c = document.createElement("span"); c.className = `cause ${side}`; c.textContent = text;
+  c.style.left = (frac * 100) + "%"; $("causes").appendChild(c); setTimeout(() => c.remove(), 1600);
+}
+
+// Static FX layer: lanes' objective rings, jungler haze, gank arrows, spotlight mask (all in SVG %).
+function fx() {
+  const t = state.t;
+  const jg = TEAM.them.find((p) => p.role === "jungle");
+  const [jx, jy] = at(pathOf(jg, "them"), t);
+  let s = `<defs><radialGradient id="haze"><stop offset="0%" stop-color="var(--them)" stop-opacity=".45"/><stop offset="100%" stop-color="var(--them)" stop-opacity="0"/></radialGradient>
+    <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--them)"/></marker></defs>`;
+  if (t < 1500) s += `<circle cx="${jx}" cy="${jy}" r="${11 + 2 * Math.sin(t / 20)}" fill="url(#haze)"/>`;
+  for (const o of OBJ) {
+    if ((o.until && t >= o.until) || (o.from && t < o.from)) continue;
+    const next = o.windows.find((w) => w >= t);
+    if (next == null) continue;
+    const prev = [...o.windows].reverse().find((w) => w < t) ?? 0;
+    const k = 1 - (next - t) / Math.max(60, next - prev);
+    const r = 5.2, C = 2 * Math.PI * r;
+    const hot = next - t < 45;
+    s += `<g class="obj" data-o="${o.name}"><circle cx="${o.at[0]}" cy="${o.at[1]}" r="${r}" fill="var(--panel)" fill-opacity=".7" stroke="var(--line)" stroke-width=".8"/>
+      <circle cx="${o.at[0]}" cy="${o.at[1]}" r="${r}" fill="none" stroke="var(--${o.who})" stroke-width="${hot ? 1.6 : 1}" stroke-dasharray="${C * k} ${C}" transform="rotate(-90 ${o.at[0]} ${o.at[1]})"/>
+      <text x="${o.at[0]}" y="${o.at[1] + .9}" text-anchor="middle" font-size="2.6" fill="var(--fg)" font-family="JetBrains Mono, monospace">${mm(next - t)}</text>
+      <text x="${o.at[0]}" y="${o.at[1] + r + 3}" text-anchor="middle" font-size="2.4" fill="var(--muted)">${o.name}</text></g>`;
+  }
+  const b = BEATS.find((x) => x.gank && t >= x.t - 10 && t <= x.t + 40);
+  if (b) { const [[x1, y1], [x2, y2]] = b.gank; s += `<path d="M${x1},${y1} Q${(x1 + x2) / 2},${Math.min(y1, y2) - 10} ${x2},${y2}" fill="none" stroke="var(--them)" stroke-width=".9" stroke-dasharray="2 1.4" marker-end="url(#ah)"><animate attributeName="stroke-dashoffset" from="10" to="0" dur="1s" repeatCount="indefinite"/></path>`; }
+  if (state.whatIf && t >= 195 && t <= 260) s += `<text x="18" y="44" text-anchor="middle" font-size="3" fill="var(--them)" font-weight="700">gank failed</text>`;
+  $("fx").innerHTML = s;
+}
+
+function currentBeat(t) { let i = -1; BEATS.forEach((b, k) => { if (b.t <= t) i = k; }); return i; }
+
+function render(force) {
+  const t = state.t, prevT = state.lastT;
+  $("clock").textContent = mm(t);
+  $("phase").textContent = PHASES.find(([a, b]) => t >= a && t < b)[2];
+  $("scrub").value = String(Math.round(t));
+
+  // Tokens and rails
+  for (const key in ROW) {
+    const { row, p, side } = ROW[key];
+    const [x, y] = at(pathOf(p, side), t);
+    const tok = TOK[key]; tok.style.left = x + "%"; tok.style.top = y + "%";
+    const spread = 6 + (p.n < 10 ? 6 : 2) + (t > 840 ? 2 : 0);
+    const blob = tok.querySelector(".blob"); blob.style.width = blob.style.height = (spread * 22) + "%";
+    tok.classList.toggle("follow", state.follow === key);
+    row.classList.toggle("follow", state.follow === key);
+    row.classList.toggle("dim", state.follow != null && state.follow !== key);
+    const lv = level(p, t);
+    row.querySelector(".lv").textContent = lv;
+    row.querySelector(".ring").setAttribute("stroke-dashoffset", String(138.2 * (1 - lv / 18)));
+    const foe = TEAM[side === "us" ? "them" : "us"].find((q) => q.role === p.role);
+    const diff = gold(p, side, t) - gold(foe, side === "us" ? "them" : "us", t);
+    row.querySelector(".g").innerHTML = `${(gold(p, side, t) / 1000).toFixed(1)}k <span class="${diff >= 0 ? "up" : "down"}">${diff >= 0 ? "▲" : "▼"}${Math.abs(diff)}</span>`;
+    const have = owned(p, t), slots = row.querySelectorAll(".slot");
+    const nextItem = p.items.find(([, s]) => s > t);
+    slots.forEach((sl, i) => {
+      const it = have[i];
+      if (it) { if (sl.dataset.it !== it[0]) { sl.className = "slot" + (t - it[1] < 3 && !force ? " new" : ""); sl.dataset.it = it[0]; sl.innerHTML = `<img alt="${it[0]}" src="${itemIcon(it[0])}">`; sl.title = `${it[0]} · ~${mm(it[1])}`; } }
+      else if (i === have.length && nextItem) { const k = "ghost:" + nextItem[0]; if (sl.dataset.it !== k) { sl.className = "slot ghost"; sl.dataset.it = k; sl.innerHTML = `<img alt="" src="${itemIcon(nextItem[0])}"><span>${mm(nextItem[1])}</span>`; sl.title = `Next: ${nextItem[0]}, usually by ${mm(nextItem[1])}`; } }
+      else if (sl.dataset.it) { sl.className = "slot"; sl.dataset.it = ""; sl.innerHTML = ""; sl.title = ""; }
+    });
+    // Events crossed since the last frame (only while moving forward)
+    if (t > prevT && t - prevT < 30) {
+      for (const [name, s] of p.items) if (s > prevT && s <= t && s > 0) { chip(key, "+" + name); }
+      for (const [s, label, bump] of p.spikes) if (s > prevT && s <= t) { chip(key, `${label} ${bump}`); cause(side, `${p.c}: ${label}`, side === "us" ? .25 : .75); }
+    }
+  }
+
+  // Power and win chance
+  const s = sums(), share = s.us.power / (s.us.power + s.them.power);
+  $("fill").style.width = (share * 100).toFixed(1) + "%";
+  $("pUs").textContent = Math.round(share * 100) + "%"; $("pThem").textContent = Math.round((1 - share) * 100) + "%";
+  $("gUs").textContent = `gold ${(s.us.g / 1000).toFixed(1)}k · avg lvl ${s.us.l.toFixed(1)}`;
+  $("gThem").textContent = `gold ${(s.them.g / 1000).toFixed(1)}k · avg lvl ${s.them.l.toFixed(1)}`;
+  const w = winAt(t); $("wp").style.left = (w * 100).toFixed(1) + "%";
+
+  // Beats: caption, spotlight, ribbon markers
+  const bi = currentBeat(t), b = BEATS[bi];
+  const live = b && (t - b.t < 14 || !state.playing);
+  const followTok = state.follow ? at(pathOf(ROW[state.follow].p, ROW[state.follow].side), t) : null;
+  const focus = followTok ? [followTok[0], followTok[1], 16] : live ? b.f : null;
+  const spot = $("spot");
+  if (focus) { spot.style.webkitMaskImage = spot.style.maskImage = `radial-gradient(circle at ${focus[0]}% ${focus[1]}%, transparent ${focus[2]}%, black ${focus[2] + 10}%)`; }
+  spot.classList.toggle("on", !!focus);
+  if (b && bi !== state.beat) {
+    const fail = state.whatIf && b.fork;
+    $("capT").textContent = mm(b.t);
+    $("capTxt").textContent = fail ? "What if it fails: their jungle and top get ahead, our win chance drops 6 points." : b.txt;
+    $("caption").className = "caption " + (fail ? "them" : b.tone);
+    $("capN").hidden = false; $("capN").textContent = "n " + b.n; $("capN").className = "n" + (b.n < 10 ? " low" : "");
+    if (b.n < 10) $("capN").textContent += " · low data";
+    state.beat = bi;
+  }
+  document.querySelectorAll(".beat").forEach((el, i) => el.classList.toggle("on", i === bi));
+  fx();
+  state.lastT = t;
+}
+
+// Ribbon: beat markers + win-chance sparkline
+function ribbon() {
+  const tr = $("track");
+  tr.querySelectorAll(".beat").forEach((e) => e.remove());
+  BEATS.forEach((b, i) => {
+    const el = document.createElement("button"); el.type = "button"; el.className = `beat ${b.tone}`; el.textContent = b.ic;
+    el.style.left = (b.t / END * 100) + "%"; el.setAttribute("aria-label", `${mm(b.t)} ${b.txt}`);
+    el.addEventListener("click", () => { state.t = b.t; state.lastT = b.t; render(true); });
+    hover(el, () => `<b>${mm(b.t)}</b>${b.txt}<br><span class="n${b.n < 10 ? " low" : ""}">n ${b.n}</span>`);
+    tr.appendChild(el);
+  });
+  const w = state.whatIf ? WIN_FAIL : WIN;
+  const pts = []; for (let t = 0; t <= END; t += 30) pts.push([t / END * 1000, 60 - (winAt(t) - .4) / .25 * 60]);
+  const line = pts.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
+  const y50 = 60 - (.5 - .4) / .25 * 60;
+  $("spark").innerHTML = `<line x1="0" x2="1000" y1="${y50}" y2="${y50}" stroke="var(--line)" stroke-dasharray="4 4"/>
+    <path d="${line} L1000,60 L0,60 Z" fill="var(--gold-soft)"/><path d="${line}" fill="none" stroke="var(--gold)" stroke-width="1.6" vector-effect="non-scaling-stroke"/>
+    <text x="4" y="${y50 - 3}" font-size="9" fill="var(--muted)">50%</text>`;
+}
+
+// Loop
+let last = 0;
+function tick(now) {
+  if (state.playing) {
+    const dt = last ? (now - last) / 1000 : 0;
+    state.t = Math.min(END, state.t + dt * 20 * state.speed); // 1x = 20 game seconds per second
+    if (state.t >= END) setPlaying(false);
+    render(false);
+  }
+  last = now; requestAnimationFrame(tick);
+}
+function setPlaying(on) { state.playing = on; $("play").textContent = on ? "❚❚ Pause" : "▶ Play"; $("play").setAttribute("aria-label", on ? "Pause" : "Play"); if (on && state.t >= END) { state.t = 0; state.lastT = 0; } }
+$("play").addEventListener("click", () => setPlaying(!state.playing));
+$("scrub").addEventListener("input", (e) => { state.t = +e.target.value; state.lastT = state.t; render(true); });
+const step = (d) => { const i = currentBeat(state.t); const j = Math.max(0, Math.min(BEATS.length - 1, d > 0 ? i + 1 : (state.t - BEATS[i].t > 2 ? i : i - 1))); state.t = BEATS[j].t; state.lastT = state.t; render(true); };
+$("next").addEventListener("click", () => step(1)); $("prev").addEventListener("click", () => step(-1));
+document.querySelectorAll("[data-sp]").forEach((b) => b.addEventListener("click", () => { state.speed = +b.dataset.sp; document.querySelectorAll("[data-sp]").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); }));
+$("whatif").addEventListener("click", () => { state.whatIf = !state.whatIf; $("whatif").setAttribute("aria-pressed", String(state.whatIf)); state.beat = null; ribbon(); render(true); });
+document.addEventListener("keydown", (e) => { if (e.target.tagName === "INPUT" && e.key !== " ") return; if (e.key === " ") { e.preventDefault(); setPlaying(!state.playing); } if (e.key === "ArrowRight") step(1); if (e.key === "ArrowLeft") step(-1); });
+
+$("mapimg").src = MAP ?? "";
+// Opening still: the 11:30 frame, so the first view already shows items, levels and the power bar.
+state.t = 690; state.lastT = 690;
+ribbon(); render(true);
+requestAnimationFrame(tick);
+</script>

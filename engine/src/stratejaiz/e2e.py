@@ -141,6 +141,15 @@ def run_checks(client: Client, password: str | None, auth_on: bool) -> list[Chec
     )
     record("timeline", "POST", "/v1/match/timeline", match, validate=timeline_ok)
     record(
+        "story frames",
+        "POST",
+        "/v1/match/story-frames",
+        match,
+        validate=lambda d: (
+            None if len(d["players"]) == 10 and len(d["power"]) == 71 else "bad frames"
+        ),
+    )
+    record(
         "timeline (override)",
         "POST",
         "/v1/match/timeline",
