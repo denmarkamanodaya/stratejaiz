@@ -8,6 +8,8 @@ Gotchas found while working with the data, newest first. Add a dated entry whene
 |---|---|---|
 | Team logos are not Riot assets | Licence section 6 grants no right to any team logo; D-44 covers Riot assets only | No logos or crests (D-114) |
 | Control wards carry positions | `player-lost-item` "Control Ward": 123,893 events with x,y (a ward is consumed when placed) | Best unused signal: a vision map is possible |
+| Gold swing needs the game to last | Team frames stop at the end, so 33% of Baron windows have no swing (game ended or frames end) | Swing shows its own n |
+| Fight win rate needs decided fights | Raw wins/fights gave the league 45% because even fights count for nobody | Win share = wins / (wins + losses); league 50% |
 | Herald drops sit in the river a lot | 26% of league drops are in a river and 18% in a jungle; they walk to the nearest lane | Lane conversion only for drops in a lane (D-116) |
 | Phase timings were capped at six | The Herald drop fell off the Mid card behind earlier entries | The drop is added after the cap (D-116) |
 | Oracle Lens "lost-item" is a trinket swap | Its events are not sweeps and carry no sweep position | No sweep layer in the vision map (D-115) |

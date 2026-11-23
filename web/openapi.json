@@ -151,6 +151,143 @@
     "title": "BanOption",
     "type": "object"
    },
+   "BaronFirst": {
+    "properties": {
+     "first_s_p50": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "First S P50"
+     },
+     "games": {
+      "title": "Games",
+      "type": "integer"
+     },
+     "low_data": {
+      "title": "Low Data",
+      "type": "boolean"
+     },
+     "took_first_share": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Took First Share"
+     }
+    },
+    "required": [
+     "games",
+     "took_first_share",
+     "first_s_p50",
+     "low_data"
+    ],
+    "title": "BaronFirst",
+    "type": "object"
+   },
+   "BaronWindow": {
+    "properties": {
+     "barons": {
+      "title": "Barons",
+      "type": "integer"
+     },
+     "ended_share": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ended Share"
+     },
+     "inhibitors": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Inhibitors"
+     },
+     "kills": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Kills"
+     },
+     "kills_back": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Kills Back"
+     },
+     "low_data": {
+      "title": "Low Data",
+      "type": "boolean"
+     },
+     "swing": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Swing"
+     },
+     "swing_n": {
+      "title": "Swing N",
+      "type": "integer"
+     },
+     "towers": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Towers"
+     }
+    },
+    "required": [
+     "barons",
+     "towers",
+     "inhibitors",
+     "kills",
+     "kills_back",
+     "ended_share",
+     "swing",
+     "swing_n",
+     "low_data"
+    ],
+    "title": "BaronWindow",
+    "type": "object"
+   },
    "BuildOut": {
     "properties": {
      "champion": {
@@ -1463,6 +1600,315 @@
      "elder_share"
     ],
     "title": "DrakeSummary",
+    "type": "object"
+   },
+   "FightHex": {
+    "properties": {
+     "fights": {
+      "title": "Fights",
+      "type": "integer"
+     },
+     "wins": {
+      "title": "Wins",
+      "type": "integer"
+     },
+     "x": {
+      "title": "X",
+      "type": "integer"
+     },
+     "y": {
+      "title": "Y",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "x",
+     "y",
+     "fights",
+     "wins"
+    ],
+    "title": "FightHex",
+    "type": "object"
+   },
+   "FightPhase": {
+    "properties": {
+     "dead_s": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Dead S"
+     },
+     "deaths": {
+      "title": "Deaths",
+      "type": "integer"
+     },
+     "fights": {
+      "title": "Fights",
+      "type": "integer"
+     },
+     "games": {
+      "title": "Games",
+      "type": "integer"
+     },
+     "league_dead_s": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "League Dead S"
+     },
+     "league_win_share": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "League Win Share"
+     },
+     "losses": {
+      "title": "Losses",
+      "type": "integer"
+     },
+     "low_data": {
+      "title": "Low Data",
+      "type": "boolean"
+     },
+     "per_game": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Per Game"
+     },
+     "phase": {
+      "enum": [
+       "laning",
+       "mid",
+       "late"
+      ],
+      "title": "Phase",
+      "type": "string"
+     },
+     "win_share": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Win Share"
+     },
+     "wins": {
+      "title": "Wins",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "phase",
+     "fights",
+     "wins",
+     "losses",
+     "win_share",
+     "league_win_share",
+     "games",
+     "per_game",
+     "dead_s",
+     "league_dead_s",
+     "deaths",
+     "low_data"
+    ],
+    "title": "FightPhase",
+    "type": "object"
+   },
+   "FightsOut": {
+    "properties": {
+     "after_ace": {
+      "$ref": "#/components/schemas/FollowUp"
+     },
+     "after_win": {
+      "$ref": "#/components/schemas/FollowUp"
+     },
+     "first": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/BaronFirst"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "gave": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/BaronWindow"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "hexes": {
+      "items": {
+       "$ref": "#/components/schemas/FightHex"
+      },
+      "title": "Hexes",
+      "type": "array"
+     },
+     "league": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/BaronWindow"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "league_after_win": {
+      "$ref": "#/components/schemas/FollowUp"
+     },
+     "league_first": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/BaronFirst"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "phases": {
+      "items": {
+       "$ref": "#/components/schemas/FightPhase"
+      },
+      "title": "Phases",
+      "type": "array"
+     },
+     "side": {
+      "enum": [
+       "blue",
+       "red"
+      ],
+      "title": "Side",
+      "type": "string"
+     },
+     "team": {
+      "title": "Team",
+      "type": "string"
+     },
+     "team_id": {
+      "title": "Team Id",
+      "type": "string"
+     },
+     "took": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/BaronWindow"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "team_id",
+     "team",
+     "side",
+     "took",
+     "gave",
+     "league",
+     "first",
+     "league_first",
+     "phases",
+     "after_win",
+     "after_ace",
+     "league_after_win",
+     "hexes"
+    ],
+    "title": "FightsOut",
+    "type": "object"
+   },
+   "FollowShare": {
+    "properties": {
+     "n": {
+      "title": "N",
+      "type": "integer"
+     },
+     "next": {
+      "enum": [
+       "tower",
+       "dragon",
+       "baron",
+       "inhibitor",
+       "reset"
+      ],
+      "title": "Next",
+      "type": "string"
+     },
+     "share": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Share"
+     }
+    },
+    "required": [
+     "next",
+     "share",
+     "n"
+    ],
+    "title": "FollowShare",
+    "type": "object"
+   },
+   "FollowUp": {
+    "properties": {
+     "low_data": {
+      "title": "Low Data",
+      "type": "boolean"
+     },
+     "n": {
+      "title": "N",
+      "type": "integer"
+     },
+     "next": {
+      "items": {
+       "$ref": "#/components/schemas/FollowShare"
+      },
+      "title": "Next",
+      "type": "array"
+     }
+    },
+    "required": [
+     "n",
+     "low_data",
+     "next"
+    ],
+    "title": "FollowUp",
     "type": "object"
    },
    "FormPart": {
@@ -7323,6 +7769,59 @@
      }
     },
     "summary": "Export Scout"
+   }
+  },
+  "/v1/fights/{team_id}": {
+   "get": {
+    "operationId": "fights_v1_fights__team_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "team_id",
+      "required": true,
+      "schema": {
+       "title": "Team Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "side",
+      "required": false,
+      "schema": {
+       "default": "blue",
+       "enum": [
+        "blue",
+        "red"
+       ],
+       "title": "Side",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FightsOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Fights"
    }
   },
   "/v1/items/clock": {

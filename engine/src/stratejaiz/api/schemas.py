@@ -1134,3 +1134,75 @@ class DragonsOut(BaseModel):
     league: DrakeSummary | None
     herald: HeraldReport
     league_herald: HeraldReport
+
+
+# --- Baron and teamfights (D-117) ---
+
+
+class BaronWindow(BaseModel):
+    barons: int
+    towers: float | None
+    inhibitors: float | None
+    kills: float | None
+    kills_back: float | None
+    ended_share: float | None
+    swing: int | None
+    swing_n: int
+    low_data: bool
+
+
+class BaronFirst(BaseModel):
+    games: int
+    took_first_share: float | None
+    first_s_p50: int | None
+    low_data: bool
+
+
+class FightPhase(BaseModel):
+    phase: Literal["laning", "mid", "late"]
+    fights: int
+    wins: int
+    losses: int
+    win_share: float | None
+    league_win_share: float | None
+    games: int
+    per_game: float | None
+    dead_s: float | None
+    league_dead_s: float | None
+    deaths: int
+    low_data: bool
+
+
+class FollowShare(BaseModel):
+    next: Literal["tower", "dragon", "baron", "inhibitor", "reset"]
+    share: float | None
+    n: int
+
+
+class FollowUp(BaseModel):
+    n: int
+    low_data: bool
+    next: list[FollowShare]
+
+
+class FightHex(BaseModel):
+    x: int
+    y: int
+    fights: int
+    wins: int
+
+
+class FightsOut(BaseModel):
+    team_id: str
+    team: str
+    side: Side
+    took: BaronWindow | None
+    gave: BaronWindow | None
+    league: BaronWindow | None
+    first: BaronFirst | None
+    league_first: BaronFirst | None
+    phases: list[FightPhase]
+    after_win: FollowUp
+    after_ace: FollowUp
+    league_after_win: FollowUp
+    hexes: list[FightHex]

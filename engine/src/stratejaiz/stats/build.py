@@ -18,6 +18,7 @@ from stratejaiz.stats import (
     curves,
     draft,
     dragons,
+    fights,
     lane,
     maps,
     meta,
@@ -171,6 +172,8 @@ def finalise(suff: dict[str, pl.DataFrame], s: Silver, ref_patch: str) -> dict[s
     g.update(vision.vision_tables(s))
     g.update(dragons.drake_tables(s))
     g.update(dragons.herald_tables(s))
+    g.update(fights.baron_tables(s))
+    g.update(fights.fight_tables(s))
     return g
 
 

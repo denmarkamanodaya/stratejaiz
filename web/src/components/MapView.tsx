@@ -15,6 +15,8 @@ interface MapViewProps {
   wards?: { hexes: { x: number; y: number; share: number; league_share: number }[]; gaps: { x: number; y: number }[]; mode: "heat" | "diff" } | null;
   /** Where they released Herald (D-116): 500-unit hex centres with drop counts. */
   drops?: { x: number; y: number; drops: number }[] | null;
+  /** Where their teamfights happen (D-117): 500-unit hex centres with fight counts. */
+  fights?: { x: number; y: number; fights: number }[] | null;
   /** Extra SVG drawn on top, in game coordinates (story overlay, D-111). */
   children?: React.ReactNode;
 }
@@ -24,7 +26,7 @@ const PORTRAIT_R = 520;
 const WARD_HEX = 289; // 500-unit pointy-top hexes, as binned by the engine (stats/maps.py)
 
 /** Dimmed Summoner's Rift minimap with our portraits, gold safe lines, their jungler's red glow and threat zones. */
-export function MapView({ geometry: g, frame, side, layers, threats, showOurs = true, wards = null, drops = null, children }: MapViewProps) {
+export function MapView({ geometry: g, frame, side, layers, threats, showOurs = true, wards = null, drops = null, fights = null, children }: MapViewProps) {
   const S = g.size;
   const { minimap, champions } = useImages();
   const theirSide = side === "blue" ? "red" : "blue";
@@ -87,6 +89,18 @@ export function MapView({ geometry: g, frame, side, layers, threats, showOurs = 
     wards.gaps.forEach((gp, i) => {
       const [cx, cy] = xy([gp.x, gp.y]);
       els.push(<circle key={`gap-${i}`} cx={cx} cy={cy} r={700} fill="url(#gap-hatch)" stroke="var(--us)" strokeWidth={60} strokeDasharray="120 90" />);
+    });
+  }
+  if (fights && fights.length) {
+    const max = Math.max(...fights.map((f) => f.fights));
+    fights.forEach((f, i) => {
+      const k = f.fights / max;
+      if (k < 0.1) return;
+      const [cx, cy] = xy([f.x, f.y]);
+      els.push(<polygon key={`fh-${i}`} points={Array.from({ length: 6 }, (_, j) => {
+        const a = (Math.PI / 180) * (60 * j - 30);
+        return `${(cx + WARD_HEX * Math.cos(a)).toFixed(0)},${(cy + WARD_HEX * Math.sin(a)).toFixed(0)}`;
+      }).join(" ")} fill="var(--baron)" fillOpacity={0.12 + k * 0.6} />);
     });
   }
   if (drops && drops.length) {

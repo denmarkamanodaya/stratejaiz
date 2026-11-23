@@ -1,0 +1,151 @@
+<title>stratejaiz Baron and Teamfights</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: a Prep panel "Baron and teamfights" after Dragons and Herald. Left: Baron buff window (what they take in 3 min) vs league, and what they give up when we take it. Right: teamfight record by phase, fight-to-objective follow-ups, where fights happen. Coach Board tokens. */
+:root {
+  --bg: #0d1218; --panel: #141b24; --panel-2: #1a2330; --line: #243041; --fg: #e6edf5; --muted: #8696a9;
+  --us: #2fa8e6; --them: #e5534b; --gold: #d8b25a; --good: #3ecf8e; --warn: #f0a83a; --bad: #ef5d5d; --baron: #b06ce8;
+  --gold-soft: rgba(216,178,90,.14); --baron-soft: rgba(176,108,232,.16); --map-dim: .5;
+  --f-display: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
+  --f-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) {
+  --bg: #eef2f6; --panel: #ffffff; --panel-2: #f4f7fa; --line: #d8e0e9; --fg: #15202c; --muted: #56647a;
+  --us: #0f6fa6; --them: #c9342c; --gold: #8a6408; --good: #11784b; --warn: #8f5a05; --bad: #c73a3a; --baron: #7a3fb8;
+  --gold-soft: rgba(169,123,18,.10); --baron-soft: rgba(122,63,184,.10); --map-dim: .62; color-scheme: light; } }
+:root[data-theme="light"] {
+  --bg: #eef2f6; --panel: #ffffff; --panel-2: #f4f7fa; --line: #d8e0e9; --fg: #15202c; --muted: #56647a;
+  --us: #0f6fa6; --them: #c9342c; --gold: #8a6408; --good: #11784b; --warn: #8f5a05; --bad: #c73a3a; --baron: #7a3fb8;
+  --gold-soft: rgba(169,123,18,.10); --baron-soft: rgba(122,63,184,.10); --map-dim: .62; color-scheme: light; }
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font: 14px/1.5 var(--f-body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 20px 40px; }
+.wrap { width: 100%; display: grid; gap: 14px; }
+h1 { font: 700 26px/1 var(--f-display); margin: 0; }
+h2 { font: 700 15px/1 var(--f-display); letter-spacing: .07em; text-transform: uppercase; margin: 0; }
+.lbl { font: 600 11px/1 var(--f-display); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.meta { font-size: 12px; color: var(--muted); }
+.num { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+.n { font: 500 10px/1 var(--f-mono); color: var(--muted); padding: 2px 5px; border-radius: 4px; background: var(--panel-2); border: 1px solid var(--line); white-space: nowrap; }
+.n.low { border-style: dashed; color: var(--warn); }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; min-width: 0; }
+.ph { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.banner { justify-self: start; font: 600 11px var(--f-display); letter-spacing: .08em; text-transform: uppercase; color: var(--gold); border: 1px dashed var(--gold); border-radius: 99px; padding: 4px 10px; }
+.note { font-size: 12.5px; color: var(--muted); border-left: 3px solid var(--gold); padding: 6px 10px; background: var(--gold-soft); border-radius: 6px; }
+.ghost { opacity: .5; padding: 10px 14px; border: 1px dashed var(--line); border-radius: 12px; font: 600 12px var(--f-display); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
+.box { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: grid; gap: 10px; align-content: start; min-width: 0; }
+.headline { font-size: 15px; font-weight: 600; line-height: 1.35; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { font: 600 12px var(--f-body); color: var(--muted); background: var(--panel-2); border: 0; padding: 6px 10px; cursor: pointer; }
+.seg button[aria-pressed="true"] { color: var(--fg); background: var(--gold-soft); }
+.window { position: relative; height: 92px; border-radius: 10px; background: var(--panel); border: 1px solid var(--line); overflow: hidden; }
+.window .buff { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; background: linear-gradient(90deg, var(--baron-soft), transparent); }
+.tick { position: absolute; top: 8px; transform: translateX(-50%); display: grid; justify-items: center; gap: 3px; font-size: 11px; text-align: center; width: 92px; }
+.tick b { font: 700 18px/1 var(--f-display); }
+.axis { position: absolute; left: 8px; right: 8px; bottom: 8px; display: flex; justify-content: space-between; font: 500 10px var(--f-mono); color: var(--muted); }
+.cmp { display: grid; grid-template-columns: minmax(0, 1fr) 70px 70px 56px; gap: 8px; align-items: center; padding: 5px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+.cmp.head { font: 600 10px var(--f-display); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.up { color: var(--good); } .down { color: var(--bad); }
+.phases { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.phase { padding: 10px; border-radius: 9px; background: var(--panel); border: 1px solid var(--line); display: grid; gap: 4px; }
+.phase b { font: 700 22px/1.1 var(--f-display); }
+.fbar { height: 8px; border-radius: 99px; background: var(--us); overflow: hidden; }
+.fbar i { display: block; height: 100%; background: var(--them); }
+.follow { display: grid; grid-template-columns: 110px minmax(0, 1fr) 60px 56px; gap: 8px; align-items: center; font-size: 13px; padding: 3px 0; }
+.lb { height: 8px; border-radius: 99px; background: var(--panel); overflow: hidden; }
+.lb i { display: block; height: 100%; background: var(--them); }
+.mapbox { position: relative; aspect-ratio: 1; width: 100%; max-width: 300px; border-radius: 10px; overflow: hidden; background: var(--panel); border: 1px solid var(--line); }
+.mapbox img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: saturate(.3) brightness(var(--map-dim)); }
+.mapbox svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.split { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 12px; align-items: start; }
+button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+footer { font-size: 11px; color: var(--muted); max-width: 100ch; }
+@media (max-width: 1100px) { .cols, .split { grid-template-columns: minmax(0, 1fr); } }
+</style>
+
+<div class="wrap">
+  <div style="display:grid;gap:6px"><span class="lbl">Prep · Game plan</span><h1>Baron and teamfights</h1></div>
+  <span class="banner">Mock for review · example numbers, not GRID data</span>
+  <div class="note">Sources: every Baron kill (2.1k) and the "Hand of Baron" buff on each player (6.2k), towers, inhibitors and gold in the 3 minutes after; teamfights found from kill clusters (3+ kills within 15 s and about 2,500 units; multikills 6.6k and respawns 40.9k help with death timers). Proposed as one Prep panel after <b>Dragons and Herald</b>; key facts also feed the Late phase card, the if/then cards and Play.</div>
+  <div class="ghost">Dragons and Herald (unchanged)</div>
+
+  <section class="panel">
+    <div class="ph"><h2>Baron and teamfights</h2><span class="meta">Team B vs the league · options, not orders</span></div>
+    <div class="cols">
+      <div class="box">
+        <div class="ph" style="margin:0"><span class="lbl">Baron buff window (3:00)</span>
+          <div class="seg" role="group" aria-label="Who has Baron"><button type="button" data-b="theirs" aria-pressed="true">When they take it</button><button type="button" data-b="ours" aria-pressed="false">When their opponent takes it</button></div>
+        </div>
+        <div class="headline" id="bhead"></div>
+        <div class="window" id="window"></div>
+        <div>
+          <div class="cmp head"><span>During the buff</span><span>Team B</span><span>League</span><span>n</span></div>
+          <div id="cmp"></div>
+        </div>
+        <div class="phases" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+          <div class="phase"><span class="lbl">First Baron taken</span><b class="num">58%</b><span class="meta">of games with a Baron · league 50% <span class="n">n 118</span></span></div>
+          <div class="phase"><span class="lbl">Typical first Baron</span><b class="num">25:40</b><span class="meta">median · league 26:28 <span class="n">n 69</span></span></div>
+        </div>
+      </div>
+
+      <div class="box">
+        <span class="lbl">Teamfights (3+ kills within 15 s)</span>
+        <div class="headline">They win 61% of mid-game fights but only 44% after 26:00: their window is 14–26 min.</div>
+        <div class="phases" id="phases"></div>
+        <div class="split">
+          <div class="mapbox"><img id="mm" alt=""><svg id="fmap" viewBox="0 0 100 100" role="img" aria-label="Where their fights happen"></svg></div>
+          <div style="display:grid;gap:8px">
+            <span class="lbl">After a fight they win, within 60 s</span>
+            <div id="follow"></div>
+            <span class="lbl">After an ace (5 of one team down)</span>
+            <div class="meta">They take Baron 38% · Dragon 21% · Inhibitor 27% <span class="n">n 34</span></div>
+            <span class="lbl">Death timers</span>
+            <div class="meta">Their average time dead per death at 30:00+: <b class="num">48 s</b> · league 46 s <span class="n">n 212</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="note" style="margin-top:12px">Feeds into the plan: Late phase card "They convert Baron into 1.6 towers (n 69)"; if/then card "If they win a fight after 26:00 → Baron 38%"; a Play beat at their typical Baron; fight areas as a map layer.</div>
+  </section>
+  <div class="ghost">Lane by lane (unchanged)</div>
+
+  <footer>Mock for review only. Every number would come from GRID games with n; fewer than 10 is flagged. Fights are clusters of kills, not full combat logs. What pros did and how often it worked, not proof. stratejaiz isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</footer>
+</div>
+
+<script>
+const MAPIMG = null; // the review copy embeds the Data Dragon minimap here
+const $ = (id) => document.getElementById(id);
+const N = (n) => `<span class="n${n < 10 ? " low" : ""}">${n < 10 ? "⚠ " : ""}n ${n}</span>`;
+const BARON = {
+  theirs: { head: "They convert Baron into 1.6 towers and 0.7 inhibitors, and end the game during the buff 22% of the time.",
+    events: [[35, "1.6", "towers"], [60, "0.7", "inhibitors"], [85, "+3.1k", "gold swing"]],
+    rows: [["Towers taken", "1.6", "1.3", 69], ["Inhibitors taken", "0.7", "0.5", 69], ["Gold swing", "+3.1k", "+2.6k", 69], ["Game ended in the buff", "22%", "17%", 69], ["Kills while buffed", "3.4", "3.1", 69]] },
+  ours: { head: "When their opponent takes Baron, they lose 1.1 towers (league 1.3) and hold off the end 88% of the time.",
+    events: [[35, "1.1", "towers lost"], [60, "0.4", "inhibitors lost"], [85, "−2.2k", "gold swing"]],
+    rows: [["Towers lost", "1.1", "1.3", 49], ["Inhibitors lost", "0.4", "0.5", 49], ["Gold swing", "−2.2k", "−2.6k", 49], ["Game lost in the buff", "12%", "17%", 49], ["Kills they get back", "1.8", "1.5", 49]] },
+};
+let side = "theirs";
+function baron() {
+  const b = BARON[side];
+  $("bhead").textContent = b.head;
+  $("window").innerHTML = `<div class="buff"></div>` + b.events.map(([x, v, l]) => `<div class="tick" style="left:${x}%"><b class="num">${v}</b><span class="meta">${l}</span></div>`).join("") +
+    `<div class="axis"><span>Baron taken</span><span>1:00</span><span>2:00</span><span>buff ends 3:00</span></div>`;
+  $("cmp").innerHTML = b.rows.map(([k, v, l, n]) => { const good = side === "theirs" ? parseFloat(v.replace(/[^\d.-]/g, "")) >= parseFloat(l.replace(/[^\d.-]/g, "")) : parseFloat(v.replace(/[^\d.-]/g, "")) <= parseFloat(l.replace(/[^\d.-]/g, ""));
+    return `<div class="cmp"><span>${k}</span><b class="num ${good ? "up" : "down"}">${v}</b><span class="num meta">${l}</span>${N(n)}</div>`; }).join("");
+}
+document.querySelectorAll("[data-b]").forEach((b) => b.addEventListener("click", () => { side = b.dataset.b; document.querySelectorAll("[data-b]").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); baron(); }));
+baron();
+const PH = [["Laning 0–14", .52, 3.1, 142], ["Mid 14–26", .61, 4.8, 142], ["Late 26+", .44, 3.6, 96]];
+$("phases").innerHTML = PH.map(([p, w, f, n]) => `<div class="phase"><span class="lbl">${p}</span><b class="num ${w >= .5 ? "up" : "down"}">${Math.round(w * 100)}%</b><span class="fbar"><i style="width:${w * 100}%"></i></span><span class="meta">fights won · ${f} per game ${N(n)}</span></div>`).join("");
+const FOL = [["Tower", .44, 188], ["Dragon", .21, 188], ["Baron", .17, 188], ["Reset", .18, 188]];
+$("follow").innerHTML = FOL.map(([k, s, n]) => `<div class="follow"><span>${k}</span><span class="lb"><i style="width:${s * 100}%"></i></span><span class="num">${Math.round(s * 100)}%</span>${N(n)}</div>`).join("");
+let s = MAPIMG ? "" : `<rect width="100" height="100" fill="var(--panel)"/><path d="M8 92 L8 8 L92 8 M8 92 L92 92 L92 8 M10 90 L90 10" fill="none" stroke="var(--line)" stroke-width="4"/>`;
+[[66, 68, 9, .5], [34, 32, 8, .45], [50, 50, 7, .35], [72, 86, 5, .25], [20, 22, 4, .2]].forEach(([x, y, r, o]) => { s += `<circle cx="${x}" cy="${y}" r="${r}" fill="var(--them)" fill-opacity="${o}"/>`; });
+$("fmap").innerHTML = s;
+if (MAPIMG) $("mm").src = MAPIMG; else $("mm").hidden = true;
+</script>

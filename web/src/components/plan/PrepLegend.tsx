@@ -52,6 +52,12 @@ export function PrepLegend() {
         <div><dt>Herald drops</dt>
           <dd>Where and when they release Herald (the Eye of the Herald leaving their inventory), by lane, with what follows: a plate or tower in that lane within 90 s.
             The white dots on the map show the places; the Mid phase card and Play show their usual drop.</dd></div>
+        <div><dt>Baron buff window</dt>
+          <dd>What a team gets in the 3 minutes after Baron: towers, inhibitors, kills, the change in its gold lead, and how often the game ended.
+            "When the other team takes it" shows what they lose when defending.</dd></div>
+        <div><dt>Teamfight</dt>
+          <dd>3+ kills, each within 15 s and about 3,000 units of the previous one. Won = more kills than deaths in it; even fights count for neither side, so the league sits at 50%.
+            "After a fight they win": the winner's next tower, dragon, Baron or inhibitor within 60 s, else a reset. Ace = 5 different players of one team die in the fight.</dd></div>
         <div><dt><span className="info-btn" aria-hidden="true">i</span></dt>
           <dd>Hover or click for the full detail behind a number.</dd></div>
       </dl>

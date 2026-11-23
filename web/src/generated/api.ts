@@ -208,6 +208,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/fights/{team_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Fights */
+        get: operations["fights_v1_fights__team_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/items/clock": {
         parameters: {
             query?: never;
@@ -520,6 +537,38 @@ export interface components {
             team_wr?: number | null;
             /** Wr */
             wr: number | null;
+        };
+        /** BaronFirst */
+        BaronFirst: {
+            /** First S P50 */
+            first_s_p50: number | null;
+            /** Games */
+            games: number;
+            /** Low Data */
+            low_data: boolean;
+            /** Took First Share */
+            took_first_share: number | null;
+        };
+        /** BaronWindow */
+        BaronWindow: {
+            /** Barons */
+            barons: number;
+            /** Ended Share */
+            ended_share: number | null;
+            /** Inhibitors */
+            inhibitors: number | null;
+            /** Kills */
+            kills: number | null;
+            /** Kills Back */
+            kills_back: number | null;
+            /** Low Data */
+            low_data: boolean;
+            /** Swing */
+            swing: number | null;
+            /** Swing N */
+            swing_n: number;
+            /** Towers */
+            towers: number | null;
         };
         /** BuildOut */
         BuildOut: {
@@ -915,6 +964,92 @@ export interface components {
             soul_s_p50: number | null;
             /** Soul Share */
             soul_share: number | null;
+        };
+        /** FightHex */
+        FightHex: {
+            /** Fights */
+            fights: number;
+            /** Wins */
+            wins: number;
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+        };
+        /** FightPhase */
+        FightPhase: {
+            /** Dead S */
+            dead_s: number | null;
+            /** Deaths */
+            deaths: number;
+            /** Fights */
+            fights: number;
+            /** Games */
+            games: number;
+            /** League Dead S */
+            league_dead_s: number | null;
+            /** League Win Share */
+            league_win_share: number | null;
+            /** Losses */
+            losses: number;
+            /** Low Data */
+            low_data: boolean;
+            /** Per Game */
+            per_game: number | null;
+            /**
+             * Phase
+             * @enum {string}
+             */
+            phase: "laning" | "mid" | "late";
+            /** Win Share */
+            win_share: number | null;
+            /** Wins */
+            wins: number;
+        };
+        /** FightsOut */
+        FightsOut: {
+            after_ace: components["schemas"]["FollowUp"];
+            after_win: components["schemas"]["FollowUp"];
+            first: components["schemas"]["BaronFirst"] | null;
+            gave: components["schemas"]["BaronWindow"] | null;
+            /** Hexes */
+            hexes: components["schemas"]["FightHex"][];
+            league: components["schemas"]["BaronWindow"] | null;
+            league_after_win: components["schemas"]["FollowUp"];
+            league_first: components["schemas"]["BaronFirst"] | null;
+            /** Phases */
+            phases: components["schemas"]["FightPhase"][];
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "blue" | "red";
+            /** Team */
+            team: string;
+            /** Team Id */
+            team_id: string;
+            took: components["schemas"]["BaronWindow"] | null;
+        };
+        /** FollowShare */
+        FollowShare: {
+            /** N */
+            n: number;
+            /**
+             * Next
+             * @enum {string}
+             */
+            next: "tower" | "dragon" | "baron" | "inhibitor" | "reset";
+            /** Share */
+            share: number | null;
+        };
+        /** FollowUp */
+        FollowUp: {
+            /** Low Data */
+            low_data: boolean;
+            /** N */
+            n: number;
+            /** Next */
+            next: components["schemas"]["FollowShare"][];
         };
         /** FormPart */
         FormPart: {
@@ -2937,6 +3072,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    fights_v1_fights__team_id__get: {
+        parameters: {
+            query?: {
+                side?: "blue" | "red";
+            };
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FightsOut"];
                 };
             };
             /** @description Validation Error */

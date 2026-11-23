@@ -165,6 +165,16 @@ def run_checks(client: Client, password: str | None, auth_on: bool) -> list[Chec
         validate=lambda rows: _no_locked(rows, set(locked)),
     )
     record(
+        "Baron and teamfights",
+        "GET",
+        f"/v1/fights/{b}?side=red",
+        validate=lambda f: (
+            None
+            if f["took"] and len(f["phases"]) == 3 and f["after_win"]["n"] > 0
+            else "missing Baron window, phases or follow-ups"
+        ),
+    )
+    record(
         "dragons and Herald",
         "GET",
         f"/v1/dragons/{b}?side=red",

@@ -70,6 +70,12 @@ def load_silver(var_dir: Path) -> Silver:
 
     wards = _item_used("Control Ward")
     heralds = _item_used("Eye of the Herald")
+    respawns = (
+        events.filter(pl.col("type") == "game-respawned-player")
+        .select("game_id", "clock_s", pl.col("target_id").alias("player_id"))
+        .collect()
+        .join(keep, on="game_id")
+    )
     draft = pl.read_parquet(var_dir / "bronze" / "draft" / "*.parquet").join(keep, on="game_id")
     item_map = pl.read_parquet(st / "item_map.parquet").select(
         "patch", "grid_name", "class", "cost"
@@ -84,6 +90,7 @@ def load_silver(var_dir: Path) -> Silver:
         positions=positions,
         wards=wards,
         heralds=heralds,
+        respawns=respawns,
         item_map=item_map,
         champions=champions,
     )

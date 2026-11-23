@@ -985,3 +985,49 @@ def test_soul_goes_to_the_first_team_with_four_drakes_and_takes_the_third_drakes
     assert soul.to_dicts() == [
         {"game_id": "g", "team_id": "A", "soul_s": 1800, "element": "Infernal", "won": True}
     ]
+
+
+def test_fights_report_is_consistent_and_red_mirrors_fight_areas(real_app):
+    app, _ctx, (a, _) = real_app
+    blue = json.loads(call(app, "GET", f"/v1/fights/{a}?side=blue")[2])
+    red = json.loads(call(app, "GET", f"/v1/fights/{a}?side=red")[2])
+    for p in blue["phases"]:
+        assert p["wins"] + p["losses"] <= p["fights"]
+        if p["win_share"] is not None:
+            assert abs(p["win_share"] - p["wins"] / (p["wins"] + p["losses"])) < 1e-3
+        assert p["league_win_share"] == 0.5  # every decided fight is one win and one loss
+    for f in (blue["after_win"], blue["after_ace"]):
+        assert sum(x["n"] for x in f["next"]) == f["n"]
+    assert blue["after_ace"]["n"] <= blue["after_win"]["n"]
+    assert 0 <= blue["took"]["ended_share"] <= 1
+    assert {(14800 - h["x"], 14800 - h["y"]) for h in blue["hexes"]} == {
+        (h["x"], h["y"]) for h in red["hexes"]
+    }
+    assert call(app, "GET", "/v1/fights/nope")[0] == 422
+
+
+def test_kills_chain_into_one_fight_and_the_side_with_more_kills_wins():
+    import polars as pl
+
+    from stratejaiz.stats.fights import fights
+
+    class S:
+        games = pl.DataFrame(
+            {"game_id": ["g"], "patch": ["16.1"], "blue_team_id": ["A"], "red_team_id": ["B"]}
+        )
+        kills = pl.DataFrame(
+            {
+                "game_id": ["g"] * 5,
+                "clock_s": [1000, 1006, 1012, 1015, 1200],
+                "killer_team_id": ["A", "A", "B", "A", "B"],
+                "victim_id": ["b1", "b2", "a1", "b3", "a2"],
+                "x": [7000.0, 7200.0, 7400.0, 7300.0, 2000.0],
+                "y": [7000.0, 7100.0, 7300.0, 7200.0, 2000.0],
+            }
+        )
+
+    per = fights(S()).sort("team_id")
+    assert per.height == 2  # one fight seen by both teams; the lone 20:00 kill is not a fight
+    a, b = per.to_dicts()
+    assert (a["kills"], a["deaths"], a["won"]) == (3, 1, True)
+    assert (b["kills"], b["deaths"], b["won"]) == (1, 3, False)
