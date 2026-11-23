@@ -1602,6 +1602,276 @@
     "title": "DrakeSummary",
     "type": "object"
    },
+   "Duel": {
+    "properties": {
+     "ours": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DuelSide"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "role": {
+      "enum": [
+       "top",
+       "jungle",
+       "mid",
+       "bot",
+       "support"
+      ],
+      "title": "Role",
+      "type": "string"
+     },
+     "theirs": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DuelSide"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "role",
+     "ours",
+     "theirs"
+    ],
+    "title": "Duel",
+    "type": "object"
+   },
+   "DuelMetric": {
+    "properties": {
+     "better": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Better"
+     },
+     "metric": {
+      "enum": [
+       "cs",
+       "gold",
+       "damage",
+       "vision",
+       "kp",
+       "deaths"
+      ],
+      "title": "Metric",
+      "type": "string"
+     },
+     "rel": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rel"
+     },
+     "role_avg": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Role Avg"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     }
+    },
+    "required": [
+     "metric",
+     "value",
+     "role_avg",
+     "rel",
+     "better"
+    ],
+    "title": "DuelMetric",
+    "type": "object"
+   },
+   "DuelSide": {
+    "properties": {
+     "champion": {
+      "title": "Champion",
+      "type": "string"
+     },
+     "games": {
+      "title": "Games",
+      "type": "integer"
+     },
+     "low_data": {
+      "title": "Low Data",
+      "type": "boolean"
+     },
+     "metrics": {
+      "items": {
+       "$ref": "#/components/schemas/DuelMetric"
+      },
+      "title": "Metrics",
+      "type": "array"
+     },
+     "player": {
+      "title": "Player",
+      "type": "string"
+     },
+     "player_id": {
+      "title": "Player Id",
+      "type": "string"
+     },
+     "role_games": {
+      "title": "Role Games",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "player_id",
+     "player",
+     "champion",
+     "games",
+     "role_games",
+     "low_data",
+     "metrics"
+    ],
+    "title": "DuelSide",
+    "type": "object"
+   },
+   "DuelsOut": {
+    "properties": {
+     "duels": {
+      "items": {
+       "$ref": "#/components/schemas/Duel"
+      },
+      "title": "Duels",
+      "type": "array"
+     },
+     "scope": {
+      "enum": [
+       "all",
+       "champion"
+      ],
+      "title": "Scope",
+      "type": "string"
+     },
+     "standouts": {
+      "items": {
+       "$ref": "#/components/schemas/Standout"
+      },
+      "title": "Standouts",
+      "type": "array"
+     }
+    },
+    "required": [
+     "scope",
+     "duels",
+     "standouts"
+    ],
+    "title": "DuelsOut",
+    "type": "object"
+   },
+   "DuelsRequest": {
+    "additionalProperties": false,
+    "description": "Match inputs plus the scope: all of a player's games, or only on this champion.",
+    "properties": {
+     "game_number": {
+      "default": 1,
+      "maximum": 5.0,
+      "minimum": 1.0,
+      "title": "Game Number",
+      "type": "integer"
+     },
+     "our_team": {
+      "maxLength": 20,
+      "minLength": 1,
+      "title": "Our Team",
+      "type": "string"
+     },
+     "ours": {
+      "items": {
+       "$ref": "#/components/schemas/Pick"
+      },
+      "maxItems": 5,
+      "minItems": 5,
+      "title": "Ours",
+      "type": "array"
+     },
+     "scope": {
+      "default": "all",
+      "enum": [
+       "all",
+       "champion"
+      ],
+      "title": "Scope",
+      "type": "string"
+     },
+     "series_picks": {
+      "items": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "maxItems": 4,
+      "title": "Series Picks",
+      "type": "array"
+     },
+     "side": {
+      "default": "blue",
+      "enum": [
+       "blue",
+       "red"
+      ],
+      "title": "Side",
+      "type": "string"
+     },
+     "their_team": {
+      "maxLength": 20,
+      "minLength": 1,
+      "title": "Their Team",
+      "type": "string"
+     },
+     "theirs": {
+      "items": {
+       "$ref": "#/components/schemas/Pick"
+      },
+      "maxItems": 5,
+      "minItems": 5,
+      "title": "Theirs",
+      "type": "array"
+     }
+    },
+    "required": [
+     "our_team",
+     "their_team",
+     "ours",
+     "theirs"
+    ],
+    "title": "DuelsRequest",
+    "type": "object"
+   },
    "FightHex": {
     "properties": {
      "fights": {
@@ -5490,6 +5760,111 @@
     "title": "SpikesOut",
     "type": "object"
    },
+   "Standout": {
+    "properties": {
+     "better": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Better"
+     },
+     "champion": {
+      "title": "Champion",
+      "type": "string"
+     },
+     "games": {
+      "title": "Games",
+      "type": "integer"
+     },
+     "metric": {
+      "enum": [
+       "cs",
+       "gold",
+       "damage",
+       "vision",
+       "kp",
+       "deaths"
+      ],
+      "title": "Metric",
+      "type": "string"
+     },
+     "player": {
+      "title": "Player",
+      "type": "string"
+     },
+     "rel": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rel"
+     },
+     "role": {
+      "enum": [
+       "top",
+       "jungle",
+       "mid",
+       "bot",
+       "support"
+      ],
+      "title": "Role",
+      "type": "string"
+     },
+     "role_avg": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Role Avg"
+     },
+     "team": {
+      "enum": [
+       "ours",
+       "theirs"
+      ],
+      "title": "Team",
+      "type": "string"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     }
+    },
+    "required": [
+     "metric",
+     "value",
+     "role_avg",
+     "rel",
+     "better",
+     "team",
+     "role",
+     "player",
+     "champion",
+     "games"
+    ],
+    "title": "Standout",
+    "type": "object"
+   },
    "StateRequest": {
     "additionalProperties": false,
     "properties": {
@@ -7988,6 +8363,44 @@
      }
     },
     "summary": "Match Plan"
+   }
+  },
+  "/v1/match/players": {
+   "post": {
+    "operationId": "match_players_v1_match_players_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DuelsRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DuelsOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Match Players"
    }
   },
   "/v1/match/prep": {

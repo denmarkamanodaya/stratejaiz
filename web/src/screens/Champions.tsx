@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
 import { ChampionCard } from "../components/ChampionCard";
-import { ChampionsLegend } from "../components/ChampionsLegend";
 import { Portrait } from "../components/Icons";
 import { Icon } from "../components/ui/Icon";
 import { N } from "../components/ui/N";
@@ -122,7 +121,6 @@ export function ChampionsScreen({ locked }: { meta: Meta; locked: string[] }) {
         {data && ` ${data.rows.length} champions appear in these drafts.`}
       </div>
     </section>
-    <ChampionsLegend />
     </div>
   );
 }

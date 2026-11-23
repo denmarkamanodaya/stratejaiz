@@ -8,6 +8,7 @@ import { prepExportParams } from "./lib/exports";
 import { ChampionsScreen } from "./screens/Champions";
 import { DraftBoardScreen } from "./screens/DraftBoard";
 import { PrepHeader } from "./components/plan/PrepHeader";
+import { LEGENDS, LegendDrawer } from "./components/shell/LegendDrawer";
 import { loadSetup, MatchPrepScreen, saveSetup } from "./screens/MatchPrep";
 import { ReviewScreen } from "./screens/Review";
 import { SettingsScreen } from "./screens/Settings";
@@ -40,6 +41,8 @@ export function App() {
   const [setup, setSetup] = useState<SetupState | null>(null);
   const [showN, setShowN] = useState(readShowN);
   const [editMatchup, setEditMatchup] = useState(false);
+  const [legendOpen, setLegendOpen] = useState(false);
+  useEffect(() => setLegendOpen(false), [screen]);
 
   useEffect(() => {
     const ctrl = new AbortController();
@@ -85,6 +88,7 @@ export function App() {
             <label className="switch" htmlFor="showN">
               <input type="checkbox" id="showN" checked={showN} onChange={(e) => setShowN(e.target.checked)} /> Show sample sizes
             </label>
+            {LEGENDS[screen] && <button className="iconbtn" type="button" onClick={() => setLegendOpen(true)} aria-haspopup="dialog"><Icon name="help" />Legend</button>}
             <button className="iconbtn" type="button" onClick={toggleTheme}><Icon name="sun" />Theme</button>
             {exports.map((x) => <a key={x.label} className="iconbtn" href={x.href} download={x.file}><Icon name="download" />{x.label}</a>)}
           </div>
@@ -109,6 +113,7 @@ export function App() {
             and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot
             Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.
           </footer>
+          <LegendDrawer screen={screen} open={legendOpen} onClose={() => setLegendOpen(false)} />
         </main>
       </div>
     </ImagesContext.Provider>

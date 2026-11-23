@@ -276,6 +276,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/match/players": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Match Players */
+        post: operations["match_players_v1_match_players_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/match/prep": {
         parameters: {
             query?: never;
@@ -964,6 +981,94 @@ export interface components {
             soul_s_p50: number | null;
             /** Soul Share */
             soul_share: number | null;
+        };
+        /** Duel */
+        Duel: {
+            ours: components["schemas"]["DuelSide"] | null;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "top" | "jungle" | "mid" | "bot" | "support";
+            theirs: components["schemas"]["DuelSide"] | null;
+        };
+        /** DuelMetric */
+        DuelMetric: {
+            /** Better */
+            better: boolean | null;
+            /**
+             * Metric
+             * @enum {string}
+             */
+            metric: "cs" | "gold" | "damage" | "vision" | "kp" | "deaths";
+            /** Rel */
+            rel: number | null;
+            /** Role Avg */
+            role_avg: number | null;
+            /** Value */
+            value: number | null;
+        };
+        /** DuelSide */
+        DuelSide: {
+            /** Champion */
+            champion: string;
+            /** Games */
+            games: number;
+            /** Low Data */
+            low_data: boolean;
+            /** Metrics */
+            metrics: components["schemas"]["DuelMetric"][];
+            /** Player */
+            player: string;
+            /** Player Id */
+            player_id: string;
+            /** Role Games */
+            role_games: number;
+        };
+        /** DuelsOut */
+        DuelsOut: {
+            /** Duels */
+            duels: components["schemas"]["Duel"][];
+            /**
+             * Scope
+             * @enum {string}
+             */
+            scope: "all" | "champion";
+            /** Standouts */
+            standouts: components["schemas"]["Standout"][];
+        };
+        /**
+         * DuelsRequest
+         * @description Match inputs plus the scope: all of a player's games, or only on this champion.
+         */
+        DuelsRequest: {
+            /**
+             * Game Number
+             * @default 1
+             */
+            game_number: number;
+            /** Our Team */
+            our_team: string;
+            /** Ours */
+            ours: components["schemas"]["Pick"][];
+            /**
+             * Scope
+             * @default all
+             * @enum {string}
+             */
+            scope: "all" | "champion";
+            /** Series Picks */
+            series_picks?: string[][];
+            /**
+             * Side
+             * @default blue
+             * @enum {string}
+             */
+            side: "blue" | "red";
+            /** Their Team */
+            their_team: string;
+            /** Theirs */
+            theirs: components["schemas"]["Pick"][];
         };
         /** FightHex */
         FightHex: {
@@ -2156,6 +2261,38 @@ export interface components {
             /** Windows */
             windows: components["schemas"]["SpikeWindow"][];
         };
+        /** Standout */
+        Standout: {
+            /** Better */
+            better: boolean | null;
+            /** Champion */
+            champion: string;
+            /** Games */
+            games: number;
+            /**
+             * Metric
+             * @enum {string}
+             */
+            metric: "cs" | "gold" | "damage" | "vision" | "kp" | "deaths";
+            /** Player */
+            player: string;
+            /** Rel */
+            rel: number | null;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "top" | "jungle" | "mid" | "bot" | "support";
+            /** Role Avg */
+            role_avg: number | null;
+            /**
+             * Team
+             * @enum {string}
+             */
+            team: "ours" | "theirs";
+            /** Value */
+            value: number | null;
+        };
         /** StateRequest */
         StateRequest: {
             /** Our Team */
@@ -3218,6 +3355,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GamePlanOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    match_players_v1_match_players_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DuelsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DuelsOut"];
                 };
             };
             /** @description Validation Error */

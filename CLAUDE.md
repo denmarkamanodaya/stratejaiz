@@ -39,7 +39,7 @@ end-to-end checks green (26). Added after PU: Champions screen (D-100), team-by-
 desktop-only cleanup (D-102), Orgs screen (D-103), Draft analysis (D-104), basis-only scoring
 (D-105: lanes and counters need 10+ games of the pairing), picking from the Draft Score with board tabs
 (D-106), the Draft legend (D-107), a central usage score with a Settings screen and quick-load lineups
-(D-108), and lane estimates that blend matchup games with player form, with designed tooltip cards (D-109), Prep rebuilt as a Game plan (D-110) Play the plan, a narrated story on the scrubber (D-111), Counter folded into Champions with a legend (D-112, D-113), no team logos (D-114), a vision map of their control wards on the Prep map (D-115), dragon soul by element plus Herald drops (D-116), Baron conversion plus teamfights (D-117), and their fight follow-ups as if/then cards plus a Baron Play beat (D-118).
+(D-108), and lane estimates that blend matchup games with player form, with designed tooltip cards (D-109), Prep rebuilt as a Game plan (D-110) Play the plan, a narrated story on the scrubber (D-111), Counter folded into Champions with a legend (D-112, D-113), no team logos (D-114), a vision map of their control wards on the Prep map (D-115), dragon soul by element plus Herald drops (D-116), Baron conversion plus teamfights (D-117), and their fight follow-ups as if/then cards plus a Baron Play beat (D-118), player duels against the role average (D-119), legend drawers on every legend screen (D-120), and Prep Studio: four calm pages with one main visual each (D-121).
 Tunable values live in `var/settings.json` (defaults in `engine/src/stratejaiz/settings.py`). Screens in rail order:
 Champs (with counters, D-112), Orgs, Draft, Prep, Review, Settings. Open: more interface refinements (owner-led), PA (Turnaround),
 AWS deploy (waits on the owner), P9, PR, P10. The phase table
@@ -68,7 +68,7 @@ uv run stratejaiz build      # data repo → var/bronze → var/silver → var/s
 uv run stratejaiz train      # var/gold → var/models
 uv run stratejaiz eval       # metrics → docs/eval/
 uv run stratejaiz serve      # FastAPI + built SPA on :8000 (cd web && npm run build first)
-uv run stratejaiz e2e --spawn     # end-to-end HTTP checks (34) against a throwaway local server
+uv run stratejaiz e2e --spawn     # end-to-end HTTP checks (35) against a throwaway local server
 uv run stratejaiz package         # deploy bundle (gold + models + static + icons) → var/deploy/bundle
 bash scripts/e2e-image.sh         # same checks against the Docker image
 uv run stratejaiz openapi --out web/openapi.json && (cd web && npm run gen:api)   # regenerate TS types

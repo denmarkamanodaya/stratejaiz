@@ -1,0 +1,141 @@
+<title>stratejaiz Player Benchmarks</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: a Prep panel "Player duels" after Lane by lane. Headline standouts, then one row per role: our player | metric bars mirrored around the role average | their player. Coach Board tokens. */
+:root {
+  --bg: #0d1218; --panel: #141b24; --panel-2: #1a2330; --line: #243041; --fg: #e6edf5; --muted: #8696a9;
+  --us: #2fa8e6; --them: #e5534b; --gold: #d8b25a; --good: #3ecf8e; --warn: #f0a83a; --bad: #ef5d5d;
+  --us-soft: rgba(47,168,230,.16); --them-soft: rgba(229,83,75,.16); --gold-soft: rgba(216,178,90,.14);
+  --f-display: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
+  --f-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) {
+  --bg: #eef2f6; --panel: #ffffff; --panel-2: #f4f7fa; --line: #d8e0e9; --fg: #15202c; --muted: #56647a;
+  --us: #0f6fa6; --them: #c9342c; --gold: #8a6408; --good: #11784b; --warn: #8f5a05; --bad: #c73a3a;
+  --us-soft: rgba(22,131,194,.12); --them-soft: rgba(201,52,44,.1); --gold-soft: rgba(169,123,18,.10); color-scheme: light; } }
+:root[data-theme="light"] {
+  --bg: #eef2f6; --panel: #ffffff; --panel-2: #f4f7fa; --line: #d8e0e9; --fg: #15202c; --muted: #56647a;
+  --us: #0f6fa6; --them: #c9342c; --gold: #8a6408; --good: #11784b; --warn: #8f5a05; --bad: #c73a3a;
+  --us-soft: rgba(22,131,194,.12); --them-soft: rgba(201,52,44,.1); --gold-soft: rgba(169,123,18,.10); color-scheme: light; }
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font: 14px/1.5 var(--f-body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 20px 40px; }
+.wrap { width: 100%; display: grid; gap: 14px; }
+h1 { font: 700 26px/1 var(--f-display); margin: 0; }
+h2 { font: 700 15px/1 var(--f-display); letter-spacing: .07em; text-transform: uppercase; margin: 0; }
+.lbl { font: 600 11px/1 var(--f-display); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.meta { font-size: 12px; color: var(--muted); }
+.num { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+.n { font: 500 10px/1 var(--f-mono); color: var(--muted); padding: 2px 5px; border-radius: 4px; background: var(--panel-2); border: 1px solid var(--line); white-space: nowrap; }
+.n.low { border-style: dashed; color: var(--warn); }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; min-width: 0; }
+.ph { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.banner { justify-self: start; font: 600 11px var(--f-display); letter-spacing: .08em; text-transform: uppercase; color: var(--gold); border: 1px dashed var(--gold); border-radius: 99px; padding: 4px 10px; }
+.note { font-size: 12.5px; color: var(--muted); border-left: 3px solid var(--gold); padding: 6px 10px; background: var(--gold-soft); border-radius: 6px; }
+.ghost { opacity: .5; padding: 10px 14px; border: 1px dashed var(--line); border-radius: 12px; font: 600 12px var(--f-display); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { font: 600 12px var(--f-body); color: var(--muted); background: var(--panel-2); border: 0; padding: 6px 10px; cursor: pointer; }
+.seg button[aria-pressed="true"] { color: var(--fg); background: var(--gold-soft); }
+.stand { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; margin-bottom: 12px; }
+.st { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; padding: 10px; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--line); }
+.st .ic { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; font: 700 14px var(--f-display); }
+.st.them .ic { background: var(--them-soft); color: var(--them); }
+.st.us .ic { background: var(--us-soft); color: var(--us); }
+.st b { display: block; font-size: 13.5px; font-weight: 600; }
+.st p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+.duel { display: grid; grid-template-columns: 210px minmax(0, 1fr) 210px; gap: 14px; align-items: center; padding: 12px 4px; border-bottom: 1px solid var(--line); }
+.duel:last-child { border-bottom: 0; }
+.who { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.who.r { flex-direction: row-reverse; text-align: right; }
+.port { width: 40px; height: 40px; border-radius: 8px; border: 2px solid var(--us); background: var(--panel-2); display: grid; place-items: center; font: 700 11px var(--f-display); flex: none; }
+.port.t { border-color: var(--them); }
+.who b { display: block; font-weight: 600; }
+.role { font: 700 11px var(--f-display); letter-spacing: .08em; color: var(--muted); }
+.metrics { display: grid; gap: 3px; }
+.m { display: grid; grid-template-columns: 70px minmax(0, 1fr) 118px minmax(0, 1fr) 70px; gap: 8px; align-items: center; font-size: 12px; }
+.m .k { text-align: center; font: 600 10px var(--f-display); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.m .v { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+.m .v.l { text-align: right; }
+.bar { position: relative; height: 10px; background: var(--panel-2); border-radius: 99px; }
+.bar i { position: absolute; top: 0; bottom: 0; border-radius: 99px; }
+.bar.l i { right: 0; background: var(--us); }
+.bar.r i { left: 0; background: var(--them); }
+.bar.neg i { opacity: .45; }
+.mid { border-left: 2px solid var(--fg); height: 12px; }
+.pp { font: 600 10px var(--f-mono); }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 11px; color: var(--muted); margin-top: 8px; }
+button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+footer { font-size: 11px; color: var(--muted); max-width: 100ch; }
+@media (max-width: 1100px) { .duel { grid-template-columns: minmax(0, 1fr); } .who.r { flex-direction: row; text-align: left; } }
+</style>
+
+<div class="wrap">
+  <div style="display:grid;gap:6px"><span class="lbl">Prep · Game plan</span><h1>Player duels</h1></div>
+  <span class="banner">Mock for review · example numbers, not GRID data</span>
+  <div class="note">Source: each player's end-of-game numbers in every pro game (CS, gold, total damage, damage taken, vision score, deaths, and kill participation from kill assists), per minute, compared with the average for their role. Stored by the engine already but never shown. Proposed as one Prep panel after <b>Lane by lane</b>; the same numbers can sit on Orgs player cards.</div>
+  <div class="ghost">Lane by lane (unchanged)</div>
+
+  <section class="panel">
+    <div class="ph"><h2>Player duels</h2>
+      <div class="seg" role="group" aria-label="Games"><button type="button" data-s="all" aria-pressed="true">All their games</button><button type="button" data-s="champ" aria-pressed="false">On this champion</button></div>
+    </div>
+    <div class="stand" id="stand"></div>
+    <div id="duels"></div>
+    <div class="legend">
+      <span>Bars: % above or below the average for that role (centre line = role average)</span>
+      <span><span style="color:var(--us)">■</span> our player</span><span><span style="color:var(--them)">■</span> their player</span>
+      <span>Faded bar: below the role average · deaths: shorter is better</span>
+    </div>
+  </section>
+  <footer>Mock for review only. Every number would come from GRID games with n; fewer than 10 games is flagged. Damage counts all targets (champions, minions, structures), as GRID records it. What pros did, not proof. stratejaiz isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</footer>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const N = (n) => `<span class="n${n < 10 ? " low" : ""}">${n < 10 ? "⚠ " : ""}n ${n}</span>`;
+// metric key, label, role averages per role, format digits, lower is better
+const METRICS = [["cs", "CS / min", 1], ["gpm", "Gold / min", 0], ["dmg", "Damage / min", 0], ["vis", "Vision / min", 2], ["kp", "Kill part.", 0], ["deaths", "Deaths", 1]];
+const AVG = { top: { cs: 8.2, gpm: 386, dmg: 5467, vis: 1.11, kp: 52, deaths: 2.9 }, jungle: { cs: 6.6, gpm: 367, dmg: 8390, vis: 1.58, kp: 66, deaths: 2.84 },
+  mid: { cs: 8.9, gpm: 409, dmg: 6111, vis: 1.18, kp: 61, deaths: 2.67 }, bot: { cs: 9.6, gpm: 451, dmg: 7140, vis: 1.21, kp: 63, deaths: 2.28 }, support: { cs: 1.2, gpm: 251, dmg: 622, vis: 3.76, kp: 71, deaths: 3.25 } };
+const DUELS = {
+  all: [
+    ["top", ["Player T1", "Gnar", { cs: 8.6, gpm: 398, dmg: 5810, vis: 1.02, kp: 49, deaths: 2.6 }, 142], ["Player T2", "Rumble", { cs: 8.4, gpm: 402, dmg: 6240, vis: 1.08, kp: 55, deaths: 3.1 }, 142]],
+    ["jungle", ["Player J1", "Vi", { cs: 6.3, gpm: 360, dmg: 8010, vis: 1.71, kp: 71, deaths: 2.7 }, 142], ["Player J2", "Pantheon", { cs: 6.9, gpm: 378, dmg: 8900, vis: 1.44, kp: 68, deaths: 3.0 }, 142]],
+    ["mid", ["Player M1", "Taliyah", { cs: 9.3, gpm: 421, dmg: 6650, vis: 1.25, kp: 63, deaths: 2.4 }, 140], ["Player M2", "Azir", { cs: 9.1, gpm: 415, dmg: 6380, vis: 1.12, kp: 59, deaths: 2.5 }, 142]],
+    ["bot", ["Player B1", "Ashe", { cs: 9.4, gpm: 444, dmg: 6900, vis: 1.30, kp: 60, deaths: 2.1 }, 142], ["Player B2", "Kai'Sa", { cs: 10.7, gpm: 482, dmg: 7720, vis: 1.15, kp: 66, deaths: 2.0 }, 142]],
+    ["support", ["Player S1", "Alistar", { cs: 1.1, gpm: 248, dmg: 590, vis: 4.10, kp: 74, deaths: 3.1 }, 142], ["Player S2", "Rell", { cs: 1.2, gpm: 255, dmg: 640, vis: 3.08, kp: 69, deaths: 3.4 }, 142]],
+  ],
+};
+DUELS.champ = DUELS.all.map(([role, a, b]) => [role, [a[0], a[1], Object.fromEntries(Object.entries(a[2]).map(([k, v]) => [k, v * 1.03])), Math.max(3, Math.round(a[3] / 9))], [b[0], b[1], Object.fromEntries(Object.entries(b[2]).map(([k, v]) => [k, v * 1.05])), Math.max(4, Math.round(b[3] / 7))]]);
+let scope = "all";
+const fmt = (v, d) => (d ? v.toFixed(d) : Math.round(v).toLocaleString());
+function render() {
+  $("stand").innerHTML = [
+    ["them", "!", "Their bot laner out-farms the role", "10.7 CS/min, +11% vs the bot average (n 142). Expect Kai'Sa ahead on items by 20:00."],
+    ["them", "!", "Their support wards 18% below the role", "3.08 vision/min vs 3.76 (n 142). Their side of the river is often dark."],
+    ["us", "+", "Our jungler joins more kills", "71% kill participation vs their 68% and a role 66%."],
+  ].map(([cls, ic, b, p]) => `<div class="st ${cls}"><span class="ic">${ic}</span><div><b>${b}</b><p>${p}</p></div></div>`).join("");
+  $("duels").innerHTML = DUELS[scope].map(([role, a, b]) => {
+    const rows = METRICS.map(([k, label, d]) => {
+      const avg = AVG[role][k]; const lower = k === "deaths";
+      const rel = (v) => (v - avg) / avg; const ra = rel(a[2][k]), rb = rel(b[2][k]);
+      const w = (r) => Math.min(100, Math.abs(r) * 250);
+      const good = (r) => (lower ? r <= 0 : r >= 0);
+      return `<div class="m"><span class="v l">${fmt(a[2][k], d)}${k === "kp" ? "%" : ""} <span class="pp ${good(ra) ? "" : "meta"}">${ra >= 0 ? "+" : "−"}${Math.abs(Math.round(ra * 100))}%</span></span>
+        <span class="bar l ${good(ra) ? "" : "neg"}"><i style="width:${w(ra)}%"></i></span><span class="k">${label}<br><span class="meta">role ${fmt(avg, d)}${k === "kp" ? "%" : ""}</span></span>
+        <span class="bar r ${good(rb) ? "" : "neg"}"><i style="width:${w(rb)}%"></i></span><span class="v"><span class="pp ${good(rb) ? "" : "meta"}">${rb >= 0 ? "+" : "−"}${Math.abs(Math.round(rb * 100))}%</span> ${fmt(b[2][k], d)}${k === "kp" ? "%" : ""}</span></div>`;
+    }).join("");
+    return `<div class="duel">
+      <div class="who"><span class="port">${a[1].slice(0, 3)}</span><div><span class="role">${role.toUpperCase()}</span><b>${a[0]}</b><span class="meta">${a[1]} · ${N(a[3])}</span></div></div>
+      <div class="metrics">${rows}</div>
+      <div class="who r"><span class="port t">${b[1].slice(0, 3)}</span><div><span class="role">${role.toUpperCase()}</span><b>${b[0]}</b><span class="meta">${N(b[3])} · ${b[1]}</span></div></div>
+    </div>`;
+  }).join("");
+}
+document.querySelectorAll("[data-s]").forEach((b) => b.addEventListener("click", () => { scope = b.dataset.s; document.querySelectorAll("[data-s]").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); render(); }));
+render();
+</script>

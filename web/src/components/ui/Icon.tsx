@@ -24,6 +24,24 @@ const PATHS = {
   settings: <><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></>,
   upload: <><path d="M12 16V4M7 9l5-5 5 5" /><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" /></>,
   edit: <path d="M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4" />,
+  swords: <path d="M4 4l9 9M20 4l-9 9M6 16l-2 2 2 2 2-2M18 16l2 2-2 2-2-2M8 14l2 2M16 14l-2 2" />,
+  skull: <><path d="M5 11a7 7 0 1 1 14 0c0 2-1 3-2 4v3H7v-3c-1-1-2-2-2-4z" /><circle cx="9.5" cy="11" r="1.5" /><circle cx="14.5" cy="11" r="1.5" /><path d="M10 18v2M14 18v2" /></>,
+  coin: <><ellipse cx="12" cy="8" rx="7" ry="3" /><path d="M5 8v4c0 1.7 3.1 3 7 3s7-1.3 7-3V8M5 12v4c0 1.7 3.1 3 7 3s7-1.3 7-3v-4" /></>,
+  cs: <path d="M5 19 15 9M13 5c4 0 6 2 6 6-2 0-4-1-6-3s-2-3 0-3z" />,
+  clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
+  shield: <path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z" />,
+  flame: <path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 3-7 1 2 2 2 3 1-1-2-1-3 0-5z" />,
+  target: <><circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="4" /></>,
+  plan: <><path d="M4 6h10M4 12h16M4 18h7" /><circle cx="18" cy="6" r="2" /></>,
+  ifthen: <path d="M5 5v6a3 3 0 0 0 3 3h11M15 10l4 4-4 4" />,
+  help: <><circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 0 1 5 .3c0 1.7-2.5 2-2.5 3.7M12 17h.01" /></>,
+  lane: <path d="M4 20 20 4M4 4v16h16" />,
+  jungle: <><path d="M12 21v-6M7 15h10l-5-10z" /><path d="M5 18h14" /></>,
+  gap: <circle cx="12" cy="12" r="8" strokeDasharray="3 3" />,
+  safe: <path d="M3 12h18" strokeDasharray="3 3" />,
+  threat: <><circle cx="12" cy="12" r="8" /><path d="M12 8v5M12 16h.01" /></>,
+  inhib: <><path d="M12 3l6 6-6 12-6-12z" /><path d="M6 9h12" /></>,
+  layers: <><path d="M12 3 3 8l9 5 9-5z" /><path d="m3 13 9 5 9-5" /></>,
 } as const;
 
 export type IconName = keyof typeof PATHS;
@@ -39,7 +57,7 @@ export function Icon({ name, label }: { name: IconName; label?: string }) {
 
 const ACTION_ICON: Record<string, IconName> = {
   dragon: "dragon", baron: "baron", herald: "herald", grubs: "grubs", void_grub: "grubs",
-  tower_top: "tower", tower_mid: "tower", tower_bot: "tower", tower: "tower", reset_farm: "reset", skirmish: "skirmish",
+  tower_top: "tower", tower_mid: "tower", tower_bot: "tower", tower: "tower", reset_farm: "reset", reset: "reset", skirmish: "skirmish", inhibitor: "inhib",
 };
 
 /** Icon for a planner action or objective key (`ACTION_LABEL` keys in lib/format.ts). */

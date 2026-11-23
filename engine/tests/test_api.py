@@ -1039,3 +1039,60 @@ def test_kills_chain_into_one_fight_and_the_side_with_more_kills_wins():
     a, b = per.to_dicts()
     assert (a["kills"], a["deaths"], a["won"]) == (3, 1, True)
     assert (b["kills"], b["deaths"], b["won"]) == (1, 3, False)
+
+
+def test_player_duels_compare_with_the_role_average_and_standouts_follow_the_rule(real_app):
+    from stratejaiz.advise.bench import STANDOUT
+
+    app, ctx, (a, b) = real_app
+    ours, theirs = _real_comps(ctx)
+    body = {"our_team": a, "their_team": b, "ours": ours, "theirs": theirs}
+    out = json.loads(call(app, "POST", "/v1/match/players", body)[2])
+    assert [d["role"] for d in out["duels"]] == ["top", "jungle", "mid", "bot", "support"]
+    for d in out["duels"]:
+        for side in (d["ours"], d["theirs"]):
+            if not side:
+                continue
+            for m in side["metrics"]:
+                if m["rel"] is not None:
+                    assert abs(m["rel"] - (m["value"] - m["role_avg"]) / m["role_avg"]) < 1e-2
+                if m["metric"] == "kp" and m["value"] is not None:
+                    assert 0 <= m["value"] <= 1
+    for s in out["standouts"]:
+        assert abs(s["rel"]) >= STANDOUT and s["games"] >= 10
+    assert sum(s["team"] == "theirs" for s in out["standouts"]) <= 2
+    champ = json.loads(call(app, "POST", "/v1/match/players", {**body, "scope": "champion"})[2])
+    for d_all, d_ch in zip(out["duels"], champ["duels"], strict=True):
+        if d_all["theirs"] and d_ch["theirs"]:
+            assert d_ch["theirs"]["games"] <= d_all["theirs"]["games"]
+
+
+def test_role_average_counts_missing_neutral_kills_as_none():
+    import polars as pl
+
+    from stratejaiz.stats.bench import bench_table
+
+    class S:
+        games = pl.DataFrame({"game_id": ["g"], "patch": ["16.1"], "duration_s": [1800]})
+        participants = pl.DataFrame(
+            {
+                "game_id": ["g", "g"],
+                "team_id": ["A", "B"],
+                "player_id": ["p1", "p2"],
+                "role": ["bot", "bot"],
+                "champion": ["Ashe", "Jinx"],
+                "minion_kills": [270, 300],
+                "neutral_kills": [None, 6],
+                "total_gold": [13500, 15000],
+                "damage_dealt": [1, 1],
+                "damage_taken": [1, 1],
+                "vision_score": [30, 36],
+                "kills": [3, 5],
+                "assists": [4, 2],
+                "deaths": [2, 1],
+            }
+        )
+
+    b = bench_table(S())
+    avg = b.filter(pl.col("player_id") == "*", pl.col("champion") == "*").row(0, named=True)
+    assert avg["cs"] == 576 and avg["minutes"] == 60  # 270 + 0 + 300 + 6 over two 30-min games

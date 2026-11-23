@@ -8,6 +8,11 @@ Gotchas found while working with the data, newest first. Add a dated entry whene
 |---|---|---|
 | Team logos are not Riot assets | Licence section 6 grants no right to any team logo; D-44 covers Riot assets only | No logos or crests (D-114) |
 | Control wards carry positions | `player-lost-item` "Control Ward": 123,893 events with x,y (a ward is consumed when placed) | Best unused signal: a vision map is possible |
+| Specificity beats intent | `.studio .st-page { display: flex }` silently overrode the Objectives grid (`.st-obj`); the map vanished | Scope page-specific layout under the same parent selector |
+| SVG charts scale their text | A 1200-unit viewBox stretched to a wide screen made 12px labels huge | Cap chart width (`max-width`) instead of growing the text |
+| CSS cannot animate SVG line attributes | `transition: x1` does nothing in Chrome | Animate transforms or opacity instead |
+| Neutral kills are often missing | `neutral_kills` is null in 37% of participant rows; adding it to minions made CS null and dropped those games | Missing neutral kills count as 0 (D-119) |
+| GRID damage is all targets | `damage_dealt` includes minions and structures (~5-8k per minute) | Labelled "total damage", never champion damage |
 | Gold swing needs the game to last | Team frames stop at the end, so 33% of Baron windows have no swing (game ended or frames end) | Swing shows its own n |
 | Fight win rate needs decided fights | Raw wins/fights gave the league 45% because even fights count for nobody | Win share = wins / (wins + losses); league 50% |
 | Herald drops sit in the river a lot | 26% of league drops are in a river and 18% in a jungle; they walk to the nearest lane | Lane conversion only for drops in a lane (D-116) |

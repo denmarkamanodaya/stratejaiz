@@ -35,6 +35,7 @@ from stratejaiz.advise import (
     team_champions,
     usage,
 )
+from stratejaiz.advise.bench import player_duels
 from stratejaiz.advise.context import ROLES, AdviceError, Context
 from stratejaiz.advise.dragons import dragons_report
 from stratejaiz.advise.fights import fights_report
@@ -55,6 +56,8 @@ from stratejaiz.api.schemas import (
     DraftScoreOut,
     DraftScoreRequest,
     DragonsOut,
+    DuelsOut,
+    DuelsRequest,
     FightsOut,
     GamePlanOut,
     GamePlanRequest,
@@ -393,6 +396,12 @@ def create_app(
     def counter(body: CounterRequest) -> list[dict[str, Any]]:
         ctx.check_champion(body.enemy)
         return lanes.counter_picks(ctx, body.role, body.enemy, body.locked, body.pool, body.side)
+
+    @app.post("/v1/match/players", response_model=DuelsOut)
+    def match_players(body: DuelsRequest) -> dict[str, Any]:
+        return player_duels(
+            ctx, body.our_team, body.their_team, _picks(body.ours), _picks(body.theirs), body.scope
+        )
 
     @app.get("/v1/fights/{team_id}", response_model=FightsOut)
     def fights(team_id: str, side: Side = "blue") -> dict[str, Any]:

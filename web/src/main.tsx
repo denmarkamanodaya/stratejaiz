@@ -5,6 +5,7 @@ import "./styles/tokens.css";
 import "./styles/shell.css";
 import "./styles/prep.css";
 import "./styles/plan.css";
+import "./styles/studio.css";
 import "./styles/draft.css";
 import "./styles/screens.css";
 

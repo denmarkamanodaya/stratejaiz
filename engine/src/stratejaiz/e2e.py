@@ -165,6 +165,17 @@ def run_checks(client: Client, password: str | None, auth_on: bool) -> list[Chec
         validate=lambda rows: _no_locked(rows, set(locked)),
     )
     record(
+        "player duels",
+        "POST",
+        "/v1/match/players",
+        match,
+        validate=lambda d: (
+            None
+            if len(d["duels"]) == 5 and all(x["theirs"] for x in d["duels"])
+            else "missing duels"
+        ),
+    )
+    record(
         "Baron and teamfights",
         "GET",
         f"/v1/fights/{b}?side=red",

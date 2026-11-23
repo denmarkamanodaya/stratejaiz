@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import type { SetupState } from "../components/Setup";
 import { BanOptions } from "../components/draft/BanOptions";
 import { ChampionPicker } from "../components/draft/ChampionPicker";
-import { DraftLegend } from "../components/draft/DraftLegend";
 import { DraftTabs } from "../components/draft/DraftTabs";
 import { TheirComfort } from "../components/draft/TheirComfort";
 import { DraftScope } from "../components/draft/DraftScope";
@@ -195,7 +194,6 @@ export function DraftBoardScreen({ meta, setup, onSetup, onOpenPrep }: DraftBoar
           <button className="iconbtn primary" type="button" disabled={!complete} onClick={sendToPrep}>Send draft to Match Prep</button>
         </div>
       </section>
-      <DraftLegend />
     </>
   );
 }

@@ -202,3 +202,13 @@
 .bf-fbar { height: 8px; border-radius: 99px; background: var(--us); overflow: hidden; }
 .bf-fbar i { display: block; height: 100%; background: var(--them); }
 @media (max-width: 1300px) { .bf-cols { grid-template-columns: minmax(0, 1fr); } }
+
+/* If/then icon cards (D-120) */
+.gp-if.icon { display: grid; grid-template-columns: 36px 18px minmax(0, 1fr); gap: 8px; align-items: center; }
+.gp-if.icon .bub { width: 36px; height: 36px; border-radius: 9px; display: grid; place-items: center; background: var(--panel); border: 1px solid var(--line); }
+.gp-if.icon.them .bub { color: var(--them); }
+.gp-if.icon .arrow { color: var(--muted); display: grid; }
+.gp-if.icon .body { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.gp-if.icon .outs { display: flex; flex-wrap: wrap; gap: 6px; }
+.gp-if.icon .out { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; padding: 3px 7px; border-radius: 7px; background: var(--panel); border: 1px solid var(--line); }
+.gp-if.icon .out svg.i { width: 14px; height: 14px; }

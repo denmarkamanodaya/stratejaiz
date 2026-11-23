@@ -1210,3 +1210,50 @@ class FightsOut(BaseModel):
     after_ace: FollowUp
     league_after_win: FollowUp
     hexes: list[FightHex]
+
+
+# --- Player duels (D-119) ---
+
+
+class DuelsRequest(MatchRequest):
+    """Match inputs plus the scope: all of a player's games, or only on this champion."""
+
+    scope: Literal["all", "champion"] = "all"
+
+
+class DuelMetric(BaseModel):
+    metric: Literal["cs", "gold", "damage", "vision", "kp", "deaths"]
+    value: float | None
+    role_avg: float | None
+    rel: float | None
+    better: bool | None
+
+
+class DuelSide(BaseModel):
+    player_id: str
+    player: str
+    champion: str
+    games: int
+    role_games: int
+    low_data: bool
+    metrics: list[DuelMetric]
+
+
+class Duel(BaseModel):
+    role: Role
+    ours: DuelSide | None
+    theirs: DuelSide | None
+
+
+class Standout(DuelMetric):
+    team: Literal["ours", "theirs"]
+    role: Role
+    player: str
+    champion: str
+    games: int
+
+
+class DuelsOut(BaseModel):
+    scope: Literal["all", "champion"]
+    duels: list[Duel]
+    standouts: list[Standout]

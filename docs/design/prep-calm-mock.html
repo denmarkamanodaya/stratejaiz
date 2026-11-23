@@ -1,0 +1,315 @@
+<title>stratejaiz Prep Studio</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap">
+<style>
+/* Concept: "Prep Studio". Prep becomes four calm pages (Brief, Game story, Lanes, Objectives & map) behind a quiet sub-nav.
+   One hero visual per page, generous space, 16px text, almost no boxes: hierarchy comes from size and space.
+   Colour has three jobs only: blue = us, red = them, gold = our decisions. Everything else is ink and grey. */
+:root {
+  --bg: #f6f7f9; --surface: #ffffff; --ink: #18212d; --ink-2: #4a5668; --ink-3: #8592a3; --rule: #e3e8ee; --soft: #eef1f5;
+  --us: #1d6fb8; --them: #c8423a; --gold: #b07a12; --good: #1d8a5a; --us-soft: rgba(29,111,184,.10); --them-soft: rgba(200,66,58,.10); --gold-soft: rgba(176,122,18,.12);
+  --infernal: #d9572b; --ocean: #138a83; --mountain: #8a6a3e; --cloud: #5d93c4; --hextech: #7656d6; --chemtech: #5a9a2c; --map-dim: .72;
+  --f-display: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
+  --f-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0f141a; --surface: #151c24; --ink: #e8edf3; --ink-2: #aab5c3; --ink-3: #6f7d8e; --rule: #222c38; --soft: #1a222c;
+  --us: #4ea3e8; --them: #ec6a5f; --gold: #d9ad55; --good: #45c48a; --us-soft: rgba(78,163,232,.13); --them-soft: rgba(236,106,95,.13); --gold-soft: rgba(217,173,85,.13);
+  --infernal: #ef7a4c; --ocean: #33b9b0; --mountain: #b9925e; --cloud: #8fbfe6; --hextech: #a08bf2; --chemtech: #86cf55; --map-dim: .5; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #0f141a; --surface: #151c24; --ink: #e8edf3; --ink-2: #aab5c3; --ink-3: #6f7d8e; --rule: #222c38; --soft: #1a222c;
+  --us: #4ea3e8; --them: #ec6a5f; --gold: #d9ad55; --good: #45c48a; --us-soft: rgba(78,163,232,.13); --them-soft: rgba(236,106,95,.13); --gold-soft: rgba(217,173,85,.13);
+  --infernal: #ef7a4c; --ocean: #33b9b0; --mountain: #b9925e; --cloud: #8fbfe6; --hextech: #a08bf2; --chemtech: #86cf55; --map-dim: .5; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 var(--f-body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 22px 60px; }
+.shell { max-width: 1320px; margin: 0 auto; display: grid; gap: 28px; }
+h1 { font: 700 34px/1.05 var(--f-display); letter-spacing: .01em; margin: 0; text-wrap: balance; }
+h2 { font: 700 22px/1.1 var(--f-display); margin: 0; letter-spacing: .01em; }
+h3 { font: 600 12px/1 var(--f-body); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); margin: 0; }
+p { margin: 0; }
+.num { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+.n { font: 500 11px/1 var(--f-mono); color: var(--ink-3); white-space: nowrap; }
+.n.low { color: var(--gold); }
+.n.low::before { content: "◌ "; }
+.muted { color: var(--ink-2); } .faint { color: var(--ink-3); font-size: 13px; }
+.us { color: var(--us); } .them { color: var(--them); } .gold { color: var(--gold); }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; border-radius: 6px; }
+.banner { justify-self: start; font: 600 11px var(--f-body); letter-spacing: .08em; text-transform: uppercase; color: var(--gold); }
+
+/* Header + sub-nav */
+.head { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; flex-wrap: wrap; }
+.versus { display: flex; align-items: center; gap: 14px; font: 700 18px var(--f-display); }
+.dots { display: flex; gap: 3px; }
+.dots i { width: 26px; height: 26px; border-radius: 50%; display: inline-grid; place-items: center; font: 700 9px var(--f-display); font-style: normal; background: var(--us-soft); color: var(--us); }
+.dots.t i { background: var(--them-soft); color: var(--them); }
+.subnav { display: flex; gap: 6px; border-bottom: 1px solid var(--rule); }
+.subnav a { padding: 10px 4px 12px; margin-right: 22px; text-decoration: none; color: var(--ink-3); font-weight: 600; font-size: 15px; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.subnav a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--ink); }
+.subnav .step { font: 600 11px var(--f-mono); color: var(--ink-3); margin-right: 6px; }
+
+/* Brief */
+.hero { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 48px; align-items: center; }
+.gauge { display: grid; justify-items: center; gap: 6px; text-align: center; }
+.gauge svg { width: 260px; height: 150px; }
+.gauge b { font: 700 54px/1 var(--f-display); }
+.three { display: grid; gap: 26px; }
+.say { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 14px; }
+.say .k { font: 700 28px/1 var(--f-display); color: var(--ink-3); }
+.say b { display: block; font-size: 21px; line-height: 1.3; font-weight: 600; text-wrap: balance; }
+.say p { color: var(--ink-2); margin-top: 4px; }
+.say.them b span { color: var(--them); } .say.us b span { color: var(--us); }
+.spark { display: grid; gap: 8px; }
+.timeline-mini svg { width: 100%; height: 72px; display: block; }
+
+/* Story */
+.story svg { width: 100%; display: block; }
+.legendline { display: flex; gap: 22px; flex-wrap: wrap; font-size: 13px; color: var(--ink-2); }
+.legendline i { display: inline-block; width: 18px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
+.focus { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
+.focus .col { display: grid; gap: 10px; align-content: start; }
+.focus .col h3 { padding-bottom: 8px; border-bottom: 2px solid var(--rule); }
+.focus .col.on h3 { color: var(--ink); border-bottom-color: var(--ink); }
+.move { font-size: 19px; font-weight: 600; }
+.move .d { font: 700 22px var(--f-display); color: var(--good); margin-left: 6px; }
+.tip { position: fixed; z-index: 50; pointer-events: none; background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; padding: 10px 12px; font-size: 13px; max-width: 280px; box-shadow: 0 12px 30px rgba(0,0,0,.18); opacity: 0; transition: opacity .1s; }
+
+/* Lanes */
+.ladder { display: grid; gap: 4px; }
+.rung { display: grid; grid-template-columns: 48px 160px minmax(0, 1fr) 160px 90px; gap: 16px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--rule); cursor: pointer; background: none; border-left: 0; border-right: 0; border-top: 0; text-align: left; width: 100%; }
+.rung .role { font: 600 12px var(--f-body); letter-spacing: .12em; color: var(--ink-3); }
+.rung .who { font-weight: 600; font-size: 16px; }
+.rung .who small { display: block; font-weight: 400; font-size: 12.5px; color: var(--ink-3); }
+.rung .who.r { text-align: right; }
+.tug { position: relative; height: 26px; }
+.tug .axis { position: absolute; left: 0; right: 0; top: 12px; height: 2px; background: var(--rule); }
+.tug .mid { position: absolute; left: 50%; top: 4px; bottom: 4px; width: 2px; background: var(--ink-3); }
+.tug .dot { position: absolute; top: 5px; width: 16px; height: 16px; border-radius: 50%; transform: translateX(-50%); border: 3px solid var(--surface); box-shadow: 0 0 0 1px var(--rule); }
+.tug .seg { position: absolute; top: 11px; height: 4px; border-radius: 2px; }
+.verdict { font: 700 15px var(--f-display); letter-spacing: .06em; text-transform: uppercase; text-align: right; }
+.drawer { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 40px; padding: 18px 0 26px 64px; border-bottom: 1px solid var(--rule); }
+.dumb svg { width: 100%; display: block; }
+.say-lane { display: grid; gap: 12px; align-content: start; }
+.say-lane li { margin-bottom: 6px; }
+.say-lane ul { margin: 0; padding-left: 18px; color: var(--ink-2); }
+
+/* Objectives & map */
+.obj { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 48px; align-items: start; }
+.mod { display: grid; gap: 14px; padding: 0 0 30px; border-bottom: 1px solid var(--rule); margin-bottom: 30px; }
+.mod:last-child { border-bottom: 0; }
+.mod .row { display: flex; gap: 40px; flex-wrap: wrap; align-items: flex-end; }
+.kpi b { display: block; font: 700 36px/1 var(--f-display); }
+.kpi span { font-size: 13px; color: var(--ink-3); }
+.mod svg { width: 100%; display: block; }
+.mapcol { position: sticky; top: 20px; display: grid; gap: 12px; }
+.mapbox { position: relative; aspect-ratio: 1; border-radius: 16px; overflow: hidden; background: var(--soft); }
+.mapbox img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: saturate(.25) brightness(var(--map-dim)); }
+.mapbox svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.lens { display: flex; flex-wrap: wrap; gap: 8px; }
+.lens button { border: 1px solid var(--rule); background: var(--surface); border-radius: 99px; padding: 6px 12px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.lens button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.caption { font-size: 14px; color: var(--ink-2); }
+footer { font-size: 12px; color: var(--ink-3); max-width: 100ch; }
+.note { font-size: 14px; color: var(--ink-2); max-width: 90ch; }
+section[hidden] { display: none !important; }
+@media (max-width: 1000px) { .hero, .obj, .drawer { grid-template-columns: minmax(0, 1fr); } .focus { grid-template-columns: minmax(0, 1fr); } .mapcol { position: static; } .drawer { padding-left: 0; } .rung { grid-template-columns: 40px minmax(0, 1fr) 80px; } .rung .tug, .rung .who.r { grid-column: 1 / -1; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="shell">
+  <span class="banner">Mock for review · example numbers, not GRID data</span>
+  <div class="head">
+    <div style="display:grid;gap:8px"><h3>Prep studio</h3><h1>How we beat Team B</h1></div>
+    <div class="versus"><span class="us">Team A</span><span class="dots"><i>GN</i><i>VI</i><i>TA</i><i>AS</i><i>AL</i></span><span class="faint">vs</span><span class="dots t"><i>RU</i><i>PA</i><i>AZ</i><i>KA</i><i>RE</i></span><span class="them">Team B</span></div>
+  </div>
+  <p class="note">The idea: four calm pages instead of one busy one. Each page answers one question with one main picture. Numbers stay, decoration goes. Every figure still carries its sample size (shown small; amber ◌ when under 10 games).</p>
+  <nav class="subnav" aria-label="Prep pages" id="nav"></nav>
+
+  <!-- 1. Brief -->
+  <section id="brief" aria-label="Brief">
+    <div class="hero">
+      <div class="gauge"><svg id="gauge" viewBox="0 0 260 150" role="img" aria-label="Draft win chance 55.6%"></svg><b class="num">55.6%</b><span class="faint">draft win chance · even start 52.5% + lane edge</span></div>
+      <div class="three">
+        <h3>Three things to tell the team</h3>
+        <div class="say us"><span class="k">1</span><div><b>Play through <span>mid and jungle</span>: we win both lanes.</b><p>Taliyah vs Azir 58% · Vi vs Pantheon 53% <span class="n">n 106 · n 29</span></p></div></div>
+        <div class="say them"><span class="k">2</span><div><b>Respect <span>Rumble</span> and their lead-closing.</b><p>15/19 on Rumble · they win 98% of games they lead <span class="n">n 19 · n 142</span></p></div></div>
+        <div class="say"><span class="k">3</span><div><b>Our window is <span class="gold">14–20 min</span>; avoid even fights at 12.</b><p>We reach more power spikes then; they spike at 12 and 15–16 min.</p></div></div>
+      </div>
+    </div>
+    <div class="spark" style="margin-top:40px">
+      <h3>The game at a glance</h3>
+      <div class="timeline-mini"><svg id="mini" viewBox="0 0 1000 72" preserveAspectRatio="none" role="img" aria-label="Win chance on the plan over time"></svg></div>
+      <span class="faint">Gold: win chance if our plan works · blue/red: who has more power spikes · open “Game story” for the full picture</span>
+    </div>
+  </section>
+
+  <!-- 2. Game story -->
+  <section id="story" class="story" aria-label="Game story" hidden>
+    <div style="display:grid;gap:6px;margin-bottom:18px"><h2>The game, minute by minute</h2><p class="muted">One chart, five lanes of information. Hover anything for the detail.</p></div>
+    <svg id="storysvg" viewBox="0 0 1200 430" role="img" aria-label="Game story chart"></svg>
+    <div class="legendline" style="margin:12px 0 30px"><span><i style="background:var(--gold)"></i>win chance on the plan</span><span><i style="background:var(--ink-3)"></i>even game</span><span><i style="background:var(--us)"></i>we have more spikes</span><span><i style="background:var(--them)"></i>they do</span><span>◆ our decision · ● their objective habit · ▲ danger</span></div>
+    <div class="focus" id="focus"></div>
+  </section>
+
+  <!-- 3. Lanes -->
+  <section id="lanes" aria-label="Lanes" hidden>
+    <div style="display:grid;gap:6px;margin-bottom:12px"><h2>Who wins each lane</h2><p class="muted">The dot is our lane win chance; right of centre is ours. Click a lane for the player duel and what to tell the player.</p></div>
+    <div class="ladder" id="ladder"></div>
+  </section>
+
+  <!-- 4. Objectives & map -->
+  <section id="objectives" aria-label="Objectives and map" hidden>
+    <div class="obj">
+      <div id="mods"></div>
+      <div class="mapcol">
+        <h3>Their map habits</h3>
+        <div class="lens" id="maplens"></div>
+        <div class="mapbox"><img id="mm" alt=""><svg id="map" viewBox="0 0 100 100" role="img" aria-label="Map layer"></svg></div>
+        <p class="caption" id="mapcap"></p>
+      </div>
+    </div>
+  </section>
+
+  <footer>Mock for review only. All of today's Prep content maps onto these four pages; the minute-by-minute detail, Play the plan, what-if scenarios and the legend drawer stay (Play opens from Game story; what-if is a switch on Game story). stratejaiz isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</footer>
+</div>
+<div class="tip" id="tip" role="tooltip"></div>
+
+<script>
+const MAPIMG = null; // the review copy embeds the Data Dragon minimap here
+const $ = (id) => document.getElementById(id);
+const PAGES = [["brief", "Brief"], ["story", "Game story"], ["lanes", "Lanes"], ["objectives", "Objectives & map"]];
+function route() {
+  const cur = PAGES.some(([k]) => k === location.hash.slice(1)) ? location.hash.slice(1) : "brief";
+  $("nav").innerHTML = PAGES.map(([k, l], i) => `<a href="#${k}" ${k === cur ? 'aria-current="page"' : ""}><span class="step">0${i + 1}</span>${l}</a>`).join("");
+  PAGES.forEach(([k]) => { $(k).hidden = k !== cur; });
+}
+addEventListener("hashchange", route);
+const tip = $("tip");
+const showTip = (e, html) => { tip.innerHTML = html; tip.style.opacity = 1; tip.style.left = Math.min(innerWidth - 300, e.clientX + 14) + "px"; tip.style.top = e.clientY + 14 + "px"; };
+const hideTip = () => { tip.style.opacity = 0; };
+
+/* data (example) */
+const END = 35;
+const WP = [[0, .525], [6, .619], [9, .64], [12, .864 - .2], [15, .577], [18, .63], [26, .55], [30, .62]];
+const SPIKE = Array.from({ length: 36 }, (_, m) => (m === 10 || m === 19 ? 1 : [12, 14, 15, 16, 18].includes(m) ? -1 : 0));
+const DEC = [[6, "Take dragon", "+9.4%", 68, "Runner-up: plates top +1.6% · their usual reply: contest 46%"], [9, "Plates mid", "+1.2%", 41, "Pros' line continues"], [15, "Take dragon", "+5.2%", 69, "Runner-up: plates top −3.1%"], [26, "Baron after a pick", "+2.9%", 82, "No runner-up with enough games"]];
+const OBJ = [[6.5, "Dragon", "they take it first 47%", 54, "dragon"], [9.1, "Void grubs", "first 33%", 51, "grubs"], [15.8, "Rift Herald", "first 42%", 56, "herald"], [17.9, "Herald drop", "top 27% of drops", 15, "herald"], [26.5, "Baron", "first 35% · ~26:36", 52, "baron"]];
+const DANGER = [[2.5, "Gank peak bot", "17% of games at ~2:30", 120], [12, "Their spike window", "3 item spikes land", null], [14.2, "Rumble first item", "", null], [27.6, "Rakan second item", "", null]];
+const PHASES = [[0, 14, "Laning", "They out-spike us at 12 min: take what is free"], [14, 26, "Mid game", "Fight in our 19-min window, give space at 14–16"], [26, 35, "Late", "Close with Baron after a pick, avoid coin-flip 5v5s"]];
+
+/* gauge */
+(function () {
+  const p = .556, a0 = Math.PI, a1 = 0, r = 110, cx = 130, cy = 130;
+  const arc = (from, to, col, w) => { const x1 = cx + r * Math.cos(from), y1 = cy - r * Math.sin(from), x2 = cx + r * Math.cos(to), y2 = cy - r * Math.sin(to); return `<path d="M${x1} ${y1} A${r} ${r} 0 0 1 ${x2} ${y2}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round"/>`; };
+  const at = a0 - (a0 - a1) * p;
+  $("gauge").innerHTML = arc(a0, a1, "var(--rule)", 16) + arc(a0, at, "var(--us)", 16) + `<line x1="${cx}" y1="${cy - r - 12}" x2="${cx}" y2="${cy - r + 12}" stroke="var(--ink-3)" stroke-width="2"/><text x="${cx}" y="${cy - r - 16}" text-anchor="middle" font-size="11" fill="var(--ink-3)">50%</text>`;
+})();
+/* mini */
+(function () {
+  const X = (m) => (m / END) * 1000, Y = (p) => 66 - (p - .4) / .5 * 60;
+  let s = SPIKE.map((v, m) => v ? `<rect x="${X(m)}" y="${v > 0 ? 6 : 40}" width="${X(1) - 2}" height="26" fill="var(--${v > 0 ? "us" : "them"})" opacity=".14"/>` : "").join("");
+  let d = `M0 ${Y(WP[0][1])}`; WP.slice(1).forEach(([m, p]) => { d += ` H${X(m)} V${Y(p)}`; }); d += " H1000";
+  s += `<line x1="0" x2="1000" y1="${Y(.525)}" y2="${Y(.525)}" stroke="var(--ink-3)" stroke-dasharray="4 5" vector-effect="non-scaling-stroke"/><path d="${d}" fill="none" stroke="var(--gold)" stroke-width="2.5" vector-effect="non-scaling-stroke"/>`;
+  PHASES.forEach(([a]) => { s += `<line x1="${X(a)}" x2="${X(a)}" y1="0" y2="72" stroke="var(--rule)" vector-effect="non-scaling-stroke"/>`; });
+  $("mini").innerHTML = s;
+})();
+/* story */
+let focusPhase = 0;
+function story() {
+  const L = 110, W = 1200 - L - 20, X = (m) => L + (m / END) * W;
+  const rows = { wp: [20, 150], spike: [170, 220], dec: [240, 290], obj: [300, 350], dan: [360, 410] };
+  let s = "";
+  PHASES.forEach(([a, b, name], i) => {
+    s += `<rect x="${X(a)}" y="0" width="${X(b) - X(a)}" height="420" fill="${i === focusPhase ? "var(--soft)" : "transparent"}" data-ph="${i}" style="cursor:pointer"/>`;
+    s += `<text x="${X(a) + 8}" y="14" font-size="12" font-weight="600" fill="var(--ink-3)" letter-spacing="1.2">${name.toUpperCase()}</text>`;
+    if (i) s += `<line x1="${X(a)}" x2="${X(a)}" y1="0" y2="420" stroke="var(--rule)"/>`;
+  });
+  const lab = (y, t) => `<text x="0" y="${y}" font-size="12" font-weight="600" fill="var(--ink-2)">${t}</text>`;
+  s += lab(90, "Win chance") + lab(199, "Power") + lab(269, "Our plan") + lab(329, "Their habits") + lab(389, "Danger");
+  [.4, .5, .6, .7].forEach((p) => { const y = rows.wp[1] - (p - .35) / .45 * 120; s += `<line x1="${L}" x2="${L + W}" y1="${y}" y2="${y}" stroke="var(--rule)" stroke-dasharray="${p === .5 ? "" : "2 4"}"/><text x="${L - 6}" y="${y + 4}" text-anchor="end" font-size="10" fill="var(--ink-3)">${p * 100}%</text>`; });
+  const Y = (p) => rows.wp[1] - (p - .35) / .45 * 120;
+  let d = `M${X(0)} ${Y(WP[0][1])}`, area = d; WP.slice(1).forEach(([m, p]) => { d += ` H${X(m)} V${Y(p)}`; }); d += ` H${X(END)}`;
+  s += `<path d="${d} V${Y(.35)} H${X(0)} Z" fill="var(--gold-soft)"/><path d="${d}" fill="none" stroke="var(--gold)" stroke-width="2.5"/>`;
+  s += `<line x1="${L}" x2="${L + W}" y1="${Y(.525)}" y2="${Y(.525)}" stroke="var(--ink-3)" stroke-dasharray="5 5"/>`;
+  SPIKE.forEach((v, m) => { if (v) s += `<rect x="${X(m) + 1}" y="${v > 0 ? 172 : 197}" width="${X(1) - X(0) - 2}" height="23" rx="3" fill="var(--${v > 0 ? "us" : "them"})" opacity=".75" data-tip="${v > 0 ? "We" : "They"} reach more power spikes at ${m} min"/>`; });
+  s += `<line x1="${L}" x2="${L + W}" y1="196" y2="196" stroke="var(--rule)"/>`;
+  DEC.forEach(([m, a, dlt, n, more]) => { const x = X(m); s += `<g data-tip="<b>${m}:00 · ${a}</b><br>${dlt} win chance <span class='n'>n ${n}</span><br><span class='faint'>${more}</span>" style="cursor:default"><rect x="${x - 9}" y="256" width="18" height="18" transform="rotate(45 ${x} 265)" fill="var(--gold)"/><text x="${x + 16}" y="270" font-size="12.5" font-weight="600" fill="var(--ink)">${a} <tspan fill="var(--good)">${dlt}</tspan></text></g>`; });
+  OBJ.forEach(([m, name, txt, n]) => { const x = X(m); s += `<g data-tip="<b>${name} ~${Math.floor(m)}:${String(Math.round((m % 1) * 60)).padStart(2, "0")}</b><br>${txt} <span class='n'>n ${n}</span>"><circle cx="${x}" cy="325" r="8" fill="var(--them)" opacity=".85"/><text x="${x}" y="350" text-anchor="middle" font-size="11" fill="var(--ink-2)">${name}</text></g>`; });
+  DANGER.forEach(([m, name, txt, n]) => { const x = X(m); s += `<g data-tip="<b>${name}</b><br>${txt}${n ? ` <span class='n'>n ${n}</span>` : ""}"><path d="M${x} 372 L${x + 9} 388 L${x - 9} 388 Z" fill="var(--them)"/><text x="${x + 12}" y="387" font-size="11.5" fill="var(--ink-2)">${name}</text></g>`; });
+  for (let m = 0; m <= 35; m += 5) s += `<text x="${X(m)}" y="425" text-anchor="middle" font-size="10" fill="var(--ink-3)">${m}:00</text>`;
+  $("storysvg").innerHTML = s;
+  $("storysvg").querySelectorAll("[data-tip]").forEach((el) => { el.onmousemove = (e) => showTip(e, el.dataset.tip); el.onmouseleave = hideTip; });
+  $("storysvg").querySelectorAll("[data-ph]").forEach((el) => { el.onclick = () => { focusPhase = +el.dataset.ph; story(); }; });
+  $("focus").innerHTML = PHASES.map(([a, b, name, goal], i) => { const dc = DEC.filter(([m]) => m >= a && m < b)[0];
+    return `<div class="col ${i === focusPhase ? "on" : ""}"><h3>${name} · ${a}–${b === 35 ? "end" : b} min</h3><p style="font-size:17px;font-weight:600;line-height:1.35">${goal}</p>${dc ? `<p class="move">◆ ${dc[1]}<span class="d">${dc[2]}</span> <span class="n">n ${dc[3]}</span></p><p class="faint">${dc[4]}</p>` : ""}</div>`; }).join("");
+}
+/* lanes */
+const LANES = [
+  ["TOP", "Gnar", "Thanatos", "Rumble", "Empyros", .51, "Even", 20, ["Their jungler ganks top first ~7:24 (22%)", "Ward top river by 7:00", "Core: Trinity Force › Sterak's Gage"], [[8.6, 8.4, 8.0, "CS/min"], [401, 369, 386, "Gold/min"], [1.24, 1.44, 1.12, "Vision/min"], [56, 52, 56, "Kill part. %"], [2.26, 2.66, 2.9, "Deaths"]]],
+  ["JG", "Vi", "Blaber", "Pantheon", "Razork", .535, "Push", 34, ["Their jungler starts bot river 55% at 3:00", "Invade top side at 3:15", "Core: Sundered Sky › Black Cleaver"], [[7.3, 6.5, 6.6, "CS/min"], [389, 365, 366, "Gold/min"], [1.73, 1.65, 1.59, "Vision/min"], [73, 74, 72, "Kill part. %"], [2.52, 3.02, 2.84, "Deaths"]]],
+  ["MID", "Taliyah", "Loki", "Azir", "Vladi", .58, "Push", 116, ["Strongest lane on the map", "Roam bot after level 6", "Core: Malignance › Sorcerer's Shoes"], [[8.9, 8.9, 8.8, "CS/min"], [424, 411, 409, "Gold/min"], [1.36, 1.23, 1.19, "Vision/min"], [69, 68, 67, "Kill part. %"], [2.25, 2.27, 2.67, "Deaths"]]],
+  ["BOT", "Ashe", "Berserker", "Kai'Sa", "Upset", .48, "Survive", 20, ["Kai'Sa out-farms the role by 11%", "Farm to your first item (~13:40)", "Core: Kraken Slayer › Greaves"], [[9.4, 10.7, 9.6, "CS/min"], [444, 482, 451, "Gold/min"], [1.3, 1.15, 1.22, "Vision/min"], [60, 66, 69, "Kill part. %"], [2.1, 1.54, 2.28, "Deaths"]]],
+  ["SUP", "Alistar", "Vulcan", "Rell", "Mikyx", .55, "Even", 59, ["Rell wards 18% below the role", "Hold engage for Vi", "Core: Celestial Opposition › Mobility Boots"], [[1.1, 1.2, 1.0, "CS/min"], [248, 255, 250, "Gold/min"], [4.1, 3.08, 3.8, "Vision/min"], [74, 69, 75, "Kill part. %"], [1.9, 3.4, 3.25, "Deaths"]]],
+];
+let openLane = "BOT";
+function dumbbell(rows) {
+  // each metric: % from role average for us (blue) and them (red), on one -40..+40% axis
+  const H = rows.length * 34 + 30, X = (r) => 160 + (Math.max(-.4, Math.min(.4, r)) + .4) / .8 * 380;
+  let s = `<line x1="${X(0)}" x2="${X(0)}" y1="6" y2="${H - 20}" stroke="var(--ink-3)"/><text x="${X(0)}" y="${H - 6}" text-anchor="middle" font-size="10" fill="var(--ink-3)">role average</text><text x="${X(-.4)}" y="${H - 6}" font-size="10" fill="var(--ink-3)">−40%</text><text x="${X(.4)}" y="${H - 6}" text-anchor="end" font-size="10" fill="var(--ink-3)">+40%</text>`;
+  rows.forEach(([a, b, avg, label], i) => {
+    const y = 20 + i * 34, ra = (a - avg) / avg, rb = (b - avg) / avg;
+    s += `<text x="0" y="${y + 4}" font-size="12.5" fill="var(--ink-2)">${label}</text><line x1="${X(ra)}" x2="${X(rb)}" y1="${y}" y2="${y}" stroke="var(--rule)" stroke-width="4" stroke-linecap="round"/>`;
+    s += `<circle cx="${X(ra)}" cy="${y}" r="7" fill="var(--us)"/><circle cx="${X(rb)}" cy="${y}" r="7" fill="var(--them)"/><text x="580" y="${y + 4}" font-size="12" fill="var(--ink-2)" font-family="JetBrains Mono"><tspan fill="var(--us)">${a}</tspan>  vs  <tspan fill="var(--them)">${b}</tspan></text>`;
+  });
+  return `<svg viewBox="0 0 720 ${H}" role="img" aria-label="Player duel">${s}</svg>`;
+}
+function lanes() {
+  $("ladder").innerHTML = LANES.map(([role, oc, op, tc, tp, p, verdict, basis, say, rows]) => {
+    const x = (v) => `${(v - .3) / .4 * 100}%`;
+    const col = p >= .53 ? "var(--us)" : p <= .47 ? "var(--them)" : "var(--ink-3)";
+    const seg = p >= .5 ? `left:50%;width:calc(${x(p)} - 50%);background:var(--us)` : `left:${x(p)};width:calc(50% - ${x(p)});background:var(--them)`;
+    return `<button type="button" class="rung" data-lane="${role}" aria-expanded="${openLane === role}">
+      <span class="role">${role}</span><span class="who">${oc}<small>${op}</small></span>
+      <span class="tug"><span class="axis"></span><span class="seg" style="${seg}"></span><span class="mid"></span><span class="dot" style="left:${x(p)};background:${col}"></span></span>
+      <span class="who r">${tc}<small>${tp}</small></span><span class="verdict" style="color:${col}">${verdict}<br><span class="num" style="font-size:13px;color:var(--ink-2)">${Math.round(p * 100)}%</span> <span class="n${basis < 10 ? " low" : ""}">n ${basis}</span></span></button>
+      ${openLane === role ? `<div class="drawer"><div class="dumb"><h3 style="margin-bottom:10px">Player duel · ${op} vs ${tp}</h3>${dumbbell(rows)}</div><div class="say-lane"><h3>Tell ${op}</h3><ul>${say.map((t) => `<li>${t}</li>`).join("")}</ul><span class="faint">From ${basis} games of basis (matchup + both players' form)</span></div></div>` : ""}`;
+  }).join("");
+  document.querySelectorAll("[data-lane]").forEach((b) => b.onclick = () => { openLane = openLane === b.dataset.lane ? null : b.dataset.lane; lanes(); });
+}
+/* objectives */
+function mods() {
+  const els = [["Infernal", "--infernal", 64], ["Ocean", "--ocean", 61], ["Mountain", "--mountain", 52], ["Hextech", "--hextech", 49], ["Chemtech", "--chemtech", 47], ["Cloud", "--cloud", 29]];
+  const dragon = `<svg viewBox="0 0 640 ${els.length * 30 + 24}" role="img" aria-label="Drakes they take by element">` + `<line x1="${120 + 250}" x2="${120 + 250}" y1="0" y2="${els.length * 30}" stroke="var(--ink-3)" stroke-dasharray="3 3"/><text x="370" y="${els.length * 30 + 16}" text-anchor="middle" font-size="10" fill="var(--ink-3)">50% = even</text>` +
+    els.map(([n, c, s], i) => `<text x="0" y="${i * 30 + 17}" font-size="13" fill="var(--ink-2)">${n}</text><rect x="120" y="${i * 30 + 6}" width="500" height="14" rx="7" fill="var(--soft)"/><rect x="120" y="${i * 30 + 6}" width="${s * 5}" height="14" rx="7" fill="var(${c})" opacity="${s >= 60 || s <= 40 ? 1 : .55}"/><text x="${120 + s * 5 + 8}" y="${i * 30 + 17}" font-size="12" font-family="JetBrains Mono" fill="var(--ink)">${s}%</text>`).join("") + `</svg>`;
+  const lanesH = [["Top", 27], ["Mid", 36], ["Bot", 3], ["River", 22], ["Jungle", 12]];
+  const herald = `<svg viewBox="0 0 640 110" role="img" aria-label="Herald drop lanes">${lanesH.map(([l, s], i) => `<rect x="${i * 128 + 10}" y="${90 - s * 2.2}" width="100" height="${s * 2.2}" rx="6" fill="var(--gold)" opacity="${i === 1 || i === 0 ? 1 : .45}"/><text x="${i * 128 + 60}" y="${84 - s * 2.2}" text-anchor="middle" font-size="12" font-family="JetBrains Mono" fill="var(--ink)">${s}%</text><text x="${i * 128 + 60}" y="106" text-anchor="middle" font-size="12" fill="var(--ink-2)">${l}</text>`).join("")}</svg>`;
+  const fights = (() => { const pts = [[0, .59], [1, .52], [2, .55]], X = (i) => 80 + i * 240, Y = (p) => 110 - (p - .3) / .4 * 100;
+    return `<svg viewBox="0 0 640 130" role="img" aria-label="Fights won by phase"><line x1="40" x2="620" y1="${Y(.5)}" y2="${Y(.5)}" stroke="var(--ink-3)" stroke-dasharray="4 4"/><text x="624" y="${Y(.5) + 4}" font-size="10" fill="var(--ink-3)">50%</text><path d="${pts.map(([i, p], k) => `${k ? "L" : "M"}${X(i)} ${Y(p)}`).join(" ")}" fill="none" stroke="var(--them)" stroke-width="2.5"/>${pts.map(([i, p]) => `<circle cx="${X(i)}" cy="${Y(p)}" r="7" fill="var(--them)"/><text x="${X(i)}" y="${Y(p) - 14}" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">${Math.round(p * 100)}%</text><text x="${X(i)}" y="128" text-anchor="middle" font-size="12" fill="var(--ink-2)">${["Laning", "Mid", "Late"][i]}</text>`).join("")}</svg>`; })();
+  $("mods").innerHTML = `
+    <div class="mod"><h2>Dragons</h2><p class="muted">They fight for <b style="color:var(--infernal)">Infernal</b> and <b style="color:var(--ocean)">Ocean</b>, and give up <b style="color:var(--cloud)">Cloud</b>.</p>${dragon}
+      <div class="row"><div class="kpi"><b class="num">58%</b><span>first drake · league 50%</span></div><div class="kpi"><b class="num">41%</b><span>reach soul · ~24:10</span></div><div class="kpi"><b class="num">63%</b><span>take Elder <span class="n low">n 8</span></span></div></div></div>
+    <div class="mod"><h2>Herald</h2><p class="muted">They release Herald <b>mid or top</b>, usually at <b>~17:57</b>, 1:24 after taking it. A top drop takes a plate or tower 100% of the time <span class="n">n 10</span>.</p>${herald}</div>
+    <div class="mod"><h2>Baron</h2><p class="muted">With the buff they take <b>3.3 towers</b> (league 3.0) and <b>end the game 38%</b> of the time. Their first Baron comes at ~26:36.</p>
+      <div class="row"><div class="kpi"><b class="num">3.3</b><span>towers in 3 min</span></div><div class="kpi"><b class="num">0.8</b><span>inhibitors</span></div><div class="kpi"><b class="num">+3.5k</b><span>gold swing</span></div><div class="kpi"><b class="num">48%</b><span>first Baron <span class="n">n 108</span></span></div></div></div>
+    <div class="mod"><h2>Teamfights</h2><p class="muted">They win most fights in laning; after a won fight they take a tower 38% or reset 40%.</p>${fights}</div>`;
+}
+/* map */
+const LAYERS = [["wards", "Their wards", "Where they place control wards this phase. Gaps (dashed): spots the league wards and they rarely do."], ["jungler", "Jungler", "Their jungler is usually in the bot river at 3:00 (55%)."], ["herald", "Herald drops", "Where they released Herald."], ["fights", "Fights", "Where their teamfights happen."], ["danger", "Danger", "Where fights end in deaths, and past the gold dash deaths mostly happen."]];
+let layer = "wards";
+function map() {
+  $("maplens").innerHTML = LAYERS.map(([k, l]) => `<button type="button" aria-pressed="${k === layer}" data-layer="${k}">${l}</button>`).join("");
+  let s = MAPIMG ? "" : `<rect width="100" height="100" fill="var(--soft)"/><path d="M8 92 L8 8 L92 8 M8 92 L92 92 L92 8 M10 90 L90 10" fill="none" stroke="var(--rule)" stroke-width="4"/>`;
+  const pts = { wards: [[56, 56, 6, "var(--gold)"], [64, 66, 6, "var(--gold)"], [44, 44, 5, "var(--gold)"], [36, 34, 5, "var(--gold)"], [52, 33, 4, "var(--gold)"]], jungler: [[62, 64, 11, "var(--them)"]], herald: [[14, 24, 2.5, "var(--ink)"], [52, 49, 2.5, "var(--ink)"], [55, 46, 2.5, "var(--ink)"], [40, 40, 2.5, "var(--ink)"], [18, 18, 2.5, "var(--ink)"]], fights: [[66, 68, 9, "var(--them)"], [50, 50, 7, "var(--them)"], [34, 32, 7, "var(--them)"]], danger: [[60, 66, 6, "var(--them)"], [70, 80, 5, "var(--them)"]] }[layer];
+  pts.forEach(([x, y, r, c]) => { s += `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" fill-opacity=".45"/>`; });
+  if (layer === "wards") s += `<circle cx="16" cy="30" r="5" fill="none" stroke="var(--us)" stroke-width=".8" stroke-dasharray="1.5 1.5"/>`;
+  $("map").innerHTML = s;
+  $("mapcap").textContent = LAYERS.find(([k]) => k === layer)[2];
+  document.querySelectorAll("[data-layer]").forEach((b) => b.onclick = () => { layer = b.dataset.layer; map(); });
+}
+if (MAPIMG) $("mm").src = MAPIMG; else $("mm").hidden = true;
+route(); story(); lanes(); mods(); map();
+</script>

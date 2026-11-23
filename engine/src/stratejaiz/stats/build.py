@@ -15,6 +15,7 @@ from typing import Any
 import polars as pl
 
 from stratejaiz.stats import (
+    bench,
     curves,
     draft,
     dragons,
@@ -174,6 +175,7 @@ def finalise(suff: dict[str, pl.DataFrame], s: Silver, ref_patch: str) -> dict[s
     g.update(dragons.herald_tables(s))
     g.update(fights.baron_tables(s))
     g.update(fights.fight_tables(s))
+    g["player_bench"] = bench.bench_table(s)
     return g
 
 

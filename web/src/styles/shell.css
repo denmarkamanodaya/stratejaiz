@@ -110,3 +110,16 @@ footer { font-size: 11px; color: var(--muted); max-width: 110ch; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 .strip-wrap { display: grid; gap: 8px; }
 .strip-wrap > .panel .drawer { border-top: 0; margin-top: 0; padding-top: 0; }
+
+/* Legend drawer (D-120): the header's Legend button opens the screen's legend on the right */
+.drawer-scrim { position: fixed; inset: 0; z-index: 60; background: var(--scrim); opacity: 0; pointer-events: none; transition: opacity 0.2s; }
+.drawer-scrim.on { opacity: 1; pointer-events: auto; }
+.drawer { position: fixed; top: 0; right: 0; bottom: 0; z-index: 61; width: min(560px, 94vw); overflow-y: auto; background: var(--bg);
+  border-left: 1px solid var(--line); padding: 16px; transform: translateX(105%); transition: transform 0.2s; box-shadow: -14px 0 34px var(--scrim); }
+.drawer.on { transform: none; }
+.drawer-h { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.drawer .legend-grid { grid-template-columns: minmax(0, 1fr); }
+.drawer .legend-grid > div { grid-template-columns: 150px minmax(0, 1fr); }
+@media (prefers-reduced-motion: reduce) { .drawer, .drawer-scrim { transition: none; } }
+.drawer .legend { border: 0; padding: 0; background: none; }
+.drawer .legend > .ph h2 { display: none; }
