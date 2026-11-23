@@ -1257,3 +1257,150 @@ class DuelsOut(BaseModel):
     scope: Literal["all", "champion"]
     duels: list[Duel]
     standouts: list[Standout]
+
+
+# --- Ranked insights (D-122) ---
+
+
+class InsightsRequest(MatchRequest):
+    """Match inputs plus the page: the opponent scouting story or our game plan."""
+
+    scope: Literal["opponent", "plan"] = "opponent"
+
+
+class Evidence(BaseModel):
+    title: str
+    cols: list[str]
+    rows: list[list[str]]
+    method: str
+
+
+class Insight(BaseModel):
+    id: str
+    kind: str
+    tone: Literal["us", "them", "gold"]
+    category: str
+    big: str
+    headline: str
+    value: float
+    baseline: float
+    base_label: str
+    n: int | None
+    low_data: bool
+    effect: float
+    confidence: float
+    score: float
+    evidence: Evidence
+
+
+class InsightsOut(BaseModel):
+    scope: Literal["opponent", "plan"]
+    headline: str
+    lead: str
+    story: list[Insight]
+    quiet: list[Insight]
+
+
+# -- Build Lab -----------------------------------------------------------------------------
+
+
+class LabCorePath(BaseModel):
+    """The most common first three completed items, with how often that path won."""
+
+    items: list[str]
+    n: int
+    wins: int
+    win_rate: float
+    share: float = Field(description="share of the champion's games in this role on this path")
+    low_data: bool
+
+
+class LabBoots(BaseModel):
+    """Most-owned upgraded boots at 20:00 (basic Boots are not tracked)."""
+
+    item: str
+    share: float = Field(description="share of games owning these boots at 20:00")
+    n: int = Field(description="games owning these boots at 20:00")
+    games: int = Field(description="games of the champion in this role still running at 20:00")
+    p50_s: int | None = Field(
+        description="first 30 s tick by which half of the 20:00 owners had them (approximate)"
+    )
+    low_data: bool
+
+
+class LabTiming(BaseModel):
+    item: str
+    p50_s: int | None = Field(description="median first purchase clock, seconds")
+    share: float | None = Field(description="share of games the item was built")
+    n: int
+    low_data: bool
+
+
+class LabBuild(BaseModel):
+    core: LabCorePath | None
+    boots: LabBoots | None
+    timings: list[LabTiming]
+
+
+class LabCounterItem(BaseModel):
+    """An item that won more often when built against this champion in its lane."""
+
+    item: str
+    lift: float = Field(description="shrunk win rate with the item / matchup win rate")
+    n: int
+    builders: int = Field(description="distinct champions whose rows were pooled")
+    low_data: bool
+
+
+class LabPartner(BaseModel):
+    partner: str
+    partner_role: Role
+    n: int
+    wins: int
+    win_rate: float
+    win_rate_shrunk: float = Field(description="shrunk toward the champion's own win rate (K)")
+    prior: float = Field(description="the champion's own win rate in this role")
+    low_data: bool
+
+
+class LabSynergy(BaseModel):
+    best: list[LabPartner]
+    worst: list[LabPartner]
+
+
+class ChampionLabOut(BaseModel):
+    champion: str
+    role: Role
+    vs: str | None
+    build: LabBuild
+    counter: list[LabCounterItem]
+    synergy: LabSynergy
+    k: float = Field(description="prior strength in games used for the synergy shrinkage")
+
+
+class BuildPick(BaseModel):
+    """One drafted champion; an unknown champion or role returns an empty build, not an error."""
+
+    model_config = ConfigDict(extra="forbid")
+    champion: str = Name
+    role: str = Field(min_length=1, max_length=20)
+
+
+class BuildsRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    picks: list[BuildPick] = Field(max_length=10)
+
+
+class PickBuild(BaseModel):
+    champion: str
+    role: str
+    items: list[str] = Field(description="core items in purchase order, up to 3")
+    boots: str | None
+    first_item_s: int | None = Field(description="median clock of the first core item, seconds")
+    n: int = Field(description="games on this core path")
+    win_rate: float | None
+    low_data: bool
+
+
+class BuildsOut(BaseModel):
+    builds: list[PickBuild]

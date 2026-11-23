@@ -9,6 +9,8 @@ import { LaneTip } from "./LaneTip";
 import { OurPickTip, TheirPickTip } from "./SuggestionTip";
 import { N } from "../ui/N";
 import { RolePicker, type Suggestion } from "./RolePicker";
+import { RoleIcon } from "../ui/RoleIcon";
+import { PickBuild, useBuilds } from "../match/BuildLab";
 
 interface DraftScoreProps {
   ourTeam: string;
@@ -29,6 +31,8 @@ interface DraftScoreProps {
   onSetRole: (who: "ours" | "theirs", role: Role, champion: string | null) => void;
   /** Fill a side from its likely lineup (usage score); returns a one-line result. */
   onLoadLineup: (who: "ours" | "theirs", replace: boolean) => Promise<string>;
+  /** Open the Build Lab for a champion in a role, against the other side's pick when known (D-123). */
+  onLab: (champion: string, role: Role, vs: string | null) => void;
 }
 
 const DEBOUNCE_MS = 150;
@@ -64,6 +68,7 @@ export function DraftScore(props: DraftScoreProps) {
     try { setLoadMsg(await props.onLoadLineup(who, replace)); } finally { setBusy(false); }
   };
   const [error, setError] = useState<string | null>(null);
+  const builds = useBuilds([...assignRoles(picksOf(draft, "ours"), byRole), ...assignRoles(picksOf(draft, "theirs"), byRole)]);
 
   useEffect(() => {
     const ctrl = new AbortController();
@@ -143,19 +148,23 @@ export function DraftScore(props: DraftScoreProps) {
           return (
           <div className="ds-rowwrap" key={r.role}>
           <div className="ds-row" role="row">
-            <span className="rl">{ROLE_LABEL[r.role]}</span>
-            {cell("ours", role, r.ours, r.ours ? <><Portrait name={r.ours} /><b>{r.ours}</b><OffRole games={r.ours_role_games} role={r.role} />
+            <span className="rl"><RoleIcon role={r.role} /></span>
+            {cell("ours", role, r.ours, r.ours ? <span className="ds-pickcell"><span className="ds-pickline"><Portrait name={r.ours} /><b>{r.ours}</b><OffRole games={r.ours_role_games} role={r.role} />
                 {r.comfort && <span className={`chip-level ${r.comfort.level}`} title={`${r.comfort.player ?? "Our player"}: ${r.comfort.wins}/${r.comfort.games} on ${r.ours}`}>
-                  {LEVEL_LABEL[r.comfort.level]} · {r.comfort.games}g</span>}</> : <span className="meta">Pick {ROLE_LABEL[r.role]}…</span>)}
-            {cell("theirs", role, r.theirs, r.theirs ? <><Portrait name={r.theirs} side="them" /><b>{r.theirs}</b><OffRole games={r.theirs_role_games} role={r.role} />
+                  {LEVEL_LABEL[r.comfort.level]} · {r.comfort.games}g</span>}</span>
+                <PickBuild build={builds.get(`${r.role}:${r.ours}`)} /></span> : <span className="meta">Pick {ROLE_LABEL[r.role]}…</span>)}
+            {cell("theirs", role, r.theirs, r.theirs ? <span className="ds-pickcell"><span className="ds-pickline"><Portrait name={r.theirs} side="them" /><b>{r.theirs}</b><OffRole games={r.theirs_role_games} role={r.role} />
                 {r.their_comfort && <span className="chip-level low" title={`${props.theirName}: ${r.their_comfort.wins}/${r.their_comfort.picks} on ${r.theirs}`}>
                   comfort pick · {r.their_comfort.wins}/{r.their_comfort.picks} · +{Math.round(r.their_comfort.edge * 100)} pts</span>}
                 {r.lane && (r.lane.counted
                   ? <><span className={`num ${r.lane.p_win >= 0.5 ? "win" : "loss"}`}>{pct(r.lane.p_win)}</span>
                       <span className="src">{r.lane.source}</span><N n={r.lane.basis_games} lowData={false} label="basis" /></>
-                  : <span className="chip-level low" title={`Only ${r.lane.basis_games} games of basis; not used in the estimate`}>no basis · {r.lane.basis_games}g</span>)}</>
+                  : <span className="chip-level low" title={`Only ${r.lane.basis_games} games of basis; not used in the estimate`}>no basis · {r.lane.basis_games}g</span>)}</span>
+                <PickBuild build={builds.get(`${r.role}:${r.theirs}`)} /></span>
                 : <span className="meta">{r.expected_enemy ? `Their ${ROLE_LABEL[r.role]}… (likely ${r.expected_enemy})` : `Their ${ROLE_LABEL[r.role]}…`}</span>)}
-            {r.lane && r.ours && r.theirs ? <span className="ds-why"><InfoTip wide label={`How the ${ROLE_LABEL[r.role]} lane is estimated`}><LaneTip lane={r.lane} role={r.role} ours={r.ours} theirs={r.theirs} /></InfoTip></span> : <span />}
+            {r.lane && r.ours && r.theirs ? <span className="ds-why"><InfoTip wide label={`How the ${ROLE_LABEL[r.role]} lane is estimated`}><LaneTip lane={r.lane} role={r.role} ours={r.ours} theirs={r.theirs} /></InfoTip>
+              <button type="button" className="ds-lab" onClick={() => props.onLab(r.theirs!, role, r.ours)} title={`Their ${r.theirs} build, the counter build and synergy`}>lab</button></span>
+              : r.theirs ? <span className="ds-why"><button type="button" className="ds-lab" onClick={() => props.onLab(r.theirs!, role, null)}>lab</button></span> : <span />}
             <span className="ds-cell">
               {r.answer ? <><Portrait name={r.answer.champion} /><b>{r.answer.champion}</b>
                 <span className="num">{pct(r.answer.p_win)}</span>{r.answer.in_pool && <span className="chip-level high">in pool</span>}

@@ -24,7 +24,11 @@ by **Jan 11**. Rules summary: [`docs/05-rules-and-judging.md`](docs/05-rules-and
 
 ## Next step
 
-**Next (2026-11-23, owner):** further owner-led refinements (the owner plans to revisit the score computation), then PA (Turnaround). AWS deploy waits on the owner's profile and `.env` secrets; JetBrains evidence still needs real Junie / AI Assistant tasks (D-99). Work through D-118 is pushed; All work through D-121 is pushed. Next from the audit: stage/recency filter; then PA.
+**Next (2026-11-23, owner):** further owner-led refinements (the owner plans to revisit the score computation), then PA (Turnaround). AWS deploy waits on the owner's profile and `.env` secrets; JetBrains evidence still needs real Junie / AI Assistant tasks (D-99). Work through D-118 is pushed; Work through D-121 is pushed; D-122 (storytelling redesign) is built locally, not yet committed. Next from the audit: stage/recency filter; then PA.
+
+**2026-11-24 Total redesign (D-123), pushed and tagged v1.0.0 (stable).** Match Bar on every screen, one Match room (Scout, Draft, Game plan zones; Post-game = Review), role icons, Build Lab (`GET /v1/champions/{c}/lab`) with synergy (new gold `champion_synergy`), builds under every drafted champion (`POST /v1/champions/builds`), Champions grid + champion page, Teams quick switch. 157 tests, e2e 38/38. Post-game is still the Turnaround placeholder (PA).
+
+**2026-11-24 Storytelling redesign (D-122).** Workflow rail (Opponent, Draft, Game plan, Review + Library), ranked insight cards with an evidence drawer, `POST /v1/insights`; opponent habits moved from Prep to Opponent. 152 tests, e2e 36/36. Follow-up: the Draft story layer.
 
 **2026-11-23 Prep Studio (D-121).** Four calm pages (Brief, Game story, Lanes, Objectives & map), one main visual each, with animations; replaces D-120's tabs. 149 tests, e2e 35/35.
 

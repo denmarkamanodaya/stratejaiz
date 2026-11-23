@@ -165,6 +165,13 @@ def run_checks(client: Client, password: str | None, auth_on: bool) -> list[Chec
         validate=lambda rows: _no_locked(rows, set(locked)),
     )
     record(
+        "insights (opponent)",
+        "POST",
+        "/v1/insights",
+        {**match, "scope": "opponent"},
+        validate=lambda d: None if 1 <= len(d["story"]) <= 5 else "no ranked story",
+    )
+    record(
         "player duels",
         "POST",
         "/v1/match/players",
@@ -292,6 +299,24 @@ def run_checks(client: Client, password: str | None, auth_on: bool) -> list[Chec
                 else "team picks do not add up"
             ),
         )
+    record(
+        "champion lab",
+        "GET",
+        f"/v1/champions/{urllib.parse.quote(theirs[0]['champion'])}/lab?role=top"
+        f"&vs={urllib.parse.quote(ours[0]['champion'])}",
+        validate=_lab_ok,
+    )
+    record(
+        "champion builds",
+        "POST",
+        "/v1/champions/builds",
+        {"picks": [{"champion": p["champion"], "role": p["role"]} for p in ours + theirs]},
+        validate=lambda r: (
+            None
+            if len(r["builds"]) == 10 and all(b["items"] and b["n"] > 0 for b in r["builds"])
+            else "a drafted champion has no build"
+        ),
+    )
     series = [[champs["top"][0], champs["jungle"][0]], [champs["bot"][0]]]
     lock_set = {c for g in series for c in g}
 
@@ -335,6 +360,18 @@ def _plan_ok(p: dict) -> str | None:
     if applied != [False, True, True]:
         return f"scenario applied {applied}"
     return None if len(p["lanes"]) == 5 and p["if_then"] else "missing lanes or if/then"
+
+
+def _lab_ok(lab: dict) -> str | None:
+    core = lab["build"]["core"]
+    if not core or not core["items"] or core["n"] <= 0:
+        return "no core build"
+    partners = lab["synergy"]["best"] + lab["synergy"]["worst"]
+    if not partners or any(p["low_data"] != (p["n"] < 10) for p in partners):
+        return "synergy missing or low_data flag wrong"
+    if any(c["n"] < 8 for c in lab["counter"]):
+        return "counter item below support"
+    return None
 
 
 def _no_locked(rows: list[dict], locked: set[str]) -> str | None:

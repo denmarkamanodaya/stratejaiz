@@ -145,10 +145,10 @@ function FightsModule({ f }: { f: Fights }) {
   );
 }
 
-/** Objectives & map (D-121): calm dragon, Herald, Baron and teamfight modules beside the pinned map. */
-export function ObjectivesPage({ dragons, fights, map }: { dragons: Dragons | null; fights: Fights | null; map: React.ReactNode }) {
+/** Dragon, Herald, Baron and teamfight modules (D-121); since D-122 the Opponent page's full evidence. */
+export function ObjectivesPage({ dragons, fights, map }: { dragons: Dragons | null; fights: Fights | null; map?: React.ReactNode }) {
   return (
-    <div className="st-page st-obj">
+    <div className={`st-page${map ? " st-obj" : ""}`}>
       <div className="st-mods">
         {dragons && <DragonsModule d={dragons} />}
         {dragons && <HeraldModule d={dragons} />}
@@ -160,7 +160,7 @@ export function ObjectivesPage({ dragons, fights, map }: { dragons: Dragons | nu
           {fights && <BaronFightsPanel data={fights} />}
         </details>
       </div>
-      <div className="st-mapcol">{map}</div>
+      {map && <div className="st-mapcol">{map}</div>}
     </div>
   );
 }

@@ -93,14 +93,6 @@ button.pill:hover { border-color: var(--muted); }
 .n.low { border-style: dashed; color: var(--warn); border-color: color-mix(in srgb, var(--warn) 55%, transparent); }
 body.hide-n .n:not(.low) { display: none; }
 
-/* Edit-lineup drawer */
-.drawer { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-.drawer .team { display: grid; gap: 8px; align-content: start; }
-.drawer .team-h { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-weight: 600; font-size: 13px; }
-.drawer .slots { display: flex; flex-wrap: wrap; gap: 6px; }
-.drawer .slot { font-size: 12px; border: 1px solid var(--line); border-radius: 7px; padding: 3px 6px; display: flex; gap: 6px; align-items: center; background: var(--panel-2); }
-.drawer .slot b { font: 700 11px var(--f-display); letter-spacing: 0.06em; color: var(--muted); }
-.drawer .slot .chip-img { width: 22px; height: 22px; border-width: 1px; border-radius: 5px; }
 .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
 .dot.us { background: var(--us); }
 .dot.them { background: var(--them); }
@@ -108,8 +100,6 @@ body.hide-n .n:not(.low) { display: none; }
 footer { font-size: 11px; color: var(--muted); max-width: 110ch; }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
-.strip-wrap { display: grid; gap: 8px; }
-.strip-wrap > .panel .drawer { border-top: 0; margin-top: 0; padding-top: 0; }
 
 /* Legend drawer (D-120): the header's Legend button opens the screen's legend on the right */
 .drawer-scrim { position: fixed; inset: 0; z-index: 60; background: var(--scrim); opacity: 0; pointer-events: none; transition: opacity 0.2s; }
@@ -123,3 +113,10 @@ footer { font-size: 11px; color: var(--muted); max-width: 110ch; }
 @media (prefers-reduced-motion: reduce) { .drawer, .drawer-scrim { transition: none; } }
 .drawer .legend { border: 0; padding: 0; background: none; }
 .drawer .legend > .ph h2 { display: none; }
+
+/* Rail groups (D-122): numbered workflow steps, then the Library */
+.nav { position: relative; }
+.nav-step { position: absolute; top: 3px; left: 8px; font: 600 9px var(--f-mono); color: var(--muted); }
+.nav[aria-current="page"] .nav-step { color: var(--gold); }
+.rail-sep { width: 36px; height: 1px; background: var(--line); margin: 8px 0 4px; }
+.rail-group { font: 600 9px var(--f-body); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 2px; }

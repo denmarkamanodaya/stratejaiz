@@ -25,6 +25,7 @@ from stratejaiz.stats import (
     meta,
     objectives,
     profiles,
+    synergy,
     teams,
     vision,
 )
@@ -75,6 +76,7 @@ def compute_suff(s: Silver) -> dict[str, pl.DataFrame]:
     out["player_pools"] = draft.player_pools_suff(s)
     out.update(profiles.champion_profiles_suff(s))
     out.update(profiles.player_dossiers_suff(s))
+    out["champion_synergy"] = synergy.champion_synergy_suff(s)
     return out
 
 
@@ -86,6 +88,9 @@ def finalise(suff: dict[str, pl.DataFrame], s: Silver, ref_patch: str) -> dict[s
     g: dict[str, pl.DataFrame] = {}
     baseline_keys = ("baseline_picks", "baseline_bans", "patch_games")
     g["champ_role_baseline"] = lane.baseline_final({k: suff[k] for k in baseline_keys}, w)
+    g["champion_synergy"] = synergy.champion_synergy_final(
+        suff["champion_synergy"], g["champ_role_baseline"], w
+    )
     g["matchups"] = lane.matchups_final(suff["matchups"], g["champ_role_baseline"], w)
     g["item_lift"] = lane.item_lift_final(suff["item_lift"], g["matchups"], w)
     g["lane_depth_risk"] = lane.lane_depth_final(suff["lane_depth"], w)

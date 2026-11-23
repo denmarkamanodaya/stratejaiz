@@ -1,0 +1,578 @@
+<title>stratejaiz Redesign</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap">
+<style>
+/* Total redesign. Shell = slim rail + an always-visible Match Bar (team comboboxes, swap, side, game, recent matchups).
+   One design system for every page: header + lead, ranked insight cards, one main visual, evidence drawer.
+   Original role icons (top / jungle / mid / bot / support) everywhere a role appears. Colour only for us, them, decisions. */
+:root {
+  --bg: #0c1117; --surface: #131a22; --raise: #19222d; --ink: #edf2f7; --ink-2: #c1cad5; --ink-3: #8d9aaa; --rule: #233040;
+  --us: #4ea8ee; --them: #ef6f64; --gold: #e2b357; --good: #4fcf94; --teal: #46d6c4;
+  --us-soft: rgba(78,168,238,.13); --them-soft: rgba(239,111,100,.13); --gold-soft: rgba(226,179,87,.13); --teal-soft: rgba(70,214,196,.12);
+  --f-display: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
+  --f-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) {
+  --bg: #f4f6f9; --surface: #ffffff; --raise: #f0f3f7; --ink: #121a24; --ink-2: #3c4858; --ink-3: #66727f; --rule: #dfe5ec;
+  --us: #1765a8; --them: #b9362e; --gold: #8f6100; --good: #13744a; --teal: #0d7f73;
+  --us-soft: rgba(23,101,168,.09); --them-soft: rgba(185,54,46,.09); --gold-soft: rgba(143,97,0,.10); --teal-soft: rgba(13,127,115,.10); color-scheme: light; } }
+:root[data-theme="light"] {
+  --bg: #f4f6f9; --surface: #ffffff; --raise: #f0f3f7; --ink: #121a24; --ink-2: #3c4858; --ink-3: #66727f; --rule: #dfe5ec;
+  --us: #1765a8; --them: #b9362e; --gold: #8f6100; --good: #13744a; --teal: #0d7f73;
+  --us-soft: rgba(23,101,168,.09); --them-soft: rgba(185,54,46,.09); --gold-soft: rgba(143,97,0,.10); --teal-soft: rgba(13,127,115,.10); color-scheme: light; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 var(--f-body); }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.num { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+.n { font: 500 11px var(--f-mono); color: var(--ink-3); vertical-align: super; margin-left: 2px; }
+.n.low { color: var(--gold); }
+.us { color: var(--us); } .them { color: var(--them); } .gold { color: var(--gold); } .good { color: var(--good); }
+.kicker { font: 600 12px var(--f-body); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); }
+h1 { font: 700 36px/1.05 var(--f-display); margin: 0; text-wrap: balance; }
+h2 { font: 700 22px/1.15 var(--f-display); margin: 0; }
+.lead { font-size: 18px; color: var(--ink-2); margin: 6px 0 0; max-width: 72ch; }
+.app { display: grid; grid-template-columns: 78px minmax(0, 1fr); min-height: 100vh; }
+
+/* Rail */
+.rail { background: var(--surface); border-right: 1px solid var(--rule); display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 6px; padding-left: max(6px, env(safe-area-inset-left, 0px)); position: sticky; top: 0; height: 100vh; }
+.logo { width: 38px; height: 38px; border-radius: 10px; background: var(--gold); color: #1a1406; display: grid; place-items: center; font: 700 20px var(--f-display); margin-bottom: 10px; }
+.nav { position: relative; width: 64px; padding: 8px 0 6px; border: 0; background: none; border-radius: 10px; color: var(--ink-3); display: flex; flex-direction: column; align-items: center; gap: 3px; font: 600 10.5px var(--f-body); }
+.nav svg { width: 22px; height: 22px; }
+.nav .step { position: absolute; top: 2px; left: 8px; font: 600 9px var(--f-mono); }
+.nav[aria-current="page"] { color: var(--ink); background: var(--raise); }
+.nav[aria-current="page"] .step { color: var(--gold); }
+.sep { width: 36px; height: 1px; background: var(--rule); margin: 10px 0 4px; }
+.grp { font: 600 9px var(--f-body); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); }
+.ico { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Match bar */
+.top { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(6px); border-bottom: 1px solid var(--rule); padding: 12px 28px; padding-right: max(28px, env(safe-area-inset-right, 0px)); display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.combo { position: relative; }
+.combo > button { display: inline-flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--rule); background: var(--surface); font: 700 17px var(--f-display); letter-spacing: .02em; min-width: 190px; justify-content: space-between; }
+.combo.us > button { border-color: color-mix(in srgb, var(--us) 50%, var(--rule)); }
+.combo.them > button { border-color: color-mix(in srgb, var(--them) 50%, var(--rule)); }
+.combo .side { font: 600 10px var(--f-body); letter-spacing: .1em; text-transform: uppercase; }
+.pop { position: absolute; top: calc(100% + 6px); left: 0; z-index: 40; width: 300px; background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; padding: 8px; box-shadow: 0 18px 40px rgba(0,0,0,.35); display: grid; gap: 4px; }
+.pop input { width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--rule); background: var(--raise); }
+.opt { display: flex; justify-content: space-between; gap: 8px; padding: 7px 10px; border-radius: 8px; border: 0; background: none; text-align: left; font-size: 14px; }
+.opt:hover, .opt.on { background: var(--raise); }
+.opt small { color: var(--ink-3); font: 500 11px var(--f-mono); }
+.swap { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--rule); background: var(--surface); display: grid; place-items: center; }
+.seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 9px; overflow: hidden; background: var(--surface); }
+.seg button { border: 0; background: none; padding: 7px 11px; font-size: 13px; font-weight: 600; color: var(--ink-3); }
+.seg button[aria-pressed="true"] { background: var(--raise); color: var(--ink); }
+.recent { display: flex; gap: 6px; flex-wrap: wrap; margin-left: auto; align-items: center; }
+.recent button { border: 1px dashed var(--rule); background: none; border-radius: 99px; padding: 5px 10px; font-size: 12.5px; color: var(--ink-2); }
+.banner { font: 600 11px var(--f-body); letter-spacing: .08em; text-transform: uppercase; color: var(--gold); }
+
+/* Page */
+.main { min-width: 0; }
+.page { padding: 26px 28px 70px; padding-right: max(28px, env(safe-area-inset-right, 0px)); display: grid; gap: 28px; max-width: 1400px; animation: rise .35s ease-out both; }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+.card { background: var(--surface); border: 1px solid var(--rule); border-radius: 14px; padding: 15px; display: grid; gap: 8px; align-content: start; text-align: left; transition: transform .15s, border-color .15s; }
+.card:hover { transform: translateY(-1px); border-color: var(--ink-3); }
+.card .tag { font: 600 11px var(--f-body); letter-spacing: .07em; text-transform: uppercase; }
+.card .big { font: 700 36px/1 var(--f-display); }
+.card .so { font-size: 15px; font-weight: 600; line-height: 1.4; }
+.card .ev { font-size: 12.5px; color: var(--ink-3); }
+.panel { background: var(--surface); border: 1px solid var(--rule); border-radius: 14px; padding: 18px; display: grid; gap: 14px; align-content: start; min-width: 0; }
+.row2 { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 16px; }
+.row3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.port { width: 34px; height: 34px; border-radius: 8px; overflow: hidden; border: 2px solid var(--us); background: var(--raise); display: inline-grid; place-items: center; font: 700 10px var(--f-display); flex: none; }
+.port.t { border-color: var(--them); } .port.n { border-color: var(--rule); }
+.port img { width: 100%; height: 100%; object-fit: cover; transform: scale(1.1); display: block; }
+.item { width: 34px; height: 34px; border-radius: 7px; overflow: hidden; background: var(--raise); border: 1px solid var(--rule); display: inline-grid; place-items: center; font: 700 9px var(--f-display); flex: none; }
+.item img { width: 100%; height: 100%; display: block; }
+.role { width: 22px; height: 22px; color: var(--teal); flex: none; }
+.role.dim { color: var(--ink-3); }
+.rolechip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px 5px 6px; border-radius: 99px; border: 1px solid var(--rule); background: var(--surface); font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.rolechip[aria-pressed="true"] { border-color: var(--teal); background: var(--teal-soft); color: var(--ink); }
+.roster { display: grid; gap: 2px; }
+.rrow { display: grid; grid-template-columns: 30px 40px minmax(0, 1fr) minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--rule); font-size: 15px; }
+.rrow small { color: var(--ink-3); font-size: 12.5px; display: block; }
+.lab { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; border: 1px solid var(--rule); border-radius: 14px; overflow: hidden; }
+.lab > div { padding: 16px; display: grid; gap: 12px; align-content: start; }
+.lab > div + div { border-left: 1px solid var(--rule); }
+.lab .colh { display: flex; justify-content: space-between; align-items: baseline; }
+.path { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.path .arrow { color: var(--ink-3); font-size: 12px; }
+.timing { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 10px; align-items: center; font-size: 14px; }
+.lift { display: grid; grid-template-columns: 34px minmax(0, 1fr) 70px; gap: 10px; align-items: center; font-size: 14px; }
+.lift .bar { height: 6px; border-radius: 3px; background: var(--raise); overflow: hidden; grid-column: 2; }
+.lift .bar i { display: block; height: 100%; background: var(--good); }
+.duo { display: grid; grid-template-columns: 34px minmax(0, 1fr) 80px; gap: 10px; align-items: center; font-size: 14px; }
+.board { display: grid; grid-template-columns: 1fr 120px 1fr; gap: 0; }
+.slot { display: grid; grid-template-columns: 30px 44px minmax(0, 1fr); gap: 10px; align-items: center; padding: 10px 12px; border-bottom: 1px solid var(--rule); }
+.slot.r { grid-template-columns: minmax(0, 1fr) 44px 30px; text-align: right; }
+.slot .p { width: 44px; height: 44px; }
+.vs { display: grid; align-items: center; justify-items: center; border-bottom: 1px solid var(--rule); font-size: 13px; }
+.mini { display: inline-flex; gap: 4px; }
+.mini .port { width: 26px; height: 26px; border-width: 1px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; }
+.tile { background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; padding: 10px; display: grid; gap: 6px; justify-items: center; text-align: center; font-size: 13px; }
+.tile .port { width: 52px; height: 52px; border-color: var(--rule); }
+.tile b { font-size: 14px; }
+.hero { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 18px; align-items: center; }
+.hero .port { width: 76px; height: 76px; border-radius: 14px; border-color: var(--rule); }
+.kpis { display: flex; gap: 28px; flex-wrap: wrap; }
+.kpi b { display: block; font: 700 30px/1 var(--f-display); }
+.kpi span { font-size: 12.5px; color: var(--ink-3); }
+.timeline svg, .clock svg { width: 100%; display: block; }
+.tug { position: relative; height: 22px; }
+.tug .ax { position: absolute; left: 0; right: 0; top: 10px; height: 2px; background: var(--rule); }
+.tug .mid { position: absolute; left: 50%; top: 2px; bottom: 2px; width: 2px; background: var(--ink-3); }
+.tug .dot { position: absolute; top: 3px; width: 16px; height: 16px; border-radius: 50%; transform: translateX(-50%); border: 3px solid var(--surface); }
+.lane { display: grid; grid-template-columns: 30px 150px minmax(0, 1fr) 150px 110px 120px; gap: 14px; align-items: center; padding: 11px 0; border-bottom: 1px solid var(--rule); }
+.lane .r { text-align: right; }
+.lane .open { border: 1px solid var(--rule); background: none; border-radius: 99px; padding: 4px 10px; font-size: 12px; color: var(--ink-2); }
+.verdict { font: 700 14px var(--f-display); letter-spacing: .06em; text-transform: uppercase; text-align: right; }
+.subnav { display: flex; gap: 22px; border-bottom: 1px solid var(--rule); }
+.subnav button { background: none; border: 0; padding: 8px 0 11px; margin-bottom: -1px; border-bottom: 2px solid transparent; font-weight: 600; color: var(--ink-3); }
+.subnav button[aria-current="page"] { color: var(--ink); border-bottom-color: var(--ink); }
+.setting { display: grid; grid-template-columns: minmax(0, 1fr) 160px; gap: 16px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--rule); }
+.setting small { color: var(--ink-3); display: block; font-size: 13px; }
+.setting input[type=range] { width: 100%; }
+.scrim { position: fixed; inset: 0; background: rgba(5,8,12,.5); opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 50; }
+.scrim.on { opacity: 1; pointer-events: auto; }
+.drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(620px, 94vw); z-index: 51; background: var(--surface); border-left: 1px solid var(--rule); transform: translateX(105%); transition: transform .25s cubic-bezier(.2,.7,.2,1); padding: 22px 24px; padding-top: calc(22px + env(safe-area-inset-top, 0px)); padding-right: max(24px, env(safe-area-inset-right, 0px)); overflow-y: auto; display: grid; gap: 16px; align-content: start; }
+.drawer.on { transform: none; }
+.btn { border: 1px solid var(--rule); background: var(--surface); border-radius: 99px; padding: 6px 12px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th { text-align: left; font: 600 11px var(--f-body); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); border-bottom: 1px solid var(--rule); padding: 6px 4px; }
+td { padding: 7px 4px; border-bottom: 1px solid var(--rule); }
+td.num, th.num { text-align: right; }
+.note { font-size: 14px; color: var(--ink-2); border-left: 3px solid var(--gold); padding: 6px 12px; background: var(--gold-soft); border-radius: 6px; max-width: 95ch; }
+.zonenav { position: sticky; top: 61px; z-index: 15; display: flex; gap: 6px; align-items: center; padding: 10px 0; background: color-mix(in srgb, var(--bg) 94%, transparent); backdrop-filter: blur(6px); border-bottom: 1px solid var(--rule); flex-wrap: wrap; }
+.zonenav a { text-decoration: none; padding: 6px 12px; border-radius: 99px; font-size: 13.5px; font-weight: 600; color: var(--ink-3); border: 1px solid transparent; }
+.zonenav a.on { color: var(--ink); border-color: var(--rule); background: var(--surface); }
+.zonenav .grow { flex: 1; }
+.zone { display: grid; gap: 16px; scroll-margin-top: 130px; }
+.zone-h { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.zone-h .t { display: flex; align-items: baseline; gap: 12px; }
+.zone-h .step { font: 600 12px var(--f-mono); color: var(--gold); }
+.collapse { border: 1px solid var(--rule); background: none; border-radius: 99px; padding: 4px 10px; font-size: 12px; color: var(--ink-3); }
+.locked { border: 1px dashed var(--rule); border-radius: 14px; padding: 28px; display: grid; gap: 10px; justify-items: center; text-align: center; color: var(--ink-2); }
+.prog { width: 240px; height: 8px; border-radius: 4px; background: var(--raise); overflow: hidden; }
+.prog i { display: block; height: 100%; background: var(--gold); }
+.comfort { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.comfort .c { display: grid; justify-items: center; gap: 2px; font-size: 11.5px; color: var(--ink-3); }
+.cards.three { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.tools { display: flex; gap: 6px; }
+.btn.gold { border-color: var(--gold); color: var(--gold); }
+.muted { color: var(--ink-3); } .small { font-size: 13px; }
+.note2 { display: block; font-size: 12.5px; color: var(--ink-3); }
+.h3 { font: 700 15px var(--f-body); margin: 0; }
+.rowx { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.rowx.end { align-items: flex-end; }
+.cell { display: inline-flex; align-items: center; gap: 8px; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.rrow.wide { grid-template-columns: 30px 40px minmax(0, 1fr) minmax(0, 1.4fr) auto; }
+.duels { display: grid; gap: 3px; }
+.duel { display: grid; grid-template-columns: 52px minmax(0, 1fr) 46px; gap: 8px; align-items: center; font-size: 12px; color: var(--ink-3); }
+.dbar { position: relative; height: 6px; background: var(--raise); border-radius: 3px; }
+.dbar i { position: absolute; top: 0; bottom: 0; border-radius: 3px; }
+.dmid { position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--ink-3); }
+.rift { margin: 0; display: grid; gap: 6px; }
+.rift svg { width: 100%; max-width: 360px; display: block; }
+.rift figcaption { font-size: 12.5px; color: var(--ink-3); }
+.hbar { display: grid; grid-template-columns: 80px minmax(0, 1fr) 150px; gap: 10px; align-items: center; font-size: 14px; }
+.track { position: relative; height: 8px; background: var(--raise); border-radius: 4px; }
+.track i { display: block; height: 100%; background: var(--them); border-radius: 4px; }
+.track b { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--ink); }
+.kv { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--rule); font-size: 14px; align-items: center; }
+.picker { border: 1px solid var(--gold); border-radius: 12px; padding: 12px; display: grid; gap: 6px; background: var(--raise); }
+.picker input { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--rule); background: var(--surface); }
+.prow { display: grid; grid-template-columns: 34px minmax(0, 1fr) 54px 120px; gap: 10px; align-items: center; border: 0; background: none; text-align: left; padding: 6px; border-radius: 8px; }
+.prow:hover { background: var(--surface); }
+.pill { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 99px; background: var(--them-soft); }
+.add { cursor: pointer; font-size: 18px; color: var(--gold); }
+.link { border: 0; background: none; color: var(--ink-3); font-size: 11.5px; text-decoration: underline; }
+.vs { display: grid; gap: 2px; }
+.storygrid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 16px; }
+.move { font-size: 14px; color: var(--gold); }
+.ifthen { font-size: 14px; border-left: 3px solid var(--us); padding: 4px 10px; background: var(--us-soft); border-radius: 6px; }
+button.lane { width: 100%; border: 0; border-bottom: 1px solid var(--rule); background: none; text-align: left; grid-template-columns: 30px 150px minmax(0, 1fr) 150px 110px 130px; }
+button.lane[aria-expanded="true"] { background: var(--raise); }
+.lane .build { display: inline-flex; gap: 3px; justify-content: flex-end; }
+.lane .build .item { width: 26px; height: 26px; }
+.lanex { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; padding: 16px 12px; background: var(--raise); border-bottom: 1px solid var(--rule); }
+.lanex > div { display: grid; gap: 8px; align-content: start; }
+.byline { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 10px; align-items: center; font-size: 14px; padding: 8px; border-radius: 8px; background: var(--gold-soft); }
+.tell { margin: 0; font-size: 15px; font-weight: 600; }
+.dots { width: 100%; }
+.diff { font: 500 14px var(--f-mono); padding: 5px 10px; border-radius: 6px; }
+.diff.add { background: color-mix(in srgb, var(--good) 14%, transparent); }
+.diff.del { background: var(--them-soft); text-decoration: line-through; }
+details.panel summary { cursor: pointer; }
+.duo.plain { border: 0; background: none; text-align: left; width: 100%; padding: 0; }
+.scrub { position: fixed; left: 78px; right: 0; bottom: 0; z-index: 30; background: var(--surface); border-top: 1px solid var(--rule); box-shadow: 0 -12px 30px rgba(0,0,0,.25); padding: 10px 28px calc(10px + env(safe-area-inset-bottom, 0px)); }
+.scrubbar { display: grid; grid-template-columns: 40px 56px minmax(0, 1fr) minmax(0, 1.2fr) auto; gap: 12px; align-items: center; }
+.scrubbar input { width: 100%; }
+.scrubbar .story { font-size: 14px; font-weight: 600; }
+.play { width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--gold); color: #1a1406; font-size: 14px; }
+.players { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 24px; margin-top: 8px; max-height: 170px; overflow-y: auto; }
+.prow2 { display: grid; grid-template-columns: 22px 30px 34px 40px minmax(0, 1fr) 140px 100px; gap: 8px; align-items: center; font-size: 12.5px; }
+.prow2 .port { width: 26px; height: 26px; border-width: 1px; }
+.prow2 .item { width: 22px; height: 22px; }
+@media (max-width: 1000px) { .storygrid, .lanex, .players { grid-template-columns: minmax(0, 1fr); } .scrub { left: 0; } .scrubbar { grid-template-columns: 40px 56px minmax(0, 1fr); } .scrubbar .story { grid-column: 1 / -1; } }
+.dbuild { display: flex; align-items: center; gap: 3px; margin-top: 5px; flex-wrap: wrap; }
+.dbuild.r { justify-content: flex-end; }
+.dbuild .item { width: 26px; height: 26px; border-radius: 5px; }
+.dbuild .plus { color: var(--ink-3); font-size: 11px; margin: 0 1px; }
+.dbuild .bmeta { font-size: 11.5px; color: var(--ink-3); margin-left: 6px; }
+.dbuild.r .bmeta { order: -1; margin: 0 6px 0 0; }
+.slot { align-items: start; } .slot .role { margin-top: 12px; }
+footer { font-size: 12px; color: var(--ink-3); padding: 0 28px 30px; max-width: 110ch; }
+@media (max-width: 1000px) { .row2, .row3, .lab { grid-template-columns: minmax(0, 1fr); } .lab > div + div { border-left: 0; border-top: 1px solid var(--rule); } .lane { grid-template-columns: 30px minmax(0, 1fr) 100px; } .lane .tug, .lane .r, .lane .open { grid-column: 1 / -1; } .board { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 700px) { .app { grid-template-columns: minmax(0, 1fr); } .rail { position: static; height: auto; flex-direction: row; flex-wrap: wrap; justify-content: center; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <!-- Original role icons: same simple geometry as the client's, drawn for this project -->
+  <symbol id="r-top" viewBox="0 0 24 24"><path d="M3 3h15l-4 4H7v7l-4 4z" fill="currentColor"/><rect x="10" y="10" width="5" height="5" fill="currentColor" opacity=".45"/><path d="M21 6v15H6l3-3h9V9z" fill="currentColor" opacity=".22"/></symbol>
+  <symbol id="r-jungle" viewBox="0 0 24 24"><path d="M6 21c-1-6 1-11 6-17-1 5 0 9 2 12-2-1-4 0-5 2l-3 3z" fill="currentColor"/><path d="M12 21c0-4 2-7 6-10-1 3-1 6 1 8-2-1-4 0-5 1z" fill="currentColor" opacity=".75"/><path d="M4 12c1 2 1 5 0 8" stroke="currentColor" stroke-width="1.6" fill="none" opacity=".45"/></symbol>
+  <symbol id="r-mid" viewBox="0 0 24 24"><path d="M3 17 17 3h4v4L7 21H3z" fill="currentColor"/><path d="M3 3h9L3 12z" fill="currentColor" opacity=".22"/><path d="M21 21h-9l9-9z" fill="currentColor" opacity=".22"/></symbol>
+  <symbol id="r-bot" viewBox="0 0 24 24"><path d="M21 21H6l4-4h7v-7l4-4z" fill="currentColor"/><rect x="9" y="9" width="5" height="5" fill="currentColor" opacity=".45"/><path d="M3 18V3h15l-3 3H6v9z" fill="currentColor" opacity=".22"/></symbol>
+  <symbol id="r-support" viewBox="0 0 24 24"><path d="M12 3l3 3-3 3-3-3z" fill="currentColor"/><path d="M9.5 10h5L13 21h-2z" fill="currentColor"/><path d="M2 8l7 2-2 3zM22 8l-7 2 2 3z" fill="currentColor" opacity=".55"/></symbol>
+  <symbol id="i-opp" viewBox="0 0 24 24"><g class="ico"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></g></symbol>
+  <symbol id="i-draft" viewBox="0 0 24 24"><g class="ico"><rect x="3" y="4" width="7" height="7" rx="1.5"/><rect x="14" y="4" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></g></symbol>
+  <symbol id="i-plan" viewBox="0 0 24 24"><g class="ico"><path d="M4 6h10M4 12h16M4 18h7"/><circle cx="18" cy="6" r="2"/></g></symbol>
+  <symbol id="i-review" viewBox="0 0 24 24"><g class="ico"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></g></symbol>
+  <symbol id="i-champs" viewBox="0 0 24 24"><g class="ico"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-7 8-7s8 3 8 7"/></g></symbol>
+  <symbol id="i-teams" viewBox="0 0 24 24"><g class="ico"><circle cx="8" cy="9" r="3"/><circle cx="16" cy="9" r="3"/><path d="M2 20c0-3 3-5 6-5s6 2 6 5M12 20c0-3 3-5 6-5s4 1 4 3"/></g></symbol>
+  <symbol id="i-set" viewBox="0 0 24 24"><g class="ico"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/></g></symbol>
+  <symbol id="i-swap" viewBox="0 0 24 24"><g class="ico"><path d="M7 7h11l-3-3M17 17H6l3 3"/></g></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><g class="ico"><path d="m7 10 5 5 5-5"/></g></symbol>
+</svg>
+
+<div class="app">
+  <nav class="rail" aria-label="Screens" id="rail"></nav>
+  <div class="main">
+    <div class="top" id="top"></div>
+    <div id="view"></div>
+    <footer>Mock for review only: example numbers, not GRID data. Every number would carry n; under 10 games is flagged. Options, not orders. stratejaiz isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</footer>
+  </div>
+</div>
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-label="Evidence"></aside>
+
+<script>
+const ICONS = null, ITEMS = null; // the review copy embeds Data Dragon art here
+const CF = {"Gnar":"Gnar","Vi":"Vi","Taliyah":"Taliyah","Ashe":"Ashe","Alistar":"Alistar","Rumble":"Rumble","Pantheon":"Pantheon","Azir":"Azir","Kai'Sa":"Kaisa","Rell":"Rell","Jax":"Jax","Camille":"Camille","Kennen":"Kennen","Sion":"Sion","K'Sante":"KSante","Renekton":"Renekton","Aatrox":"Aatrox","Ornn":"Ornn","Nautilus":"Nautilus","Maokai":"Maokai","Sejuani":"Sejuani","Corki":"Corki","Braum":"Braum"};
+const IF = {"Liandry's Torment":"6653","Riftmaker":"4633","Zhonya's Hourglass":"3157","Mercury's Treads":"3111","Trinity Force":"3078","Sterak's Gage":"3053","Bramble Vest":"3076","Thornmail":"3075","Plated Steelcaps":"3047","Spirit Visage":"3065","Mortal Reminder":"3033","Black Cleaver":"3071","Death's Dance":"6333","Stridebreaker":"6631"};
+const $ = (id) => document.getElementById(id);
+const N = (n) => `<span class="n${n < 10 ? " low" : ""}">n ${n}</span>`;
+const champ = (name, side = "") => `<span class="port ${side}" title="${name}">${ICONS && ICONS[name] ? `<img src="${ICONS[name]}" alt="${name}">` : name.slice(0, 2).toUpperCase()}</span>`;
+const item = (name) => `<span class="item" title="${name}">${ITEMS && ITEMS[name] ? `<img src="${ITEMS[name]}" alt="${name}">` : name.split(" ").map((w) => w[0]).join("").slice(0, 3)}</span>`;
+const role = (r, dim = false) => `<svg class="role${dim ? " dim" : ""}" aria-label="${r}"><use href="#r-${r}"/></svg>`;
+const ROLES = ["top", "jungle", "mid", "bot", "support"];
+const ROLE_NAME = { top: "Top", jungle: "Jungle", mid: "Mid", bot: "Bot", support: "Support" };
+
+const TEAMS = ["Cloud9 Kia", "Fnatic", "T1", "Gen.G", "G2 Esports", "Hanwha Life Esports", "Team Liquid", "KT Rolster", "Movistar KOI", "Dplus KIA", "Karmine Corp", "Team Vitality"];
+const state = { us: "Cloud9 Kia", them: "Fnatic", side: "blue", game: 1, page: "match", mode: "pre", done: false, collapsed: {}, zone: "scout", combo: null, query: "", planTab: "brief", champ: null, champRole: "top", draftTab: "game", picker: false, laneOpen: 2, t: 360, playing: false, players: true, champView: "grid", teamView: null };
+const RECENT = [["Cloud9 Kia", "Fnatic"], ["Cloud9 Kia", "T1"], ["Team Liquid", "Cloud9 Kia"]];
+const OURS = ["Gnar", "Vi", "Taliyah", "Ashe", "Alistar"], THEIRS = ["Rumble", "Pantheon", "Azir", "Kai'Sa", "Rell"];
+
+function rail() {
+  const flow = [["match", "Match", "i-opp"]];
+  const lib = [["champions", "Champs", "i-champs"], ["teams", "Teams", "i-teams"], ["prefs", "Settings", "i-set"]];
+  const a = ([k, l, ic], step) => `<button type="button" class="nav" data-page="${k}" ${state.page === k || (k === "champions" && state.page === "champion") ? 'aria-current="page"' : ""}>${step ? `<span class="step">${step}</span>` : ""}<svg><use href="#${ic}"/></svg>${l}</button>`;
+  $("rail").innerHTML = `<div class="logo">S</div>${flow.map((f) => a(f)).join("")}<span class="sep"></span><span class="grp">Library</span>${lib.map((f) => a(f)).join("")}`;
+}
+function comboPop(which) {
+  const q = state.query.toLowerCase();
+  const pinned = which === "us" ? ["Cloud9 Kia"] : ["Fnatic", "T1"];
+  const list = TEAMS.filter((t) => t.toLowerCase().includes(q));
+  return `<div class="pop" role="listbox"><input id="cq" placeholder="Type a team…" value="${state.query}" aria-label="Search teams">
+    ${q ? "" : `<span class="kicker" style="padding:4px 10px 0">Recent</span>${pinned.map((t) => `<button type="button" class="opt" data-pick="${t}">${t}<small>recent</small></button>`).join("")}<span class="kicker" style="padding:6px 10px 0">All teams</span>`}
+    ${list.map((t, i) => `<button type="button" class="opt" data-pick="${t}">${t}<small>${142 - i * 9} games</small></button>`).join("")}</div>`;
+}
+function topBar() {
+  const c = (which) => `<div class="combo ${which}"><button type="button" data-combo="${which}" aria-haspopup="listbox" aria-expanded="${state.combo === which}"><span><span class="side ${which}">${which === "us" ? "Our team" : "Opponent"}</span><br>${state[which]}</span><svg class="ico" width="16" height="16"><use href="#i-chev"/></svg></button>${state.combo === which ? comboPop(which) : ""}</div>`;
+  $("top").innerHTML = `${c("us")}<button type="button" class="swap" id="swap" aria-label="Swap teams"><svg class="ico" width="18" height="18"><use href="#i-swap"/></svg></button>${c("them")}
+    <span class="seg" role="group" aria-label="Our side"><button type="button" data-side="blue" aria-pressed="${state.side === "blue"}">Blue</button><button type="button" data-side="red" aria-pressed="${state.side === "red"}">Red</button></span>
+    <span class="seg" role="group" aria-label="Game">${[1, 2, 3, 4, 5].map((g) => `<button type="button" data-game="${g}" aria-pressed="${state.game === g}">G${g}</button>`).join("")}</span>
+    <span class="recent"><span class="kicker">Recent</span>${RECENT.map(([a, b]) => `<button type="button" data-recent="${a}|${b}">${a} vs ${b}</button>`).join("")}</span>
+    <span class="tools"><button type="button" class="btn" data-open="export">Export</button><button type="button" class="btn" data-open="legend" aria-label="Legend">? Legend</button><button type="button" class="btn gold" data-open="coverage">Coverage</button></span>`;
+}
+function card(c, i) {
+  return `<button type="button" class="card" data-ev="${i}"><span class="tag ${c[0]}">${c[1]}</span><span class="big num">${c[2]}${c[3] ? N(c[3]) : ""}</span><span class="so">${c[4]}</span><span class="ev">Evidence →</span></button>`;
+}
+const OPP_CARDS = [["them", "Snowball", "98%", 142, "When Fnatic gets ahead they win 98% (league 81%)."], ["them", "Comfort pick", "15/19", 19, "Their Rumble wins far more than other teams' Rumble."], ["them", "Vision", "−18%", 142, "Their support wards less than the role: river often dark."], ["them", "Dragons", "29%", 120, "They give up Cloud drakes."], ["them", "Herald", "27%", 80, "They release Herald top far more than the league (10%)."]];
+const note = (t) => `<span class="note2">${t}</span>`;
+const subnav = (key, tabs) => `<div class="subnav">${tabs.map(([k, l]) => `<button type="button" data-sub="${key}:${k}" ${state[key] === k ? 'aria-current="page"' : ""}>${l}</button>`).join("")}</div>`;
+function header(kicker, title, lead) { return `<div><span class="kicker">${kicker}</span><h1>${title}</h1><p class="lead">${lead}</p></div>`; }
+/* Duel bar: player vs role average, centre = average. */
+const duel = (label, d) => `<span class="duel"><span>${label}</span><span class="dbar"><span class="dmid"></span><i style="${d >= 0 ? `left:50%;width:${Math.min(d, 50)}%` : `right:50%;width:${Math.min(-d, 50)}%`};background:var(--${d >= 0 ? "good" : "them"})"></i></span><span class="num">${d > 0 ? "+" : ""}${d}%</span></span>`;
+const PLAYERS_T = ["Empyros", "Razork", "Vladi", "Upset", "Mikyx"], PLAYERS_U = ["Thanatos", "Blaber", "Loki", "Berserker", "Vulcan"];
+const DUELS_T = [[12, -8, 6], [-4, 9, -12], [8, -3, 10], [15, -32, 7], [-18, 4, -6]];
+function rosterRows(names, side) {
+  const players = side === "t" ? PLAYERS_T : PLAYERS_U;
+  const facts = side === "t" ? ["15/19 on Rumble", "starts bot 55%", "9/13 on Azir", "13/18 on Kai'Sa", "wards −18%"] : ["CS +7%", "kill part. 73%", "58% vs Azir", "", "deaths −42%"];
+  return names.map((c, i) => `<div class="rrow wide">${role(ROLES[i])}${champ(c, side)}<b>${players[i]}<small>${c} · ${facts[i]}</small></b><span class="duels">${duel("Kills", DUELS_T[i][0])}${duel("Deaths", DUELS_T[i][1])}${duel(i === 4 ? "Wards" : "CS", DUELS_T[i][2])}</span><button type="button" class="btn" data-lab="${c}">Build lab</button></div>`).join("");
+}
+/* Simplified Summoner's Rift: lanes, river, objectives; dots = data. */
+function rift(dots, caption) {
+  const d = dots.map(([x, y, k, r = 7, t = ""]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="var(--${k})" opacity=".8"><title>${t}</title></circle>`).join("");
+  return `<figure class="rift"><svg viewBox="0 0 200 200" role="img" aria-label="${caption}"><rect x="2" y="2" width="196" height="196" rx="10" fill="var(--raise)"/><path d="M18 182 V18 H182 M18 182 H182 V18 M18 182 L182 18" stroke="var(--rule)" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M40 60 Q100 100 160 140" stroke="var(--us-soft)" stroke-width="14" fill="none"/><circle cx="140" cy="128" r="6" fill="none" stroke="var(--gold)" stroke-width="2"/><circle cx="62" cy="72" r="6" fill="none" stroke="var(--gold)" stroke-width="2"/>${d}</svg><figcaption>${caption}</figcaption></figure>`;
+}
+function clockPanel() { return `<div class="clock"><svg id="clock" viewBox="0 0 520 170"></svg></div>`; }
+function scoutReport() {
+  return `<h2>Full scouting report · ${state.them}</h2><p style="margin:0;color:var(--ink-2)">Won 66 of 120 (55%). Every finding, ranked; low data flagged, never hidden.</p>
+    <div class="cards">${OPP_CARDS.map(card).join("")}</div>
+    <h3 class="h3">Their game by the clock</h3>${clockPanel()}
+    <div class="row2">${rift([[60, 150, "them", 6, "control ward"], [95, 110, "them", 6, "control ward"], [130, 70, "them", 6, "control ward"], [150, 40, "them", 6, "control ward"], [40, 30, "gold", 9, "Herald drop top 27%"], [100, 100, "gold", 6, "Herald drop mid 23%"]], "Their control wards (red) and Herald drops (gold)")}
+      <div style="display:grid;gap:10px"><h3 class="h3">Dragons · soul by element</h3>${[["Infernal", 52, 31], ["Ocean", 47, 28], ["Mountain", 44, 25], ["Cloud", 29, 21], ["Hextech", 41, 17], ["Chemtech", 38, 13]].map(([e, v, n]) => `<div class="hbar"><span>${e}</span><span class="track"><i style="width:${v}%"></i></span><span class="num">${v}% ${N(n)}</span></div>`).join("")}</div></div>
+    <div class="row2"><div><h3 class="h3">Baron conversion</h3>${[["Baron taken → game won", "88%", 64], ["Towers within 3 min of Baron", "2.1", 64], ["Baron thrown (lost fight after)", "9%", 64]].map(([k, v, n]) => `<div class="kv"><span>${k}</span><b class="num">${v} ${N(n)}</b></div>`).join("")}</div>
+      <div><h3 class="h3">Teamfights</h3>${[["Fights won", "54%", 980], ["First fight after 14:00 won", "61%", 118], ["After winning a fight: take dragon", "38%", 212], ["After winning a fight: push mid", "27%", 212]].map(([k, v, n]) => `<div class="kv"><span>${k}</span><b class="num">${v} ${N(n)}</b></div>`).join("")}</div></div>
+    <h3 class="h3">Roster and player duels vs role average</h3><div class="roster">${rosterRows(THEIRS, "t")}</div>`;
+}
+const SLOTS = { ours: ["Gnar", "Vi", "Taliyah", "Ashe", null], theirs: ["Rumble", "Pantheon", "Azir", null, null] };
+function draftPicker() {
+  return `<div class="picker"><div class="colh"><b>Pick · Support</b><input placeholder="Search champion…" aria-label="Search champion"></div>${[["Alistar", 55, 41, "engage for Ashe; strong into Rell", false], ["Rell", 53, 33, "their comfort: denies it", true], ["Nautilus", 51, 22, "safe hook lane", false], ["Braum", 49, 8, "low data", false]].map(([c, p, n, tip, flag]) => `<button type="button" class="prow">${champ(c, "n")}<span><b>${c}</b> ${N(n)}<br><small>${tip}</small></span><span class="num ${p >= 50 ? "us" : "them"}">${p}%</span>${flag ? '<span class="pill them">denies comfort</span>' : '<span></span>'}</button>`).join("")}${note("Lane % = our lane win chance with this pick. Needs 10+ games of the pairing to score; fewer is flagged.")}</div>`;
+}
+const THEIR_BUILDS = [[["Liandry's Torment", "Riftmaker", "Zhonya's Hourglass"], "Mercury's Treads"], [["Black Cleaver", "Sterak's Gage", "Death's Dance"], "Plated Steelcaps"], [["Liandry's Torment", "Zhonya's Hourglass", "Riftmaker"], "Mercury's Treads"], [["Trinity Force", "Mortal Reminder", "Black Cleaver"], "Plated Steelcaps"], [["Thornmail", "Bramble Vest", "Spirit Visage"], "Mercury's Treads"]];
+const BUILD_N = [[38, 44], [29, 31], [41, 33], [22, 27], [18, 9]];
+/* Core build strip under a drafted champion: 3 core items + boots, n, and the first-item timing. */
+function buildStrip(i, side) {
+  const [core, boots] = side === "t" ? THEIR_BUILDS[i] : [BUILDS[i][0], BUILDS[i][1]];
+  const n = BUILD_N[i][side === "t" ? 1 : 0];
+  const first = side === "t" ? ["11:20", "9:40", "12:10", "10:50", "7:30"][i] : BUILDS[i][3];
+  return `<span class="dbuild ${side === "t" ? "r" : ""}">${core.map(item).join("")}<span class="plus">+</span>${item(boots)}<span class="bmeta">1st item ${first} ${N(n)}</span></span>`;
+}
+function draftBody() {
+  const tabs = [["game", "Game draft"], ["series", "Fearless series"], ["bans", "Ban options"], ["playbook", "Their playbook"], ["score", "Score breakdown"]];
+  let b = "";
+  if (state.draftTab === "game") {
+    const S = state.done ? { ours: OURS, theirs: THEIRS } : SLOTS;
+    b = `<div class="board">${ROLES.map((r, i) => { const o = S.ours[i], t = S.theirs[i], p = [.51, .535, .58, .48, .55][i];
+      return `<div class="slot">${role(r)}${o ? champ(o).replace('class="port ', 'class="port p ') : '<button type="button" class="port p n add" data-picker="1">+</button>'}<span><b>${o ?? "Pick"}</b>${o ? buildStrip(i, "u") : `<br><small class="muted">suggested: <span class="mini">${["Alistar", "Rell", "Nautilus"].map((s) => champ(s, "n")).join("")}</span></small>`}</span></div><div class="vs">${o && t ? `<span class="num ${p >= .5 ? "us" : "them"}">${Math.round(p * 100)}%</span><button type="button" class="link" data-lab="${t}">lab</button>` : '<span class="muted">–</span>'}</div><div class="slot r"><span><b>${t ?? "Waiting"}</b>${i === 0 ? ' <small class="muted">comfort 15/19</small>' : ""}${t ? buildStrip(i, "t") : `<br><small class="muted">${i === 3 ? "likely: Kai'Sa 13/18" : ""}</small>`}</span>${t ? champ(t, "t").replace('class="port ', 'class="port p ') : '<span class="port p n">?</span>'}${role(ROLES[i], true)}</div>`; }).join("")}</div>
+      ${state.picker ? draftPicker() : ""}
+      <div class="rowx"><span class="muted small">Builds show as soon as a champion is drafted: core items + boots, pro median first-item time, n. Middle: our lane win chance · "lab" opens their build, the counter build and synergy.</span><label class="small"><input type="checkbox" id="done" ${state.done ? "checked" : ""}> Mock: draft complete</label></div>`;
+  }
+  if (state.draftTab === "series") b = `<table><thead><tr><th>Game</th><th>${state.us} used</th><th>${state.them} used</th><th>Result</th></tr></thead><tbody>${[["G1", ["Gnar", "Vi", "Taliyah", "Ashe", "Alistar"], ["Rumble", "Pantheon", "Azir", "Kai'Sa", "Rell"], "lost"], ["G2", [], [], "next"]].map(([g, a, t, r]) => `<tr><td>${g}</td><td><span class="mini">${a.map((c) => champ(c)).join("") || "–"}</span></td><td><span class="mini">${t.map((c) => champ(c, "t")).join("") || "–"}</span></td><td>${r}</td></tr>`).join("")}</tbody></table>${note("Fearless: champions used in earlier games are locked for both teams. Their best champions still unlocked: Jax 11/15, Corki 8/12.")}`;
+  if (state.draftTab === "bans") b = `<table><thead><tr><th>Ban</th><th>Why</th><th class="num">Their record</th><th class="num">Threat</th><th class="num">n</th></tr></thead><tbody>${[["Rumble", "their comfort; beats Gnar", "15/19", 82, 19], ["Kai'Sa", "Upset's best champion", "13/18", 71, 18], ["Azir", "flex mid, high priority", "9/13", 64, 13], ["Sejuani", "low data", "4/5", 40, 5]].map(([c, w, r, s, n]) => `<tr><td><span class="cell">${champ(c, "t")}${c}</span></td><td>${w}</td><td class="num">${r}</td><td class="num">${s}</td><td class="num ${n < 10 ? "gold" : ""}">${n}</td></tr>`).join("")}</tbody></table>${note("Threat = their win record on it × how often they pick it, shrunk toward the average.")}`;
+  if (state.draftTab === "playbook") b = `<div class="row3">${[["First picks", [["Azir", "31%"], ["Kai'Sa", "24%"], ["Rumble", "18%"]]], ["Priority bans", [["Corki", "44%"], ["Vi", "37%"], ["Ashe", "29%"]]], ["Flex picks", [["Pantheon", "jg / sup"], ["Gnar", "top / mid"], ["Rell", "sup / jg"]]]].map(([h, l]) => `<div><h3 class="h3">${h}</h3>${l.map(([c, v]) => `<div class="duo">${champ(c, "t")}<span><b>${c}</b></span><span class="num">${v}</span></div>`).join("")}</div>`).join("")}</div>${note(`Side: ${state.them} wins 61% on blue (n 64), 48% on red (n 56).`)}`;
+  if (state.draftTab === "score") b = `<table><thead><tr><th>Part of the 55.6%</th><th class="num">Effect</th><th class="num">n</th></tr></thead><tbody>${[["Lane matchups (5 lanes)", "+3.1 pts", 316], ["Team composition", "+1.4 pts", 220], ["Their comfort picks", "−1.2 pts", 50], ["Side (blue)", "+0.8 pts", 4120], ["Player form", "+1.5 pts", 300]].map(([k, v, n]) => `<tr><td>${k}</td><td class="num">${v}</td><td class="num">${n}</td></tr>`).join("")}</tbody></table>`;
+  return `<div class="cards three">${[["us", "Best answer", "Taliyah", 106, "Into Azir: 58% lane on 106 games of basis."], ["them", "Their comfort left", "Rumble", 19, "Unlocked: ban or answer it."], ["them", "Lane to hold", "48%", 20, "Bot is our only losing lane."]].map(card).join("")}</div>
+    <div class="panel">${subnav("draftTab", tabs)}${b}</div>`;
+}
+const LANE_P = [.51, .535, .58, .48, .55];
+const BUILDS = [[["Stridebreaker", "Sterak's Gage", "Death's Dance"], "Plated Steelcaps", "Stridebreaker", "5:00", 2], [["Black Cleaver", "Sterak's Gage", "Death's Dance"], "Plated Steelcaps", "Black Cleaver", "8:30", 2], [["Liandry's Torment", "Riftmaker", "Zhonya's Hourglass"], "Mercury's Treads", "Liandry's Torment", "11:00", 3], [["Trinity Force", "Black Cleaver", "Mortal Reminder"], "Plated Steelcaps", "Trinity Force", "10:30", 2], [["Thornmail", "Spirit Visage", "Bramble Vest"], "Mercury's Treads", "Bramble Vest", "6:00", 1]];
+function laneDetail(i) {
+  const [core, boots, first, by, farm] = BUILDS[i];
+  return `<div class="lanex"><div><h3 class="h3">Build guide · ${OURS[i]}</h3><div class="path">${core.map(item).join('<span class="arrow">›</span>')}<span class="arrow">+</span>${item(boots)}</div>
+      <div class="byline">${item(first)}<span>By <b class="num">${by}</b> have ${first}. Otherwise farm <b class="num">${farm}</b> more minutes before fighting.</span></div>
+      ${note(`Core path won 56% ${N(38)} · timings are the pro median.`)}</div>
+    <div><h3 class="h3">Duel vs role average</h3>${duel("Kills", [7, 12, 9, -5, 3][i])}${duel("Deaths", [-6, -10, 4, 8, -42][i])}${duel("CS", [7, 2, 5, -3, 1][i])}
+      <h3 class="h3" style="margin-top:8px">Lane estimate</h3><svg viewBox="0 0 300 54" class="dots"><line x1="10" x2="290" y1="27" y2="27" stroke="var(--rule)" stroke-width="2"/><line x1="150" x2="150" y1="10" y2="44" stroke="var(--ink-3)"/><circle cx="${(LANE_P[i] - .3) / .4 * 280 + 10 - 18}" cy="27" r="6" fill="var(--ink-3)"/><circle cx="${(LANE_P[i] - .3) / .4 * 280 + 10 + 12}" cy="27" r="6" fill="var(--teal)"/><circle cx="${(LANE_P[i] - .3) / .4 * 280 + 10}" cy="27" r="8" fill="var(--us)"/></svg>${note("Grey: matchup games only · teal: player form · blue: blended estimate.")}</div>
+    <div><h3 class="h3">Tell the player</h3><p class="tell">${["Trade at level 3 and 6; respect Rumble's level-6 burn in fog.", "Path top-side first: their jungler starts bot 55%.", "Shove and roam bot at 6: Azir can't follow early.", "Play for 2-item spike at 19 min; give lane before then.", "Look for engage at level 2 when their ward is down."][i]}</p><button type="button" class="btn" data-lab="${THEIRS[i]}">Their ${THEIRS[i]} build · our answer</button></div></div>`;
+}
+const PHASES = [["Early 0–14", ["Take dragon at 6:00 (+9.4%)", "Path top-side first"], ["If first blood bot: push and take plates", "If Vi's gank fails: reset and farm, don't force"]], ["Mid 14–25", ["Fight for dragon 2–3 at 19 (+5.2%)", "Group mid after Ashe's 2nd item"], ["If we win the dragon fight: take mid tower", "If they win it: give dragon, trade top plates"]], ["Late 25+", ["Baron after a pick (+2.9%)", "Siege with Herald where they ward least (bot)"], ["If Baron taken: siege bot first", "If they start Baron: flank from red side jungle"]]];
+function planBody() {
+  const tabs = [["brief", "Brief"], ["story", "Game story"], ["lanes", "Lanes & builds"], ["objectives", "Objectives & fights"]];
+  let b = "";
+  if (state.planTab === "brief") b = `<div class="cards">${[["gold", "Decision", "+9.4%", 68, "At 6:00, taking dragon is the best option in similar games."], ["us", "Lane", "58%", 116, "Taliyah is favoured into Azir: play through mid."], ["gold", "Timing", "19 min", null, "Our power window: fight for dragon 2–3 then."], ["them", "Their comfort", "15/19", 19, "Respect Rumble in top lane."]].map(card).join("")}</div>
+    <div class="panel"><h3 class="h3">Win conditions</h3>${[["Get Ashe to 2 items by 19 min", "won 64% when met", 88], ["Win mid lane by 10 min", "won 61% when met", 116], ["Take 2 of the first 3 dragons", "won 66% when met", 92]].map(([k, v, n]) => `<div class="kv"><span>${k}</span><b class="num">${v} ${N(n)}</b></div>`).join("")}</div>`;
+  if (state.planTab === "story") b = `<div class="storygrid"><div class="panel timeline"><h2>The game, minute by minute</h2><svg id="story" viewBox="0 0 900 220"></svg>${note("Gold: win chance if our plan works · bars: who has more power spikes · ◆ our decisions. Press Play in the scrubber for the narrated story.")}</div>
+      <div class="panel">${rift([[150, 150, "them", 10, "their jungler 4:00 bot-side 55%"], [60, 60, "them", 6, "their jungler 4:00 top-side 30%"], [95, 110, "them", 5, "control ward"], [130, 70, "them", 5, "control ward"], [100, 100, "us", 6, "Taliyah roam"]], `At ${fmt(state.t)}: their jungler's likely spot, their control wards`)}</div></div>
+    <div class="row3">${PHASES.map(([h, moves, ifs]) => `<div class="panel"><h3 class="h3">${h}</h3><span class="kicker">Best moves</span>${moves.map((m) => `<div class="move">◆ ${m}</div>`).join("")}<span class="kicker">If / then</span>${ifs.map((m) => `<div class="ifthen">${m}</div>`).join("")}</div>`).join("")}</div>`;
+  if (state.planTab === "lanes") b = `<div class="panel">${ROLES.map((r, i) => { const p = LANE_P[i], c = p >= .53 ? "var(--us)" : p <= .47 ? "var(--them)" : "var(--ink-3)"; return `<button type="button" class="lane" data-lane="${i}" aria-expanded="${state.laneOpen === i}">${role(r)}<span class="cell">${champ(OURS[i])}<b>${OURS[i]}</b></span><span class="tug"><span class="ax"></span><span class="mid"></span><span class="dot" style="left:${(p - .3) / .4 * 100}%;background:${c}"></span></span><span class="cell r"><b>${THEIRS[i]}</b>${champ(THEIRS[i], "t")}</span><span class="verdict" style="color:${c}">${p >= .53 ? "Push" : p <= .47 ? "Survive" : "Even"} ${Math.round(p * 100)}%</span><span class="build">${BUILDS[i][0].map(item).join("")}</span></button>${state.laneOpen === i ? laneDetail(i) : ""}`; }).join("")}</div>`;
+  if (state.planTab === "objectives") b = `<div class="row2"><div class="panel"><h3 class="h3">Dragons · their soul by element</h3>${[["Infernal", 52, 31], ["Ocean", 47, 28], ["Mountain", 44, 25], ["Cloud", 29, 21]].map(([e, v, n]) => `<div class="hbar"><span>${e}</span><span class="track"><i style="width:${v}%"></i></span><span class="num">${v}% ${N(n)}</span></div>`).join("")}${note("Cloud is where they give way: contest Cloud drakes.")}</div>
+      <div class="panel"><h3 class="h3">Herald drops</h3>${[["Top", 27, 10, 80], ["Mid", 23, 36, 80], ["Bot", 50, 54, 80]].map(([l, v, lg, n]) => `<div class="hbar"><span>${l}</span><span class="track"><i style="width:${v}%"></i><b style="left:${lg}%"></b></span><span class="num">${v}% · lg ${lg}% ${N(n)}</span></div>`).join("")}${note("Bar: their share · tick: league.")}</div></div>
+    <div class="row2"><div class="panel"><h3 class="h3">Baron</h3>${[["Their Baron → win", "88%", 64], ["Their Baron throws", "9%", 64], ["Our Baron play: after a pick", "+2.9%", 41]].map(([k, v, n]) => `<div class="kv"><span>${k}</span><b class="num">${v} ${N(n)}</b></div>`).join("")}</div>
+      <div class="panel"><h3 class="h3">Teamfights · what they do after</h3>${[["If they win a fight: dragon", "38%", 212], ["If they win a fight: push mid", "27%", 212], ["If they lose a fight: reset", "64%", 190]].map(([k, v, n]) => `<div class="ifthen">${k} <b class="num">${v}</b> ${N(n)}</div>`).join("")}</div></div>`;
+  return subnav("planTab", tabs) + b;
+}
+const fmt = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+const STORY = [[0, "Lanes start. Their jungler starts bot-side (55%)."], [360, "6:00 · Take dragon: best option in similar games (+9.4%)."], [600, "10:00 · Taliyah ahead: roam bot."], [900, "15:00 · They spike first: play safe until 19."], [1140, "19:00 · Our window: fight for dragon 3 (+5.2%)."], [1560, "26:00 · Baron after a pick (+2.9%)."]];
+function scrubber() {
+  if (!(state.page === "match" && state.mode === "pre" && state.done)) return "";
+  const line = [...STORY].reverse().find(([t]) => state.t >= t)[1];
+  const m = Math.floor(state.t / 60);
+  const rows = OURS.concat(THEIRS).map((c, i) => { const us = i < 5, lvl = Math.min(18, 2 + Math.floor(m * 0.55) + (i % 3)), gold = 500 + m * 380 + i * 40, b = BUILDS[i % 5][0];
+    const owned = b.slice(0, Math.min(3, Math.floor(m / 9))); const risk = !us ? "" : ["low", "med", "low", "high", "med"][i];
+    return `<div class="prow2">${role(ROLES[i % 5], !us)}${champ(c, us ? "" : "t")}<span class="num">L${lvl}</span><span class="num">${(gold / 1000).toFixed(1)}k</span><span class="mini">${owned.map(item).join("") || '<span class="muted small">starter</span>'}</span><span class="small muted">next ${b[owned.length] ?? "–"}</span><span class="small ${risk === "high" ? "them" : "muted"}">${risk ? "gank risk " + risk : ""}</span></div>`; }).join("");
+  return `<div class="scrub" id="scrub"><div class="scrubbar"><button type="button" class="play" id="play" aria-label="${state.playing ? "Pause" : "Play"}">${state.playing ? "❚❚" : "▶"}</button><span class="num t">${fmt(state.t)}</span><input type="range" id="tslider" min="0" max="2100" step="30" value="${state.t}" aria-label="Game time"><span class="story">${line}</span><button type="button" class="btn" id="ptoggle">${state.players ? "Hide players" : "Players"}</button></div>${state.players ? `<div class="players">${rows}</div>` : ""}</div>`;
+}
+function zone(id, step, title, sub, body) {
+  const closed = state.collapsed[id];
+  return `<section class="zone" id="z-${id}"><div class="zone-h"><span class="t"><span class="step">${step}</span><h2>${title}</h2><span class="muted small">${sub}</span></span><button type="button" class="collapse" data-collapse="${id}" aria-expanded="${!closed}">${closed ? "Show" : "Hide"}</button></div>${closed ? "" : body}</section>`;
+}
+function match() {
+  const modeSeg = `<span class="seg" role="group" aria-label="Mode"><button type="button" data-mode="pre" aria-pressed="${state.mode === "pre"}">Pre-game</button><button type="button" data-mode="post" aria-pressed="${state.mode === "post"}">Post-game</button></span>`;
+  if (state.mode === "post") {
+    return `<div class="page"><div class="rowx end"><div><span class="kicker">Match · post-game</span><h1>Game ${state.game}: lost the dragon fight at 19:40</h1><p class="lead">Upload the game or load a new one. Ranked reasons, updated beliefs and the changed plan for game ${state.game + 1}.</p></div>${modeSeg}</div>
+      <div class="rowx"><button type="button" class="btn">Upload game file</button><button type="button" class="btn">Load a new game</button></div>
+      <div class="cards">${[["them", "Biggest regret", "−12%", 41, "Contesting dragon 3 without Ashe's second item."], ["them", "Their surprise", "Bot-side start", 8, "Their jungler started bot at 3:00, unlike their usual top start."], ["gold", "Change for next game", "Ban Rumble", 19, "Their comfort pick decided top lane twice."]].map(card).join("")}</div>
+      <div class="panel"><h2>Where the game turned · decision regret</h2><svg viewBox="0 0 900 120" style="width:100%"><line x1="20" x2="880" y1="60" y2="60" stroke="var(--rule)" stroke-width="2"/><path d="M20 60 L200 50 L380 45 L520 70 L600 95 L880 100" fill="none" stroke="var(--gold)" stroke-width="2.5"/><circle cx="520" cy="70" r="7" fill="var(--them)"/><text x="530" y="66" font-size="13" font-weight="600" fill="var(--ink)">19:40 dragon fight lost (−12%)</text><circle cx="300" cy="47" r="5" fill="var(--gold)"/><text x="306" y="40" font-size="12" fill="var(--ink-2)">11:10 skipped Herald (−3%)</text></svg></div>
+      <div class="row2"><div class="panel"><h2>Why, by area</h2><table><thead><tr><th>Area</th><th>Finding</th><th class="num">Effect</th></tr></thead><tbody>${[["Draft", "Rumble unanswered top", "−4 pts"], ["Power spikes", "they spiked at 15, we at 19", "−3 pts"], ["Lanes", "bot lost 900 gold by 14:00", "−5 pts"], ["Objectives", "gave 3 of 4 dragons", "−6 pts"]].map(([a, f, e]) => `<tr><td>${a}</td><td>${f}</td><td class="num">${e}</td></tr>`).join("")}</tbody></table></div>
+        <div class="panel"><h2>Updated beliefs</h2><table><thead><tr><th>About</th><th>Before</th><th>After</th><th class="num">n</th></tr></thead><tbody><tr><td>Their jungler starts bot</td><td>36%</td><td>41%</td><td class="num">227</td></tr><tr><td>They contest dragon 2</td><td>44%</td><td>49%</td><td class="num">121</td></tr></tbody></table></div></div>
+      <div class="panel"><h2>Plan diff for game ${state.game + 1}</h2>${[["+", "Ban Rumble (was: ban Corki)"], ["+", "Ward their bot-side jungle at 2:45"], ["−", "Dragon 3 contest at 19:00 without Ashe 2 items"]].map(([s, t]) => `<div class="diff ${s === "+" ? "add" : "del"}">${s} ${t}</div>`).join("")}<button type="button" class="btn" data-mode="pre" style="justify-self:start">Use for game ${state.game + 1} →</button></div></div>`;
+  }
+  const picks = state.done ? 10 : 7;
+  const scout = `<div class="cards three">${OPP_CARDS.slice(0, 3).map(card).join("")}</div>
+    <div class="comfort"><span class="kicker">Their comfort picks</span>${[["Rumble", "15/19"], ["Azir", "9/13"], ["Kai'Sa", "13/18"]].map(([c, r]) => `<span class="c">${champ(c, "t")}${r} · ban?</span>`).join("")}<button type="button" class="btn" data-open="scout" style="margin-left:auto">Full scouting report →</button></div>
+    <details class="panel"><summary><b>Roster and player duels</b> <span class="muted small">vs role average</span></summary><div class="roster">${rosterRows(THEIRS, "t")}</div></details>`;
+  const plan = state.done ? planBody() : `<div class="locked"><b>Complete the draft to see the plan</b><span class="prog"><i style="width:${picks * 10}%"></i></span><span class="small">${picks} of 10 picks · the plan updates live as soon as both comps are in</span></div>`;
+  return `<div class="page" style="gap:22px;padding-bottom:${state.done ? 200 : 70}px"><div class="rowx end"><div><span class="kicker">Match · pre-game</span><h1>${state.us} vs ${state.them}</h1><p class="lead">Scout, draft and plan on one page. Each zone collapses; the plan unlocks when the draft is complete.</p></div>${modeSeg}</div>
+    <nav class="zonenav" aria-label="Zones">${[["scout", "1 · Scout"], ["draft", "2 · Draft"], ["plan", "3 · Plan"]].map(([k, l]) => `<a href="#z-${k}" data-zone="${k}" class="${state.zone === k ? "on" : ""}">${l}</a>`).join("")}<span class="grow"></span><span class="muted small">${picks}/10 picks</span></nav>
+    ${zone("scout", "1", "Scout " + state.them, "top findings, comfort picks, roster", scout)}
+    ${zone("draft", "2", "Draft", "win chance 55.6%", draftBody())}
+    ${zone("plan", "3", "Game plan", state.done ? "live from the draft" : "locked until the draft is complete", plan)}</div>${scrubber()}`;
+}
+const CH_GRID = [["Rumble", "top", 18.2, 54], ["K'Sante", "top", 17.1, 50], ["Gnar", "top", 15.8, 52], ["Jax", "top", 12.1, 51], ["Vi", "jungle", 14.4, 53], ["Pantheon", "jungle", 13.0, 49], ["Sejuani", "jungle", 11.2, 50], ["Maokai", "jungle", 10.5, 52], ["Azir", "mid", 19.5, 50], ["Taliyah", "mid", 16.0, 53], ["Corki", "mid", 12.4, 51], ["Kai'Sa", "bot", 21.3, 52], ["Ashe", "bot", 14.0, 50], ["Rell", "support", 17.7, 51], ["Alistar", "support", 15.2, 50], ["Nautilus", "support", 12.9, 49]];
+function champions() {
+  const rows = CH_GRID.filter((c) => c[1] === state.champRole);
+  return `<div class="page">${header("Library · Champions", "The pro meta", "Pick, ban and win rates by role. Click a champion for builds, counters, synergy and the teams that play it.")}
+    <div class="cards three">${[["good", "Riser", "Rumble", 412, "Pick rate up 6 pts over the last 2 patches."], ["them", "Most banned", "Azir", 380, "Banned in 31% of games."], ["us", "Best win rate", "Taliyah", 220, "53% in mid, 10+ games on every matchup."]].map(card).join("")}</div>
+    <div class="rowx"><span style="display:flex;gap:8px;flex-wrap:wrap">${ROLES.map((r) => `<button type="button" class="rolechip" data-crole="${r}" aria-pressed="${state.champRole === r}">${role(r)}${ROLE_NAME[r]}</button>`).join("")}</span><span class="seg"><button type="button" data-sub="champView:grid" aria-pressed="${state.champView === "grid"}">Grid</button><button type="button" data-sub="champView:table" aria-pressed="${state.champView === "table"}">Table</button></span></div>
+    ${state.champView === "grid" ? `<div class="grid">${rows.map(([c, r, pk, wr]) => `<button type="button" class="tile" data-champ="${c}">${champ(c, "n")}<b>${c}</b><span class="num muted">${pk}% pick · <span class="${wr >= 50 ? "good" : "them"}">${wr}%</span></span></button>`).join("")}</div>`
+      : `<table><thead><tr><th>Champion</th><th class="num">Pick</th><th class="num">Ban</th><th class="num">Win</th><th class="num">Usage score</th><th class="num">n</th></tr></thead><tbody>${rows.map(([c, r, pk, wr], i) => `<tr data-champ="${c}" style="cursor:pointer"><td><span class="cell">${champ(c, "n")}${c}</span></td><td class="num">${pk}%</td><td class="num">${(pk * 0.9).toFixed(1)}%</td><td class="num">${wr}%</td><td class="num">${(70 - i * 6)}</td><td class="num">${400 - i * 70}</td></tr>`).join("")}</tbody></table>`}</div>`;
+}
+function lab(c) {
+  return `<div class="lab">
+    <div><div class="colh"><h2>${c}'s build</h2><span class="kicker">their side</span></div>
+      <div class="path">${["Liandry's Torment", "Riftmaker", "Zhonya's Hourglass"].map(item).join('<span class="arrow">›</span>')}</div>
+      <span class="small muted">Core path · won 58% ${N(44)} · boots ${item("Mercury's Treads")}</span>
+      <div style="display:grid;gap:6px">${[["Liandry's Torment", "11:20"], ["Riftmaker", "17:40"], ["Zhonya's Hourglass", "24:10"]].map(([i, t]) => `<div class="timing">${item(i)}<span>${i}</span><span class="num muted">${t}</span></div>`).join("")}</div></div>
+    <div><div class="colh"><h2>Counter build</h2><span class="kicker good">what beats it</span></div>
+      ${[["Spirit Visage", 1.18, 31, "magic resist + healing vs its burn"], ["Mercury's Treads", 1.12, 58, "tenacity and MR early"], ["Bramble Vest", 1.07, 22, "cuts its shield sustain"]].map(([i, l, n, why]) => `<div class="lift">${item(i)}<span><b>${i}</b> ${N(n)}<br><span class="small muted">${why}</span></span><span class="num good">×${l.toFixed(2)}</span><span class="bar"><i style="width:${(l - 1) * 400}%"></i></span></div>`).join("")}
+      <span class="small muted">Lift = how much more often the laner facing ${c} won with this item than without it.</span></div>
+    <div><div class="colh"><h2>Synergy</h2><span class="kicker">with ${c}</span></div>
+      <span class="kicker">Best partners</span>${[["Sejuani", .64, 21], ["Azir", .61, 33], ["Rell", .58, 27]].map(([p, w, n]) => `<div class="duo">${champ(p, "n")}<span><b>${p}</b> ${N(n)}</span><span class="num good">${Math.round(w * 100)}%</span></div>`).join("")}
+      <span class="kicker">Worst partners</span>${[["Corki", .41, 14], ["Nautilus", .44, 9]].map(([p, w, n]) => `<div class="duo">${champ(p, "n")}<span><b>${p}</b> ${N(n)}</span><span class="num them">${Math.round(w * 100)}%</span></div>`).join("")}
+      <span class="small muted">Win rate when both are on one team, pulled toward ${c}'s average (as if 10 extra average games).</span></div>
+  </div>`;
+}
+function champion() {
+  const c = state.champ || "Rumble";
+  return `<div class="page"><button type="button" class="btn" data-page="champions" style="justify-self:start">← All champions</button>
+    <div class="hero">${champ(c, "n")}<div><span class="kicker">Champion</span><h1>${c}</h1><div style="display:flex;gap:8px;margin-top:8px">${[["top", "96%"], ["mid", "4%"]].map(([r, s], i) => `<span class="rolechip" aria-pressed="${i === 0}">${role(r)}${ROLE_NAME[r]} <span class="num muted">${s}</span></span>`).join("")}</div></div>
+      <div class="kpis"><div class="kpi"><b class="num">18.2%</b><span>pick</span></div><div class="kpi"><b class="num">21.4%</b><span>ban</span></div><div class="kpi"><b class="num good">54.1%</b><span>win ${N(412)}</span></div><div class="kpi"><b class="num">3.4</b><span>KDA</span></div><div class="kpi"><b class="num">27%</b><span>damage share</span></div></div></div>
+    <h2>Build lab · ${c} in top</h2>${lab(c)}
+    <div class="row3"><div class="panel"><h2>Counters to ${c}</h2>${[["Gnar", .574, 41], ["Jax", .561, 33], ["Kennen", .548, 14]].map(([p, w, n]) => `<div class="duo">${champ(p)}<span><b>${p}</b> ${N(n)}</span><span class="num us">${Math.round(w * 100)}%</span></div>`).join("")}${note("Their lane win rate into " + c + ". 10+ games of the pairing to score.")}</div>
+      <div class="panel"><h2>${c} is strong into</h2>${[["K'Sante", .582, 37], ["Renekton", .566, 29], ["Sion", .55, 12]].map(([p, w, n]) => `<div class="duo">${champ(p, "t")}<span><b>${p}</b> ${N(n)}</span><span class="num good">${Math.round(w * 100)}%</span></div>`).join("")}</div>
+      <div class="panel"><h2>Teams that play it</h2>${[["Fnatic", "15/19", "+16 pts", 19], ["Gen.G", "12/18", "+7 pts", 18], ["Cloud9 Kia", "9/16", "+2 pts", 16]].map(([t, r, e, n]) => `<button type="button" class="duo plain" data-setopp="${t}"><span class="muted">●</span><span><b>${t}</b> ${N(n)}</span><span class="num">${r} · ${e}</span></button>`).join("")}${note("Points = their win rate on it minus the league's, in percentage points.")}</div></div>
+    <div class="panel"><h2>Lane matchups · ${c} vs every top laner</h2><table><thead><tr><th>Opponent</th><th class="num">${c} lane win</th><th class="num">Gold at 15</th><th class="num">n</th></tr></thead><tbody>${[["K'Sante", "58%", "+410", 37], ["Gnar", "43%", "−220", 41], ["Jax", "44%", "−150", 33], ["Aatrox", "52%", "+80", 9]].map(([o, w, g, n]) => `<tr><td><span class="cell">${champ(o, "n")}${o}</span></td><td class="num">${w}</td><td class="num">${g}</td><td class="num ${n < 10 ? "gold" : ""}">${n}</td></tr>`).join("")}</tbody></table></div></div>`;
+}
+function teams() {
+  const t = state.teamView || state.them;
+  return `<div class="page">${header("Library · Teams", t, "Identity, roster, draft habits and record. Set any team as opponent in one click.")}
+    <div class="rowx"><span class="chips">${TEAMS.slice(0, 8).map((x) => `<button type="button" class="rolechip" data-team="${x}" aria-pressed="${x === t}">${x}</button>`).join("")}</span><button type="button" class="btn gold" data-setopp="${t}">Set as opponent</button></div>
+    <div class="kpis"><div class="kpi"><b class="num">55%</b><span>win rate ${N(120)}</span></div><div class="kpi"><b class="num">+540</b><span>gold at 15:00</span></div><div class="kpi"><b class="num">77%</b><span>first dragon</span></div><div class="kpi"><b class="num">16:30</b><span>first tower</span></div><div class="kpi"><b class="num">31:40</b><span>game length</span></div></div>
+    <div class="cards three">${OPP_CARDS.slice(0, 3).map(card).join("")}</div>
+    <div class="row2"><div class="panel"><h2>Roster</h2><div class="roster">${rosterRows(THEIRS, "t")}</div></div>
+      <div class="panel"><h2>Draft analysis</h2>${[["First-phase picks", "Azir 31% · Kai'Sa 24% · Rumble 18%"], ["Bans on blue", "Corki 44% · Vi 37%"], ["Bans on red", "Ashe 41% · Taliyah 30%"], ["Blue / red win", "61% (n 64) / 48% (n 56)"], ["Champions played", "54 across 120 games"]].map(([k, v]) => `<div class="kv"><span>${k}</span><b>${v}</b></div>`).join("")}</div></div>
+    <div class="panel"><h2>Head to head</h2><table><thead><tr><th>Opponent</th><th class="num">Record</th><th class="num">Gold at 15</th><th class="num">First dragon</th><th class="num">n</th></tr></thead><tbody>${[["Cloud9 Kia", "3–2", "+320", "60%", 5], ["T1", "1–3", "−410", "25%", 4], ["G2 Esports", "4–4", "+60", "50%", 8]].map(([o, r, g, d, n]) => `<tr><td>${o}</td><td class="num">${r}</td><td class="num">${g}</td><td class="num">${d}</td><td class="num gold">${n}</td></tr>`).join("")}</tbody></table>${note("All head-to-head samples are under 10 games: flagged low data.")}</div></div>`;
+}
+function prefs() {
+  return `<div class="page">${header("Library · Settings", "How numbers are weighted", "Change a value, preview how rankings move, then save. Every page re-ranks.")}
+    <div class="row2"><div class="panel"><h2>Weights</h2>${[["Shrinkage (games)", "How strongly small records are pulled toward the average", 10], ["Usage weight: win rate", "Share of the usage score that comes from win rate", 60], ["Lane: form weight", "How much player form counts when matchup games are few", 10], ["Low-data line (games)", "Below this, a number is flagged", 10]].map(([t, s, v]) => `<div class="setting"><span><b>${t}</b><small>${s}</small></span><span class="cell"><input type="range" min="0" max="100" value="${v}" aria-label="${t}"><span class="num">${v}</span></span></div>`).join("")}<div class="rowx"><button type="button" class="btn">Reset to defaults</button><button type="button" class="btn gold">Save</button></div></div>
+      <div class="panel"><h2>Preview · top laners by usage score</h2><table><thead><tr><th>Champion</th><th class="num">Now</th><th class="num">After</th><th class="num">Move</th></tr></thead><tbody>${[["Rumble", 1, 1, "–"], ["K'Sante", 2, 3, "↓1"], ["Gnar", 3, 2, "↑1"], ["Jax", 4, 4, "–"]].map(([c, a, b, m]) => `<tr><td><span class="cell">${champ(c, "n")}${c}</span></td><td class="num">${a}</td><td class="num">${b}</td><td class="num">${m}</td></tr>`).join("")}</tbody></table></div></div>
+    <div class="panel"><h2>Quick-load lineups</h2>${[["Cloud9 Kia · usual five", "Gnar · Vi · Taliyah · Ashe · Alistar"], ["Cloud9 Kia · scrim comp", "Jax · Sejuani · Corki · Kai'Sa · Rell"]].map(([k, v]) => `<div class="kv"><span><b>${k}</b><br><small class="muted">${v}</small></span><span class="cell"><button type="button" class="btn">Load</button><button type="button" class="btn">Delete</button></span></div>`).join("")}<button type="button" class="btn" style="justify-self:start">Save current lineup</button></div></div>`;
+}
+const COVERAGE = [
+  ["Matchup strip, Draft scope step, Orgs team picker", "Match Bar (teams, swap, side, game, recent)"],
+  ["Opponent page: ranked insights", "Match › Scout cards + full report"],
+  ["Opponent: habits clock, roster, map habits", "Match › Scout › full report"],
+  ["Their comfort picks", "Match › Scout strip + Draft card + picker flag"],
+  ["Player duels vs role average", "Scout roster rows, Lanes detail, Teams roster"],
+  ["Draft board, pickers, suggestion tips", "Match › Draft › Game draft (+ picker)"],
+  ["Fearless series grid", "Match › Draft › Fearless series"],
+  ["Ban options", "Match › Draft › Ban options"],
+  ["Playbook (their draft habits)", "Match › Draft › Their playbook"],
+  ["Draft score + breakdown", "Match › Draft header + Score breakdown"],
+  ["Draft legend, Prep legend, Champions legend", "? Legend (every page)"],
+  ["Brief: win chance + ranked plan insights", "Match › Plan › Brief"],
+  ["Win conditions", "Match › Plan › Brief"],
+  ["Game story chart", "Match › Plan › Game story"],
+  ["Scrubber, Play story, NowCard", "Floating scrubber (Plan), narration line"],
+  ["Player rows: level, gold, items, next item, gank risk", "Scrubber › Players"],
+  ["Phase columns, best moves, if/then cards", "Match › Plan › Game story"],
+  ["Map: jungler whereabouts, vision map (control wards)", "Match › Plan › Game story map"],
+  ["Lanes: verdict, lane estimate dot plot, tell the player", "Match › Plan › Lanes & builds (expand row)"],
+  ["Build guide: core build, by-time item, farm advice", "Match › Plan › Lanes & builds + Build Lab"],
+  ["Dragons + soul by element, Herald drops", "Match › Plan › Objectives & fights"],
+  ["Baron conversion, Baron play beat, teamfights, fight follow-ups", "Match › Plan › Objectives & fights"],
+  ["Review: regret, why we lost, beliefs, plan diff, upload/load", "Match › Post-game"],
+  ["Champions grid + stats table", "Champions (grid / table)"],
+  ["Champion card, champion teams", "Champion page"],
+  ["Counter lookup (counters + strong into)", "Champion page"],
+  ["Org profile, head to head, draft analysis", "Teams"],
+  ["Settings, usage preview, quick-load lineups", "Settings"],
+  ["Exports (prep / scout / draft, md / csv)", "Match Bar › Export"],
+  ["NEW: role icons, Build Lab, synergy", "Everywhere roles appear; Champion page; Draft and Lanes"],
+];
+function openPanel(kind) {
+  if (kind === "scout") return drawer(scoutReport());
+  if (kind === "coverage") return drawer(`<h2>Coverage · nothing removed</h2><p class="small muted" style="margin:0">Every module in today's app, and where it lives in the redesign.</p><table><thead><tr><th>Today</th><th>New home</th></tr></thead><tbody>${COVERAGE.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join("")}</tbody></table>`);
+  if (kind === "export") return drawer(`<h2>Export</h2>${[["Game plan", "prep"], ["Scouting report", "scout"], ["Draft", "draft"]].map(([l]) => `<div class="kv"><span><b>${l}</b><br><small class="muted">${state.us} vs ${state.them}</small></span><span class="cell"><button type="button" class="btn">Markdown</button><button type="button" class="btn">CSV</button></span></div>`).join("")}`);
+  if (kind === "legend") return drawer(`<h2>Legend</h2><div class="kv"><span><b>n</b></span><span>games behind the number</span></div><div class="kv"><span><b class="gold">n 8</b></span><span>under 10 games: low data, shown, never hidden</span></div><div class="kv"><span><b>pts</b></span><span>percentage points above or below the league</span></div><div class="kv"><span><b>Lift ×1.18</b></span><span>won 18% more often with the item than without</span></div><div class="kv"><span><b>Shrunk</b></span><span>pulled toward the average as if 10 extra average games</span></div><div class="kv"><span><b>Lane %</b></span><span>our lane win chance; needs 10+ games of the pairing</span></div><div class="kv"><span><b>Roles</b></span><span>${ROLES.map((r) => `${role(r)} ${ROLE_NAME[r]}`).join(" · ")}</span></div><div class="kv"><span><b class="us">Blue</b> / <b class="them">red</b></span><span>us / them · <b class="gold">gold</b> = decisions</span></div>`);
+}
+
+function drawExtras() {
+  const ck = $("clock");
+  if (ck) { const X = (m) => 30 + (m / 35) * 470; const H = [[6.6, "Dragon", "47%"], [9.1, "Grubs", "33%"], [15.8, "Herald", "42%"], [17.9, "Herald drop", "top 27%"], [26.6, "Baron", "35%"]];
+    let s = `<line x1="30" x2="500" y1="85" y2="85" stroke="var(--rule)" stroke-width="2"/>`;
+    H.forEach(([m, l, v], i) => { const t = [50, 124, 26, 148][i % 4]; s += `<line x1="${X(m)}" x2="${X(m)}" y1="85" y2="${t}" stroke="var(--rule)"/><circle cx="${X(m)}" cy="85" r="6.5" fill="var(--them)"/><text x="${X(m)}" y="${t < 85 ? t - 4 : t + 13}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)">${l}</text><text x="${X(m)}" y="${t < 85 ? t + 9 : t + 26}" text-anchor="middle" font-size="11" fill="var(--ink-3)">${v}</text>`; });
+    ck.innerHTML = s; }
+  const st = $("story");
+  if (st) { const X = (m) => 40 + (m / 35) * 840, Y = (p) => 130 - (p - .4) / .5 * 110, wp = [[0, .525], [6, .62], [9, .64], [12, .66], [15, .577], [19, .66], [26, .55], [30, .7]];
+    let d = `M${X(0)} ${Y(wp[0][1])}`; wp.slice(1).forEach(([m, p]) => { d += ` H${X(m)} V${Y(p)}`; }); d += ` H${X(35)}`;
+    let s = `<line x1="40" x2="880" y1="${Y(.525)}" y2="${Y(.525)}" stroke="var(--ink-3)" stroke-dasharray="4 5"/><path d="${d}" fill="none" stroke="var(--gold)" stroke-width="2.6"/>`;
+    [[10, 1], [12, -1], [14, -1], [15, -1], [16, -1], [18, -1], [19, 1]].forEach(([m, v]) => { s += `<rect x="${X(m)}" y="${v > 0 ? 146 : 160}" width="${X(1) - X(0) - 2}" height="14" rx="2" fill="var(--${v > 0 ? "us" : "them"})" opacity=".8"/>`; });
+    [[6, "Take dragon +9.4%"], [15, "Take dragon +5.2%"], [26, "Baron after a pick +2.9%"]].forEach(([m, l]) => { s += `<rect x="${X(m) - 7}" y="186" width="14" height="14" transform="rotate(45 ${X(m)} 193)" fill="var(--gold)"/><text x="${X(m) + 13}" y="198" font-size="13" font-weight="600" fill="var(--ink)">${l}</text>`; });
+    st.innerHTML = s; }
+}
+function drawer(html) { $("drawer").innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><span class="kicker">Evidence</span><button type="button" class="btn" id="close">Close</button></div>${html}`; $("drawer").classList.add("on"); $("scrim").classList.add("on"); $("close").onclick = closeD; drawExtras(); }
+function closeD() { $("drawer").classList.remove("on"); $("scrim").classList.remove("on"); }
+$("scrim").onclick = closeD; addEventListener("keydown", (e) => { if (e.key === "Escape") { closeD(); if (state.combo) { state.combo = null; render(); } } });
+
+let timer = null;
+function bindScrub() {
+  const s = $("scrub"); if (!s) return;
+  $("play").onclick = () => { state.playing = !state.playing; clearInterval(timer); if (state.playing) timer = setInterval(() => { state.t = state.t >= 2100 ? 0 : state.t + 30; if (state.t === 0) { state.playing = false; clearInterval(timer); } redrawScrub(); }, 350); redrawScrub(); };
+  $("tslider").oninput = (e) => { state.t = +e.target.value; redrawScrub(); };
+  $("ptoggle").onclick = () => { state.players = !state.players; redrawScrub(); };
+}
+function redrawScrub() { const s = $("scrub"); if (!s) return; s.outerHTML = scrubber(); bindScrub(); }
+function render() {
+  rail(); topBar();
+  $("view").innerHTML = { match, champions, champion, teams, prefs }[state.page]();
+  drawExtras();
+  const on = (sel, fn) => document.querySelectorAll(sel).forEach((el) => el.addEventListener("click", (e) => fn(el, e)));
+  on("[data-page]", (el) => { state.page = el.dataset.page; render(); scrollTo(0, 0); });
+  on("[data-combo]", (el) => { state.combo = state.combo === el.dataset.combo ? null : el.dataset.combo; state.query = ""; render(); $("cq")?.focus(); });
+  on("[data-pick]", (el) => { state[state.combo] = el.dataset.pick; state.combo = null; render(); });
+  on("#swap", () => { [state.us, state.them] = [state.them, state.us]; render(); });
+  on("[data-side]", (el) => { state.side = el.dataset.side; render(); });
+  on("[data-game]", (el) => { state.game = +el.dataset.game; render(); });
+  on("[data-recent]", (el) => { [state.us, state.them] = el.dataset.recent.split("|"); render(); });
+  on("[data-tab]", (el) => { state.planTab = el.dataset.tab; render(); });
+  on("[data-mode]", (el) => { state.mode = el.dataset.mode; render(); scrollTo(0, 0); });
+  on("[data-collapse]", (el) => { state.collapsed[el.dataset.collapse] = !state.collapsed[el.dataset.collapse]; render(); });
+  on("[data-zone]", (el, e) => { e.preventDefault(); state.zone = el.dataset.zone; document.getElementById("z-" + el.dataset.zone)?.scrollIntoView({ behavior: "smooth", block: "start" }); document.querySelectorAll("[data-zone]").forEach((x) => x.classList.toggle("on", x === el)); });
+  const dn = $("done"); if (dn) dn.onchange = () => { state.done = dn.checked; render(); };
+  on("[data-crole]", (el) => { state.champRole = el.dataset.crole; render(); });
+  on("[data-champ]", (el) => { state.champ = el.dataset.champ; state.page = "champion"; render(); scrollTo(0, 0); });
+  on("[data-lab]", (el) => drawer(`<h2>Their ${el.dataset.lab} · our answer</h2>${lab(el.dataset.lab)}`));
+  on("[data-ev]", () => drawer(`<h2>Full table, sample sizes and method</h2><table><thead><tr><th>Measure</th><th class="num">${state.them}</th><th class="num">League</th><th class="num">n</th></tr></thead><tbody><tr><td>Leads converted</td><td class="num">98%</td><td class="num">81%</td><td class="num">142</td></tr><tr><td>Comebacks</td><td class="num">7%</td><td class="num">14%</td><td class="num">142</td></tr></tbody></table><p style="font-size:13.5px;color:var(--ink-2)">How it is computed, and why it ranked (gap from baseline × how many games back it).</p>`));
+  on("[data-sub]", (el) => { const [k, v] = el.dataset.sub.split(":"); state[k] = v; render(); });
+  on("[data-open]", (el) => openPanel(el.dataset.open));
+  on("[data-lane]", (el) => { const i = +el.dataset.lane; state.laneOpen = state.laneOpen === i ? null : i; render(); });
+  on("[data-picker]", () => { state.picker = !state.picker; render(); });
+  on("[data-team]", (el) => { state.teamView = el.dataset.team; render(); });
+  on("[data-setopp]", (el) => { state.them = el.dataset.setopp; state.page = "match"; render(); scrollTo(0, 0); });
+  bindScrub();
+  const q = $("cq"); if (q) q.oninput = () => { state.query = q.value; const pos = q.selectionStart; render(); const n = $("cq"); n.focus(); n.setSelectionRange(pos, pos); };
+}
+render();
+</script>

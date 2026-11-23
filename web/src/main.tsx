@@ -8,6 +8,7 @@ import "./styles/plan.css";
 import "./styles/studio.css";
 import "./styles/draft.css";
 import "./styles/screens.css";
+import "./styles/room.css";
 
 const root = document.getElementById("root");
 if (root) createRoot(root).render(<StrictMode><App /></StrictMode>);

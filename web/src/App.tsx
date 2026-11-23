@@ -1,47 +1,48 @@
 import { useEffect, useState } from "react";
 import { EMPTY_IMAGES, ImagesContext, imagesFrom } from "./components/Icons";
 import type { SetupState } from "./components/Setup";
-import { MatchupStrip } from "./components/shell/MatchupStrip";
+import { MatchBar } from "./components/shell/MatchBar";
 import { Rail, type Screen, SCREENS } from "./components/shell/Rail";
-import { Icon } from "./components/ui/Icon";
-import { prepExportParams } from "./lib/exports";
 import { ChampionsScreen } from "./screens/Champions";
-import { DraftBoardScreen } from "./screens/DraftBoard";
-import { PrepHeader } from "./components/plan/PrepHeader";
 import { LEGENDS, LegendDrawer } from "./components/shell/LegendDrawer";
-import { loadSetup, MatchPrepScreen, saveSetup } from "./screens/MatchPrep";
-import { ReviewScreen } from "./screens/Review";
+import { loadSetup, MatchRoomScreen, saveSetup } from "./screens/MatchRoom";
 import { SettingsScreen } from "./screens/Settings";
 import { OrgsScreen } from "./screens/Orgs";
 import { ApiError, api, type Meta } from "./services/api";
 
 const SHOW_N_KEY = "stratejaiz.showN";
-/** Screens without the matchup strip: Champions and Orgs cover all pro play; Draft sets the
- * matchup itself in its own first step (D-104). */
-const SCREENS_WITHOUT_STRIP = new Set<Screen>(["champions", "orgs", "draft", "settings"]);
+type Zone = "scout" | "draft" | "plan";
 
-const LEGACY: Record<string, Screen> = { scout: "orgs", counters: "champions" }; // old bookmarks keep working (D-112)
+/** Old bookmarks keep working (D-112, D-123): each old screen lands on its new home. */
+const LEGACY: Record<string, { screen: Screen; zone?: Zone; post?: boolean }> = {
+  opponent: { screen: "match", zone: "scout" }, draft: { screen: "match", zone: "draft" }, prep: { screen: "match", zone: "plan" },
+  review: { screen: "match", post: true }, orgs: { screen: "teams" }, scout: { screen: "teams" }, counters: { screen: "champions" },
+};
 
-/** Screen from the URL hash; the first rail icon (Champions) when there is none. */
-const screenFromHash = (): Screen => {
-  const raw = window.location.hash.slice(1);
-  const h = LEGACY[raw] ?? raw;
-  return (SCREENS.find((s) => s.key === h)?.key ?? SCREENS[0].key) as Screen;
+interface Route { screen: Screen; zone: Zone | null; post: boolean }
+
+/** Route from the URL hash (`#match`, `#match/post`, `#champions` …); the Match room when there is none. */
+const routeFromHash = (): Route => {
+  const [head = "", sub] = window.location.hash.slice(1).split("/");
+  const legacy = LEGACY[head];
+  if (legacy) return { screen: legacy.screen, zone: legacy.zone ?? null, post: legacy.post ?? false };
+  const screen = (SCREENS.find((s) => s.key === head)?.key ?? "match") as Screen;
+  return { screen, zone: null, post: screen === "match" && sub === "post" };
 };
 
 function readShowN(): boolean {
   try { return localStorage.getItem(SHOW_N_KEY) !== "0"; } catch { return true; }
 }
 
-/** Shell: icon rail, topline (sample-size switch, theme, export), matchup strip and the current screen. */
+/** Shell (D-123): icon rail, the Match Bar on every screen, then the current screen. */
 export function App() {
   const [meta, setMeta] = useState<Meta | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [screen, setScreen] = useState<Screen>(screenFromHash);
+  const [route, setRoute] = useState<Route>(routeFromHash);
   const [setup, setSetup] = useState<SetupState | null>(null);
   const [showN, setShowN] = useState(readShowN);
-  const [editMatchup, setEditMatchup] = useState(false);
   const [legendOpen, setLegendOpen] = useState(false);
+  const screen = route.screen;
   useEffect(() => setLegendOpen(false), [screen]);
 
   useEffect(() => {
@@ -55,7 +56,7 @@ export function App() {
   useEffect(() => { if (setup) saveSetup(setup); }, [setup]);
 
   useEffect(() => {
-    const onHash = () => setScreen(screenFromHash());
+    const onHash = () => setRoute(routeFromHash());
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
@@ -65,49 +66,37 @@ export function App() {
     try { localStorage.setItem(SHOW_N_KEY, showN ? "1" : "0"); } catch { /* storage unavailable */ }
   }, [showN]);
 
-  const toggleTheme = () => {
-    const root = document.documentElement;
-    const dark = root.dataset.theme ? root.dataset.theme === "dark" : !window.matchMedia("(prefers-color-scheme: light)").matches;
-    root.dataset.theme = dark ? "light" : "dark";
+  const setMode = (m: "pre" | "post") => { window.location.hash = m === "post" ? "match/post" : "match"; };
+  const setOpponent = (team: string) => {
+    if (!setup) return;
+    setSetup({ ...setup, theirTeam: team, orgTeam: team });
+    window.location.hash = "match";
   };
-  const title = SCREENS.find((s) => s.key === screen)?.title ?? "";
-  const exports = !setup ? [] : screen === "prep" ? [{ label: "Export", href: api.exportUrl("prep", "md", prepExportParams(setup)), file: "match-prep.md" }]
-    : screen === "orgs" ? [{ label: "Export .md", href: api.exportUrl("scout", "md", { team: setup.orgTeam }), file: "org.md" },
-      { label: "Export .csv", href: api.exportUrl("scout", "csv", { team: setup.orgTeam }), file: "org.csv" }] : [];
 
   return (
     <ImagesContext.Provider value={meta ? imagesFrom(meta) : EMPTY_IMAGES}>
       <div className="app">
         <Rail current={screen} />
-        <main className={screen === "prep" ? "wide" : undefined}>
-          <div className="topline">
-            {screen === "prep" && meta && setup
-              ? <PrepHeader meta={meta} setup={setup} editing={editMatchup} onEdit={() => setEditMatchup(!editMatchup)} />
-              : <h1>{title}</h1>}
-            <span className="grow" />
-            <label className="switch" htmlFor="showN">
-              <input type="checkbox" id="showN" checked={showN} onChange={(e) => setShowN(e.target.checked)} /> Show sample sizes
-            </label>
-            {LEGENDS[screen] && <button className="iconbtn" type="button" onClick={() => setLegendOpen(true)} aria-haspopup="dialog"><Icon name="help" />Legend</button>}
-            <button className="iconbtn" type="button" onClick={toggleTheme}><Icon name="sun" />Theme</button>
-            {exports.map((x) => <a key={x.label} className="iconbtn" href={x.href} download={x.file}><Icon name="download" />{x.label}</a>)}
+        <main className="wide">
+          {meta && setup && (
+            <MatchBar meta={meta} setup={setup} onSetup={setSetup} showN={showN} onShowN={setShowN}
+              onLegend={LEGENDS[screen] ? () => setLegendOpen(true) : null} />
+          )}
+          <div className="screen">
+            {error && <div className="error" role="alert">Could not reach the engine: {error}</div>}
+            {!meta && !error && <div className="panel skeleton">Loading teams and champions…</div>}
+            {meta && setup && screen === "match" && (
+              <MatchRoomScreen meta={meta} setup={setup} onSetup={setSetup} mode={route.post ? "post" : "pre"} onMode={setMode} zone={route.zone} />
+            )}
+            {meta && setup && screen === "teams" && (
+              <OrgsScreen meta={meta} team={setup.orgTeam || setup.theirTeam} locked={setup.seriesPicks.flat()}
+                isOpponent={setup.theirTeam === (setup.orgTeam || setup.theirTeam)}
+                onTeam={(t) => setSetup({ ...setup, orgTeam: t })}
+                onSetOpponent={setOpponent} />
+            )}
+            {meta && screen === "champions" && <ChampionsScreen meta={meta} locked={setup?.seriesPicks.flat() ?? []} onSetOpponent={setOpponent} />}
+            {meta && setup && screen === "settings" && <SettingsScreen meta={meta} team={setup.theirTeam} setup={setup} />}
           </div>
-          {error && <div className="error" role="alert">Could not reach the engine: {error}</div>}
-          {!meta && !error && <div className="panel skeleton">Loading teams and champions…</div>}
-          {meta && setup && !SCREENS_WITHOUT_STRIP.has(screen) && (screen !== "prep" || editMatchup) && <MatchupStrip meta={meta} setup={setup} onSetup={setSetup} />}
-          {meta && setup && screen === "prep" && <MatchPrepScreen meta={meta} setup={setup} />}
-          {meta && setup && screen === "draft" && (
-            <DraftBoardScreen meta={meta} setup={setup} onSetup={setSetup} onOpenPrep={() => { window.location.hash = "prep"; }} />
-          )}
-          {meta && setup && screen === "orgs" && (
-            <OrgsScreen meta={meta} team={setup.orgTeam || setup.theirTeam} locked={setup.seriesPicks.flat()}
-              isOpponent={setup.theirTeam === (setup.orgTeam || setup.theirTeam)}
-              onTeam={(t) => setSetup({ ...setup, orgTeam: t })}
-              onSetOpponent={(t) => setSetup({ ...setup, theirTeam: t })} />
-          )}
-          {meta && screen === "champions" && <ChampionsScreen meta={meta} locked={setup?.seriesPicks.flat() ?? []} />}
-          {screen === "review" && <ReviewScreen />}
-          {meta && setup && screen === "settings" && <SettingsScreen meta={meta} team={setup.theirTeam} setup={setup} />}
           <footer>
             Coaching tool built on pro match data: options with sample sizes, not orders. stratejaiz isn't endorsed by Riot Games
             and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot

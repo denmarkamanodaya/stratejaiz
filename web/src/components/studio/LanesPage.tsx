@@ -5,6 +5,7 @@ import { laneFacts, laneHeadline, type LanePlan } from "../../lib/plan";
 import { ItemIcon, Portrait } from "../Icons";
 import { N } from "../ui/N";
 import { useMounted } from "./motion";
+import { RoleIcon } from "../ui/RoleIcon";
 
 const LABEL: Record<string, string> = { cs: "CS / min", gold: "Gold / min", damage: "Damage / min", vision: "Vision / min", kp: "Kill part.", deaths: "Deaths / game" };
 const VERDICT = { push: "Push", even: "Even", survive: "Survive" } as const;
@@ -44,11 +45,11 @@ function Dumbbell({ ours, theirs }: { ours: Side | null | undefined; theirs: Sid
   );
 }
 
-interface LanesPageProps { lanes: LanePlan[]; duels: Duels | null; scope: "all" | "champion"; onScope: (s: "all" | "champion") => void }
+interface LanesPageProps { lanes: LanePlan[]; duels: Duels | null; scope: "all" | "champion"; onScope: (s: "all" | "champion") => void; onLab: (lane: LanePlan) => void }
 
 /** Lanes (D-121): a lane ladder (our lane win chance against the centre line); a lane opens the player
  *  duel as a dot plot, what to tell the player, and the build. */
-export function LanesPage({ lanes, duels, scope, onScope }: LanesPageProps) {
+export function LanesPage({ lanes, duels, scope, onScope, onLab }: LanesPageProps) {
   const on = useMounted(lanes);
   const [open, setOpen] = useState<string | null>(null);
   const pos = (p: number) => `${((Math.max(0.3, Math.min(0.7, p)) - 0.3) / 0.4) * 100}%`;
@@ -75,7 +76,7 @@ export function LanesPage({ lanes, duels, scope, onScope }: LanesPageProps) {
           return (
             <div key={l.role} className={`st-lane${isOpen ? " open" : ""}`} style={{ animationDelay: `${i * 70}ms` }}>
               <button type="button" className="st-rung" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : l.role)}>
-                <span className="st-role">{ROLE_LABEL[l.role]}</span>
+                <span className="st-role"><RoleIcon role={l.role} /></span>
                 <span className="st-who"><Portrait name={l.ours} size={32} /><span>{l.ours}<small>{duel?.ours?.player ?? ""}</small></span></span>
                 <span className="st-tug">
                   <span className="axis" />
@@ -84,6 +85,7 @@ export function LanesPage({ lanes, duels, scope, onScope }: LanesPageProps) {
                   <span className="dot" style={{ left: pos(p), background: colour }} />
                 </span>
                 <span className="st-who r"><span>{l.theirs}<small>{duel?.theirs?.player ?? ""}</small></span><Portrait name={l.theirs} side="them" size={32} /></span>
+                <span className="st-rung-build" aria-label={`${l.ours} core build`}>{l.core ? l.core.items.slice(0, 3).map((it) => <ItemIcon key={it} name={it} />) : null}</span>
                 <span className="st-verdict" style={{ color: colour }}>{l.counted ? VERDICT[l.style] : "No basis"}<small className="num">{pct(l.p_lane)} <N n={l.basis_games} lowData={!l.counted} label="basis" /></small></span>
               </button>
               {isOpen && (
@@ -103,6 +105,7 @@ export function LanesPage({ lanes, duels, scope, onScope }: LanesPageProps) {
                       {l.core && <span className="st-faint">won {Math.round(l.core.win_rate * 100)}% <N n={l.core.n} lowData={l.core.low_data} /></span>}
                     </div>
                     {l.situational.map((s) => <p key={s.item} className="st-faint">+ {s.item}: {s.why} <N n={s.n} /></p>)}
+                    <button type="button" className="iconbtn" onClick={() => onLab(l)}>Their {l.theirs} build · our answer</button>
                   </div>
                 </div>
               )}

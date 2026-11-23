@@ -1,25 +1,25 @@
 import { useEffect, useMemo, useState } from "react";
-import type { SetupState } from "../components/Setup";
-import { BanOptions } from "../components/draft/BanOptions";
-import { ChampionPicker } from "../components/draft/ChampionPicker";
-import { DraftTabs } from "../components/draft/DraftTabs";
-import { TheirComfort } from "../components/draft/TheirComfort";
-import { DraftScope } from "../components/draft/DraftScope";
-import { DraftScore } from "../components/draft/DraftScore";
-import { Playbook } from "../components/draft/Playbook";
-import { DraftSlots } from "../components/draft/DraftSlots";
-import { SeriesGrid } from "../components/draft/SeriesGrid";
+import type { SetupState } from "../Setup";
+import { BanOptions } from "../draft/BanOptions";
+import { ChampionPicker } from "../draft/ChampionPicker";
+import { DraftTabs } from "../draft/DraftTabs";
+import { TheirComfort } from "../draft/TheirComfort";
+import { DraftScore } from "../draft/DraftScore";
+import { Playbook } from "../draft/Playbook";
+import { DraftSlots } from "../draft/DraftSlots";
+import { SeriesGrid } from "../draft/SeriesGrid";
 import { assignRoles, bansOf, emptyDraft, type GameDraft, isComplete, lockedBy, nextEmpty, ORDER, ownerOf,
-  picksOf, primaryRole, setRolePick, usedIn } from "../lib/draft";
-import { ROLE_LABEL, ROLES } from "../lib/format";
-import { ApiError, api, type DraftBoard, type Meta, type Playbook as Book, type Role } from "../services/api";
+  picksOf, primaryRole, setRolePick, usedIn } from "../../lib/draft";
+import { ROLE_LABEL, ROLES } from "../../lib/format";
+import { ApiError, api, type DraftBoard, type Meta, type Playbook as Book, type Role } from "../../services/api";
 
 const DEBOUNCE_MS = 150;
 
-interface DraftBoardProps { meta: Meta; setup: SetupState; onSetup: (s: SetupState) => void; onOpenPrep: () => void }
+interface DraftZoneProps { meta: Meta; setup: SetupState; onSetup: (s: SetupState) => void; onLab: (champion: string, role: Role, vs: string | null) => void }
 
-/** Fearless draft board (approved mock): series locks, live 20-slot draft, pick/ban options, comfort picks. */
-export function DraftBoardScreen({ meta, setup, onSetup, onOpenPrep }: DraftBoardProps) {
+/** Draft zone of the Match room (D-123): score and role board with builds, comfort picks, and tabs for the
+ *  pro-order board, the Fearless series, ban options and their playbook. Teams come from the Match Bar. */
+export function DraftZone({ meta, setup, onSetup, onLab }: DraftZoneProps) {
   const { draft, series } = setup;
   const [selected, setSelected] = useState(() => Math.max(0, nextEmpty(draft)));
   const [filter, setFilter] = useState<Role | "all">("all");
@@ -95,24 +95,20 @@ export function DraftBoardScreen({ meta, setup, onSetup, onOpenPrep }: DraftBoar
   };
   const setResult = (g: number, result: GameDraft["result"]) =>
     onSetup({ ...setup, series: series.map((d, i) => (i === g ? { ...d, result } : d)) });
-  const sendToPrep = () => {
-    onSetup({ ...setup, ours: ourPicks, theirs: theirPicks, side: draft.ourSide });
-    onOpenPrep();
-  };
-
   const complete = isComplete(draft);
   const seriesOver = series.length >= setup.bestOf;
 
-  // Step 1 (D-104): nothing else shows until an opponent and patch have been analysed.
-  const scope = setup.draftScope;
-  const scopePatch = scope && scope.team === setup.theirTeam ? scope.patch : null;
-  const scopeCard = (
-    <DraftScope meta={meta} analysed={scope !== null}
-      current={{ ourTeam: setup.ourTeam, team: setup.theirTeam, side: draft.ourSide, bestOf: setup.bestOf, patch: scopePatch }}
-      onAnalyse={(c) => onSetup({ ...setup, ourTeam: c.ourTeam, theirTeam: c.team, side: c.side, bestOf: c.bestOf,
-        draft: { ...draft, ourSide: c.side }, draftScope: { team: c.team, patch: c.patch } })} />
-  );
-  if (!scope) return scopeCard;
+  // Patch window for their habits (was the D-104 scope step); teams and side come from the Match Bar.
+  const scopePatch = setup.draftScope && setup.draftScope.team === setup.theirTeam ? setup.draftScope.patch : null;
+  const setPatch = (patch: string | null) => onSetup({ ...setup, draftScope: { team: setup.theirTeam, patch } });
+
+  // Their usual champions per role feed the role board's "their pick" suggestions.
+  useEffect(() => {
+    const ctrl = new AbortController();
+    setBook(null);
+    api.playbook(setup.theirTeam, scopePatch, ctrl.signal).then(setBook).catch(() => { if (!ctrl.signal.aborted) setBook(null); });
+    return () => ctrl.abort();
+  }, [setup.theirTeam, scopePatch]);
 
   const onSetRole = (who: "ours" | "theirs", role: Role, champion: string | null) =>
     setDraft(setRolePick(draft, who, role, champion, byRole));
@@ -163,27 +159,28 @@ export function DraftBoardScreen({ meta, setup, onSetup, onOpenPrep }: DraftBoar
 
   return (
     <>
-      {scopeCard}
-      <Playbook team={setup.theirTeam} patch={scopePatch} onLoaded={setBook} />
+      <PatchLine team={setup.theirTeam} teamName={theirName} patch={scopePatch} onPatch={setPatch} bestOf={setup.bestOf}
+        onBestOf={(bestOf) => onSetup({ ...setup, bestOf })} />
       <DraftScore ourTeam={setup.ourTeam} theirTeam={setup.theirTeam} patch={scopePatch} draft={draft}
         seriesPicks={setup.seriesPicks} byRole={byRole}
         pickSuggestions={board && !loading ? board.pick_suggestions : null} pickRole={optRole} onPickRole={setOptRole}
         theirUsual={book?.roles ?? null} theirName={theirName} champions={allChamps} locked={locked} used={used}
-        onSetRole={onSetRole} onLoadLineup={onLoadLineup} />
+        onSetRole={onSetRole} onLoadLineup={onLoadLineup} onLab={onLab} />
       {board ? <TheirComfort board={board} /> : !error && <div className="panel skeleton">Loading their comfort picks…</div>}
       {error && <div className="error" role="alert">{error}</div>}
       <DraftTabs tabs={[
-        { key: "board", label: `Game ${setup.gameNumber} draft`, content: boardTab },
+        { key: "board", label: `Pro order · game ${setup.gameNumber}`, content: boardTab },
         { key: "series", label: "Fearless series", content: (
           <SeriesGrid series={series} bestOf={setup.bestOf} gameNumber={setup.gameNumber} ourName={ourName} theirName={theirName}
             onResult={setResult} onRemoveLast={reopenLast} />) },
         { key: "bans", label: "Ban options", content: board
           ? <BanOptions bans={board.ban_suggestions} game={setup.gameNumber} theirName={theirName} loading={loading} />
           : <div className="panel skeleton">Loading ban options…</div> },
+        { key: "playbook", label: "Their playbook", content: <Playbook team={setup.theirTeam} patch={scopePatch} /> },
       ]} />
       <section className="panel ph" style={{ marginBottom: 0 }}>
-        <span className="meta">{complete ? `Both comps are in. Match Prep opens with them, our ${draft.ourSide} side and ${locked.size} locks.`
-          : `Fill all 10 picks to send the draft to Match Prep (${ourPicks.length + theirPicks.length}/10 so far).`}</span>
+        <span className="meta">{complete ? `Both comps are in: the game plan below uses them, our ${draft.ourSide} side and ${locked.size} locks.`
+          : `Fill all 10 picks to unlock the game plan (${ourPicks.length + theirPicks.length}/10 so far).`}</span>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <button className="iconbtn" type="button" disabled={draft.slots.every((s) => !s)} onClick={resetGame}
             title="Empty all 20 slots of this game">Reset game</button>
@@ -191,9 +188,33 @@ export function DraftBoardScreen({ meta, setup, onSetup, onOpenPrep }: DraftBoar
             title="Clear every game of the series and its Fearless locks">Reset series</button>
           <button className="iconbtn" type="button" disabled={!complete || setup.gameNumber >= setup.bestOf + 1} onClick={finishGame}>
             Finish game {setup.gameNumber} (lock its picks)</button>
-          <button className="iconbtn primary" type="button" disabled={!complete} onClick={sendToPrep}>Send draft to Match Prep</button>
         </div>
       </section>
     </>
+  );
+}
+
+/** Patch window and series length for the draft reads; their playbook, score and counters follow it. */
+function PatchLine({ team, teamName, patch, onPatch, bestOf, onBestOf }: {
+  team: string; teamName: string; patch: string | null; onPatch: (p: string | null) => void; bestOf: 3 | 5; onBestOf: (b: 3 | 5) => void;
+}) {
+  const [patches, setPatches] = useState<string[]>([]);
+  useEffect(() => {
+    const ctrl = new AbortController();
+    api.org(team, null, ctrl.signal).then((o) => setPatches(o.patches)).catch(() => setPatches([]));
+    return () => ctrl.abort();
+  }, [team]);
+  return (
+    <div className="dz-scope">
+      <label className="lbl" htmlFor="dz-patch">{teamName} habits from</label>
+      <select id="dz-patch" value={patch ?? ""} onChange={(e) => onPatch(e.target.value || null)}>
+        <option value="">All patches</option>
+        {patches.map((p) => <option key={p} value={p}>Patch {p}</option>)}
+      </select>
+      <label className="lbl" htmlFor="dz-bo">Series</label>
+      <select id="dz-bo" value={bestOf} onChange={(e) => onBestOf(Number(e.target.value) as 3 | 5)}>
+        <option value={5}>Best of 5</option><option value={3}>Best of 3</option>
+      </select>
+    </div>
   );
 }

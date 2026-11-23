@@ -1,0 +1,260 @@
+<title>stratejaiz Storytelling</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap">
+<style>
+/* Concept: the app follows the coach's workflow (Opponent → Draft → Game plan → Review) with a Library for lookups.
+   Every page has two layers: a Story layer (headline + 3–5 ranked insight cards + one main visual) for coaches,
+   and an Evidence drawer (tables, n, method, league comparison) for analysts. Ranked insights = only what is
+   unusual and decisive reaches the story; average findings live in the evidence. */
+:root {
+  --bg: #f5f6f8; --surface: #ffffff; --ink: #141c27; --ink-2: #3f4b5c; --ink-3: #66727f; --rule: #e1e6ec; --soft: #eef1f5;
+  --us: #1764a8; --them: #b8352d; --gold: #946300; --good: #157549; --bad: #b8352d;
+  --us-soft: rgba(23,100,168,.09); --them-soft: rgba(184,53,45,.09); --gold-soft: rgba(148,99,0,.10);
+  --f-display: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
+  --f-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0e1319; --surface: #151c25; --ink: #eef2f7; --ink-2: #c3ccd7; --ink-3: #9aa6b4; --rule: #263140; --soft: #1b2430;
+  --us: #5aaef0; --them: #f07a6f; --gold: #e3b45a; --good: #52cf95; --bad: #f07a6f;
+  --us-soft: rgba(90,174,240,.12); --them-soft: rgba(240,122,111,.12); --gold-soft: rgba(227,180,90,.12); color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #0e1319; --surface: #151c25; --ink: #eef2f7; --ink-2: #c3ccd7; --ink-3: #9aa6b4; --rule: #263140; --soft: #1b2430;
+  --us: #5aaef0; --them: #f07a6f; --gold: #e3b45a; --good: #52cf95; --bad: #f07a6f;
+  --us-soft: rgba(90,174,240,.12); --them-soft: rgba(240,122,111,.12); --gold-soft: rgba(227,180,90,.12); color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 var(--f-body); }
+.app { display: grid; grid-template-columns: 220px minmax(0, 1fr); min-height: 100vh; }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 6px; }
+.num { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+.n { font: 500 11px var(--f-mono); color: var(--ink-3); vertical-align: super; margin-left: 2px; }
+.n.low { color: var(--gold); }
+.us { color: var(--us); } .them { color: var(--them); } .gold { color: var(--gold); } .good { color: var(--good); }
+h1 { font: 700 34px/1.08 var(--f-display); margin: 0; text-wrap: balance; }
+h2 { font: 700 22px/1.15 var(--f-display); margin: 0; }
+.kicker { font: 600 12px var(--f-body); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); }
+.lead { font-size: 19px; line-height: 1.45; color: var(--ink-2); max-width: 70ch; margin: 0; }
+
+/* Rail */
+.rail { background: var(--surface); border-right: 1px solid var(--rule); padding: 18px 14px; padding-left: max(14px, env(safe-area-inset-left, 0px)); display: flex; flex-direction: column; gap: 22px; position: sticky; top: 0; height: 100vh; }
+.logo { font: 700 20px var(--f-display); letter-spacing: .04em; }
+.group { display: grid; gap: 2px; }
+.group .kicker { margin: 0 8px 6px; font-size: 11px; }
+.nav { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 8px; align-items: center; padding: 9px 8px; border-radius: 8px; border: 0; background: none; text-align: left; font-weight: 600; font-size: 15px; color: var(--ink-2); }
+.nav .step { font: 600 11px var(--f-mono); color: var(--ink-3); text-align: center; }
+.nav[aria-current="page"] { background: var(--soft); color: var(--ink); }
+.nav[aria-current="page"] .step { color: var(--gold); }
+.nav.lib { font-weight: 500; font-size: 14px; }
+.railnote { margin-top: auto; font-size: 12px; color: var(--ink-3); }
+
+/* Main */
+.main { padding: 22px 34px 60px; padding-right: max(34px, env(safe-area-inset-right, 0px)); display: grid; gap: 28px; align-content: start; min-width: 0; }
+.context { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; font-size: 14px; color: var(--ink-2); }
+.context .match { display: flex; align-items: center; gap: 10px; font: 700 17px var(--f-display); }
+.chips { display: flex; gap: 4px; }
+.chips i { width: 24px; height: 24px; border-radius: 50%; display: inline-grid; place-items: center; font: 700 9px var(--f-display); font-style: normal; background: var(--us-soft); color: var(--us); }
+.chips.t i { background: var(--them-soft); color: var(--them); }
+.banner { font: 600 11px var(--f-body); letter-spacing: .08em; text-transform: uppercase; color: var(--gold); }
+.btn { border: 1px solid var(--rule); background: var(--surface); border-radius: 99px; padding: 6px 12px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.page { display: grid; gap: 30px; animation: rise .35s ease-out both; }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* Insight cards */
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; }
+.card { background: var(--surface); border: 1px solid var(--rule); border-radius: 14px; padding: 16px; display: grid; gap: 10px; align-content: start; text-align: left; transition: border-color .15s, transform .15s; }
+.card:hover { border-color: var(--ink-3); transform: translateY(-1px); }
+.card .top { display: flex; justify-content: space-between; align-items: center; }
+.card .rank { font: 600 11px var(--f-mono); color: var(--ink-3); }
+.card .big { font: 700 40px/1 var(--f-display); }
+.card .so { font-size: 15.5px; line-height: 1.4; font-weight: 600; }
+.card .ev { font-size: 13px; color: var(--ink-3); }
+.cmp { position: relative; height: 22px; }
+.cmp .track { position: absolute; left: 0; right: 0; top: 9px; height: 4px; border-radius: 2px; background: var(--soft); }
+.cmp .fill { position: absolute; top: 9px; height: 4px; border-radius: 2px; }
+.cmp .base { position: absolute; top: 3px; width: 2px; height: 16px; background: var(--ink-3); }
+.cmp .lab { position: absolute; top: -2px; font: 500 10px var(--f-mono); color: var(--ink-3); transform: translateX(-50%); }
+.tag { font: 600 11px var(--f-body); letter-spacing: .06em; text-transform: uppercase; }
+.quiet { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; font-size: 14px; color: var(--ink-3); }
+.quiet b { color: var(--ink-2); font-weight: 600; }
+
+/* Visuals */
+.visual { background: var(--surface); border: 1px solid var(--rule); border-radius: 14px; padding: 18px; display: grid; gap: 12px; }
+.visual svg { width: 100%; display: block; }
+.grid2 { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 18px; }
+.subnav { display: flex; gap: 22px; border-bottom: 1px solid var(--rule); }
+.subnav button { background: none; border: 0; padding: 8px 0 11px; margin-bottom: -1px; border-bottom: 2px solid transparent; font-weight: 600; color: var(--ink-3); font-size: 15px; }
+.subnav button[aria-current="page"] { color: var(--ink); border-bottom-color: var(--ink); }
+.lane { display: grid; grid-template-columns: 48px 140px minmax(0, 1fr) 140px 90px; gap: 14px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--rule); font-size: 15px; }
+.lane .role { font: 600 12px var(--f-body); letter-spacing: .1em; color: var(--ink-3); }
+.lane .r { text-align: right; }
+.tug { position: relative; height: 22px; }
+.tug .ax { position: absolute; left: 0; right: 0; top: 10px; height: 2px; background: var(--rule); }
+.tug .mid { position: absolute; left: 50%; top: 2px; bottom: 2px; width: 2px; background: var(--ink-3); }
+.tug .dot { position: absolute; top: 3px; width: 16px; height: 16px; border-radius: 50%; transform: translateX(-50%); border: 3px solid var(--surface); }
+.verdict { font: 700 15px var(--f-display); letter-spacing: .06em; text-transform: uppercase; text-align: right; }
+
+/* Evidence drawer */
+.scrim { position: fixed; inset: 0; background: rgba(10,14,20,.45); opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 30; }
+.scrim.on { opacity: 1; pointer-events: auto; }
+.drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(560px, 94vw); background: var(--surface); border-left: 1px solid var(--rule); z-index: 31; transform: translateX(105%); transition: transform .25s cubic-bezier(.2,.7,.2,1); padding: 22px 24px; padding-top: calc(22px + env(safe-area-inset-top, 0px)); padding-right: max(24px, env(safe-area-inset-right, 0px)); overflow-y: auto; display: grid; gap: 18px; align-content: start; }
+.drawer.on { transform: none; }
+.drawer table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.drawer th { text-align: left; font: 600 11px var(--f-body); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); border-bottom: 1px solid var(--rule); padding: 6px 4px; }
+.drawer td { padding: 7px 4px; border-bottom: 1px solid var(--rule); }
+.drawer td.num, .drawer th.num { text-align: right; }
+.method { font-size: 13.5px; color: var(--ink-2); background: var(--soft); border-radius: 10px; padding: 12px 14px; }
+.note { font-size: 14px; color: var(--ink-2); max-width: 90ch; border-left: 3px solid var(--gold); padding: 6px 12px; background: var(--gold-soft); border-radius: 6px; }
+footer { font-size: 12px; color: var(--ink-3); max-width: 100ch; }
+@media (max-width: 900px) { .app { grid-template-columns: minmax(0, 1fr); } .rail { position: static; height: auto; flex-direction: row; flex-wrap: wrap; } .grid2 { grid-template-columns: minmax(0, 1fr); } .main { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); } .lane { grid-template-columns: 40px minmax(0, 1fr) 80px; } .lane .tug, .lane .r { grid-column: 1 / -1; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+
+<div class="app">
+  <nav class="rail" aria-label="Screens">
+    <div class="logo">stratejaiz</div>
+    <div class="group"><span class="kicker">Match workflow</span><div id="flow"></div></div>
+    <div class="group"><span class="kicker">Library</span><div id="lib"></div></div>
+    <p class="railnote">One match context (us, them, picks, side) carries across the workflow.</p>
+  </nav>
+  <main class="main">
+    <div class="context">
+      <div class="match"><span class="us">Team A</span><span class="chips"><i>GN</i><i>VI</i><i>TA</i><i>AS</i><i>AL</i></span><span style="color:var(--ink-3)">vs</span><span class="chips t"><i>RU</i><i>PA</i><i>AZ</i><i>KA</i><i>RE</i></span><span class="them">Team B</span><span style="font:500 13px var(--f-body);color:var(--ink-3)">· blue side · game 1 of Bo5</span></div>
+      <div style="display:flex;gap:8px;align-items:center"><span class="banner">Mock · example numbers</span><button type="button" class="btn">Change match</button></div>
+    </div>
+    <div id="view"></div>
+    <footer>Mock for review only. Every number would come from GRID games with n; fewer than 10 games is flagged in amber. Options, not orders. stratejaiz isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</footer>
+  </main>
+</div>
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-label="Evidence" aria-hidden="true"></aside>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const N = (n) => `<span class="n${n < 10 ? " low" : ""}">n ${n}</span>`;
+const FLOW = [["opponent", "Opponent"], ["draft", "Draft"], ["plan", "Game plan"], ["review", "Review"]];
+const LIB = [["champions", "Champions"], ["teams", "Teams"], ["prefs", "Settings"]];
+let page = "opponent", planTab = "brief";
+
+/* Insight = what the engine would rank: effect vs baseline × confidence. Story shows the top ones; the rest go to evidence. */
+const OPP = [
+  { cat: "Comfort pick", tone: "them", big: "15/19", so: "Their Rumble wins far more than other teams' Rumble.", value: .79, base: .52, baseLab: "other teams 52%", n: 19, ev: "comfort",
+    table: [["Rumble", "15/19", "+16 pts", 19], ["Azir", "9/13", "+12 pts", 13], ["Kai'Sa", "13/18", "+12 pts", 18], ["Rell", "8/14", "+3 pts", 14]], cols: ["Champion", "Record", "vs other teams", "n"],
+    method: "Team record shrunk toward the champion's average win rate (as if 10 extra average games). Comfort = 10+ games and +10 pts or more." },
+  { cat: "Snowball", tone: "them", big: "98%", so: "When they get ahead, they almost never throw.", value: .98, base: .81, baseLab: "league 81%", n: 142, ev: "snowball",
+    table: [["Lead at 15:00 converted", "98%", "81%", 142], ["Comebacks from behind", "7%", "19%", 142]], cols: ["Measure", "Team B", "League", "n"],
+    method: "Lead conversion: share of games won after leading in gold at 15:00. Comeback: share won after trailing." },
+  { cat: "Vision", tone: "them", big: "−18%", so: "Their support wards far less than the role: their river is often dark.", value: 3.08, base: 3.76, baseLab: "role 3.76", n: 142, ev: "vision",
+    table: [["Support", "3.08", "3.76", 142], ["Jungle", "1.65", "1.59", 142], ["Top", "1.44", "1.12", 38], ["Mid", "1.23", "1.19", 142], ["Bot", "1.15", "1.22", 142]], cols: ["Role", "Vision / min", "Role avg", "n"],
+    method: "Vision score per minute from end-of-game stats, compared with the average for the role across all teams." },
+  { cat: "Dragons", tone: "them", big: "29%", so: "They give up Cloud drakes: cheap dragons for us.", value: .29, base: .5, baseLab: "even 50%", n: 120, ev: "dragons",
+    table: [["Infernal", "64%", "86%", 121], ["Ocean", "61%", "80%", 118], ["Mountain", "52%", "75%", 126], ["Hextech", "49%", "78%", 131], ["Chemtech", "47%", "71%", 115], ["Cloud", "29%", "67%", 120]], cols: ["Element", "Drakes taken", "Win with soul", "n"],
+    method: "Share of each element's drakes they take in their games (50% = even). Soul element = third drake; soul team = first to four drakes." },
+];
+const OPP_QUIET = ["Baron conversion 3.3 towers (league 3.0)", "Herald drop top 27% at ~17:57", "Fights won: laning 59%, mid 52%, late 55%", "First drake 47%"];
+
+const PLAN = [
+  { cat: "Lane edge", tone: "us", big: "58%", so: "Mid is our strongest lane: play through Taliyah.", value: .58, base: .5, baseLab: "even 50%", n: 106, ev: "lanes",
+    table: [["Top", "Gnar vs Rumble", "51%", 20], ["Jungle", "Vi vs Pantheon", "53%", 34], ["Mid", "Taliyah vs Azir", "58%", 116], ["Bot", "Ashe vs Kai'Sa", "48%", 20], ["Support", "Alistar vs Rell", "55%", 59]], cols: ["Lane", "Matchup", "Lane win", "basis"],
+    method: "Lane estimate = matchup games from the M2 lane model, blended with both players' form on their champions; counted at 10+ games of basis." },
+  { cat: "Timing", tone: "gold", big: "19 min", so: "Our power window: force dragon 2–3 when our items land.", value: 19, base: 15, baseLab: "their window 14–16", n: null, ev: "spikes",
+    table: [["10 min", "us", "Taliyah first item"], ["12 min", "them", "3 of their items"], ["14–16 min", "them", "Rumble, Kai'Sa items"], ["19 min", "us", "Ashe second item"]], cols: ["When", "Who", "What"],
+    method: "Minutes where one comp reaches more item and level-6 power spikes (median purchase and level timings per champion)." },
+  { cat: "Decision", tone: "gold", big: "+9.4%", so: "At 6:00, taking dragon is the best option in similar pro games.", value: .094, base: 0, baseLab: "runner-up +1.6%", n: 68, ev: "decision",
+    table: [["Take dragon", "+9.4%", "27%", 68], ["Plates top", "+1.6%", "23%", 49], ["Plates mid", "+1.4%", "7%", 41], ["Reset and farm", "−10.5%", "15%", 52]], cols: ["Option", "Δ win", "Teams chose", "n"],
+    method: "Expectimax over their habitual replies; Δ = win-chance change in similar pro states, assuming the take succeeds." },
+];
+
+function compare(c) {
+  const lo = Math.min(c.value, c.base) * .8, hi = Math.max(c.value, c.base) * 1.15 || 1;
+  const x = (v) => `${((v - lo) / (hi - lo)) * 100}%`;
+  const left = Math.min(c.value, c.base), right = Math.max(c.value, c.base);
+  return `<div class="cmp"><span class="track"></span><span class="fill" style="left:${x(left)};width:calc(${x(right)} - ${x(left)});background:var(--${c.tone === "us" ? "us" : c.tone === "gold" ? "gold" : "them"})"></span><span class="base" style="left:${x(c.base)}"></span><span class="lab" style="left:${x(c.base)};top:16px">${c.baseLab}</span></div>`;
+}
+function card(c, i) {
+  return `<button type="button" class="card" data-ev="${c.ev}"><span class="top"><span class="tag ${c.tone === "us" ? "us" : c.tone === "gold" ? "gold" : "them"}">${c.cat}</span><span class="rank">#${i + 1}</span></span>
+    <span class="big num">${c.big}${c.n ? N(c.n) : ""}</span>${compare(c)}<span class="so" style="margin-top:8px">${c.so}</span><span class="ev">Evidence →</span></button>`;
+}
+function opponent() {
+  return `<div class="page">
+    <div style="display:grid;gap:10px"><span class="kicker">Step 1 · Opponent</span><h1>Team B: a snowball team built on Rumble</h1>
+      <p class="lead">They win 56% of games, close out almost every lead, and lean on a few comfort picks. Their weak spot is vision on the support side.</p></div>
+    <div><span class="kicker">What stands out (ranked by how unusual and how sure)</span></div>
+    <div class="cards">${OPP.map(card).join("")}</div>
+    <div class="quiet"><span class="kicker" style="margin-right:4px">Close to league average</span>${OPP_QUIET.map((q) => `<b>${q}</b>`).join(" · ")}<button type="button" class="btn" data-ev="all">All opponent evidence</button></div>
+    <div class="grid2">
+      <div class="visual"><div style="display:flex;justify-content:space-between;align-items:baseline"><h2>Their game, by the clock</h2><span class="kicker">objective habits</span></div><svg id="oppclock" viewBox="0 0 700 150" role="img" aria-label="Their objective habits over time"></svg></div>
+      <div class="visual"><h2>Who they play</h2><div id="roster"></div></div>
+    </div>
+  </div>`;
+}
+function draft() {
+  return `<div class="page"><div style="display:grid;gap:10px"><span class="kicker">Step 2 · Draft</span><h1>Draft win chance 55.6%</h1><p class="lead">Story layer: the score and three insights (best answer, their comfort left, the lane we lose). Today's board, picker and tables move to the evidence drawer.</p></div>
+    <div class="cards">${[{ cat: "Best answer", tone: "us", big: "Taliyah", so: "Into Azir: 58% lane with 106 games of basis.", value: .58, base: .5, baseLab: "even", n: 106, ev: "lanes" }, { cat: "Their comfort left", tone: "them", big: "Rumble", so: "Unlocked and their best champion: ban or answer it.", value: .79, base: .52, baseLab: "others 52%", n: 19, ev: "comfort" }, { cat: "Lane to hold", tone: "them", big: "48%", so: "Bot is our only losing lane: give Ashe cover until 14:00.", value: .48, base: .5, baseLab: "even", n: 20, ev: "lanes" }].map(card).join("")}</div></div>`;
+}
+function plan() {
+  const tabs = [["brief", "Brief"], ["story", "Game story"], ["lanes", "Lanes"]];
+  let body = "";
+  if (planTab === "brief") body = `<div class="cards">${PLAN.map(card).join("")}</div><div class="quiet"><span class="kicker">Also</span><b>Bot lane to hold (48%)</b> · <b>If they win a fight: tower 38% or reset 40%</b><button type="button" class="btn" data-ev="all">All plan evidence</button></div>`;
+  if (planTab === "story") body = `<div class="visual"><h2>The game, minute by minute</h2><svg id="story" viewBox="0 0 900 230" role="img" aria-label="Game story"></svg><span style="font-size:13px;color:var(--ink-3)">Gold: win chance if our plan works · bars: who has more power spikes · ◆ our decisions. Hover for numbers; click a decision for its evidence.</span></div>`;
+  if (planTab === "lanes") body = `<div class="visual">${[["TOP", "Gnar", "Rumble", .51, "Even", 20], ["JG", "Vi", "Pantheon", .535, "Push", 34], ["MID", "Taliyah", "Azir", .58, "Push", 116], ["BOT", "Ashe", "Kai'Sa", .48, "Survive", 20], ["SUP", "Alistar", "Rell", .55, "Even", 59]].map(([r, a, b, p, v, n]) => { const c = p >= .53 ? "var(--us)" : p <= .47 ? "var(--them)" : "var(--ink-3)"; return `<div class="lane"><span class="role">${r}</span><b>${a}</b><span class="tug"><span class="ax"></span><span class="mid"></span><span class="dot" style="left:${(p - .3) / .4 * 100}%;background:${c}"></span></span><b class="r">${b}</b><span class="verdict" style="color:${c}">${v}<br><span class="num" style="font-size:12px;color:var(--ink-3)">${Math.round(p * 100)}% ${N(n)}</span></span></div>`; }).join("")}<button type="button" class="btn" data-ev="lanes" style="justify-self:start;margin-top:8px">Player duels and builds →</button></div>`;
+  return `<div class="page"><div style="display:grid;gap:10px"><span class="kicker">Step 3 · Game plan</span><h1>Win mid early, fight at 19, close with Baron</h1><p class="lead">Only our plan lives here. Who they are is on the Opponent page; it feeds this story through the insights.</p></div>
+    <div class="subnav">${tabs.map(([k, l]) => `<button type="button" data-tab="${k}" ${planTab === k ? 'aria-current="page"' : ""}>${l}</button>`).join("")}</div>${body}</div>`;
+}
+function review() { return `<div class="page"><span class="kicker">Step 4 · Review</span><h1>After the game: why we lost and what changes</h1><p class="lead">Same pattern: a headline, three ranked insights (biggest regret, their surprise, what to change), evidence drawer with the timeline and numbers.</p></div>`; }
+function library(name) { return `<div class="page"><span class="kicker">Library · ${name}</span><h1>${name}</h1><p class="lead">Lookup tools stay as they are today (with the Legend and evidence drawers). They are reference, not part of the match story, so they sit apart in the rail.</p></div>`; }
+
+function drawOpp() {
+  const el = $("oppclock"); if (!el) return;
+  const X = (m) => 40 + (m / 35) * 640, items = [[6.6, "Dragon", "47% first"], [9.1, "Grubs", "33%"], [15.8, "Herald", "42%"], [17.9, "Herald drop", "top 27%"], [26.6, "Baron", "35%"]];
+  let s = `<line x1="40" x2="680" y1="80" y2="80" stroke="var(--rule)" stroke-width="2"/>`;
+  [0, 14, 26].forEach((m, i) => { s += `<text x="${X(m) + 4}" y="14" font-size="11" font-weight="600" letter-spacing="1" fill="var(--ink-3)">${["LANING", "MID", "LATE"][i]}</text>`; if (i) s += `<line x1="${X(m)}" x2="${X(m)}" y1="0" y2="140" stroke="var(--rule)"/>`; });
+  items.forEach(([m, l, v], i) => { const y = i % 2 ? 112 : 50; s += `<line x1="${X(m)}" x2="${X(m)}" y1="80" y2="${y}" stroke="var(--rule)"/><circle cx="${X(m)}" cy="80" r="7" fill="var(--them)"/><text x="${X(m)}" y="${i % 2 ? y + 14 : y - 6}" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--ink)">${l}</text><text x="${X(m)}" y="${i % 2 ? y + 28 : y + 8}" text-anchor="middle" font-size="11.5" fill="var(--ink-3)">${v}</text>`; });
+  [0, 10, 20, 30].forEach((m) => { s += `<text x="${X(m)}" y="148" text-anchor="middle" font-size="10" fill="var(--ink-3)" font-family="JetBrains Mono">${m}:00</text>`; });
+  el.innerHTML = s;
+  $("roster").innerHTML = [["TOP", "Empyros", "Rumble 15/19", "wards +28%"], ["JG", "Razork", "Pantheon", "starts bot 55%"], ["MID", "Vladi", "Azir 9/13", "—"], ["BOT", "Upset", "Kai'Sa 13/18", "dies −32%"], ["SUP", "Mikyx", "Rell", "wards −18%"]].map(([r, p, c, x]) => `<div style="display:grid;grid-template-columns:44px 1fr 1fr auto;gap:10px;padding:8px 0;border-bottom:1px solid var(--rule);font-size:14.5px"><span class="kicker" style="font-size:11px">${r}</span><b>${p}</b><span style="color:var(--ink-2)">${c}</span><span style="color:var(--ink-3)">${x}</span></div>`).join("");
+}
+function drawStory() {
+  const el = $("story"); if (!el) return;
+  const X = (m) => 40 + (m / 35) * 840, Y = (p) => 130 - (p - .4) / .5 * 110;
+  const wp = [[0, .525], [6, .62], [9, .64], [12, .66], [15, .577], [19, .66], [26, .55], [30, .7]];
+  let d = `M${X(0)} ${Y(wp[0][1])}`; wp.slice(1).forEach(([m, p]) => { d += ` H${X(m)} V${Y(p)}`; }); d += ` H${X(35)}`;
+  let s = `<line x1="40" x2="880" y1="${Y(.525)}" y2="${Y(.525)}" stroke="var(--ink-3)" stroke-dasharray="4 5"/><path d="${d}" fill="none" stroke="var(--gold)" stroke-width="2.6" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"><animate attributeName="stroke-dashoffset" from="100" to="0" dur="1.2s" fill="freeze"/></path>`;
+  [[10, 1], [12, -1], [14, -1], [15, -1], [16, -1], [18, -1], [19, 1]].forEach(([m, v]) => { s += `<rect x="${X(m)}" y="${v > 0 ? 148 : 162}" width="${X(1) - X(0) - 2}" height="14" rx="2" fill="var(--${v > 0 ? "us" : "them"})" opacity=".8"/>`; });
+  s += `<line x1="40" x2="880" y1="162" y2="162" stroke="var(--rule)"/>`;
+  [[6, "Take dragon +9.4%"], [15, "Take dragon +5.2%"], [26, "Baron after a pick +2.9%"]].forEach(([m, l]) => { s += `<g data-ev="decision" style="cursor:pointer"><rect x="${X(m) - 8}" y="192" width="16" height="16" transform="rotate(45 ${X(m)} 200)" fill="var(--gold)"/><text x="${X(m) + 14}" y="205" font-size="13" font-weight="600" fill="var(--ink)">${l}</text></g>`; });
+  el.innerHTML = s;
+}
+function openEvidence(key) {
+  const src = [...OPP, ...PLAN].find((c) => c.ev === key);
+  const dr = $("drawer");
+  if (!src) {
+    dr.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><span class="kicker">Evidence</span><button type="button" class="btn" id="close">Close</button></div><h2>All evidence for this page</h2><p class="lead" style="font-size:15px">Every table from today's screens lives here, grouped by topic (identity, picks, objectives, vision, fights, players), each with n, method and league comparison.</p>`;
+  } else {
+    dr.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><span class="kicker">Evidence · ${src.cat}</span><button type="button" class="btn" id="close">Close</button></div>
+      <h2>${src.so}</h2>
+      <table><thead><tr>${src.cols.map((c, i) => `<th class="${i ? "num" : ""}">${c}</th>`).join("")}</tr></thead><tbody>${src.table.map((r) => `<tr>${r.map((v, i) => `<td class="${i ? "num" : ""}">${v}</td>`).join("")}</tr>`).join("")}</tbody></table>
+      <div class="method"><b>How it is computed.</b> ${src.method}</div>
+      <p style="font-size:13px;color:var(--ink-3)">Ranked #${[...OPP, ...PLAN].indexOf(src) % 4 + 1} because it is far from the baseline and backed by enough games. Options, not orders.</p>`;
+  }
+  dr.classList.add("on"); dr.setAttribute("aria-hidden", "false"); $("scrim").classList.add("on");
+  $("close").onclick = closeEvidence;
+}
+function closeEvidence() { $("drawer").classList.remove("on"); $("drawer").setAttribute("aria-hidden", "true"); $("scrim").classList.remove("on"); }
+$("scrim").onclick = closeEvidence;
+addEventListener("keydown", (e) => { if (e.key === "Escape") closeEvidence(); });
+
+function render() {
+  $("flow").innerHTML = FLOW.map(([k, l], i) => `<button type="button" class="nav" data-page="${k}" ${page === k ? 'aria-current="page"' : ""}><span class="step">${i + 1}</span>${l}</button>`).join("");
+  $("lib").innerHTML = LIB.map(([k, l]) => `<button type="button" class="nav lib" data-page="${k}" ${page === k ? 'aria-current="page"' : ""}><span class="step">·</span>${l}</button>`).join("");
+  const v = { opponent, draft, plan, review, champions: () => library("Champions"), teams: () => library("Teams"), prefs: () => library("Settings") }[page]();
+  $("view").innerHTML = v;
+  drawOpp(); drawStory();
+  document.querySelectorAll("[data-page]").forEach((b) => b.onclick = () => { page = b.dataset.page; render(); window.scrollTo(0, 0); });
+  document.querySelectorAll("[data-tab]").forEach((b) => b.onclick = () => { planTab = b.dataset.tab; render(); });
+  document.querySelectorAll("[data-ev]").forEach((b) => b.addEventListener("click", () => openEvidence(b.dataset.ev)));
+}
+render();
+</script>

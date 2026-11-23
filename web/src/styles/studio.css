@@ -149,3 +149,43 @@
   .st-rung { grid-template-columns: 44px minmax(0, 1fr) 100px; }
   .st-rung .st-tug, .st-rung .st-who.r { grid-column: 1 / -1; }
 }
+
+/* Storytelling (D-122, docs/design/storytelling-mock.html): ranked insight cards + evidence drawer */
+.is-story { display: flex; flex-direction: column; gap: 14px; }
+.is-head { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+.is-h1 { font: 700 34px/1.08 var(--f-display); margin: 0; text-wrap: balance; }
+.is-lead { font-size: 18px; line-height: 1.45; color: var(--muted); margin: 0; max-width: 70ch; }
+.is-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+.is-card { display: flex; flex-direction: column; gap: 10px; text-align: left; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; color: inherit; animation: st-rise 0.45s ease-out both; transition: border-color 0.15s, transform 0.15s; }
+.is-card:hover { border-color: var(--muted); transform: translateY(-1px); }
+.is-card .top { display: flex; justify-content: space-between; align-items: center; }
+.is-card .tag { font: 600 11px var(--f-body); letter-spacing: 0.07em; text-transform: uppercase; }
+.is-card .tag.us { color: var(--us); } .is-card .tag.them { color: var(--them); } .is-card .tag.gold { color: var(--gold); }
+.is-card .rank { font: 600 11px var(--f-mono); color: var(--muted); }
+.is-card .big { font: 700 38px/1 var(--f-display); }
+.is-card .sup { font: 500 11px var(--f-mono); color: var(--muted); vertical-align: super; margin-left: 4px; }
+.is-card .sup.low { color: var(--warn); }
+.is-card .so { font-size: 15.5px; line-height: 1.4; font-weight: 600; margin-top: 10px; }
+.is-card .more { font-size: 13px; color: var(--muted); }
+.is-cmp { position: relative; height: 18px; display: block; }
+.is-cmp .track { position: absolute; left: 0; right: 0; top: 7px; height: 4px; border-radius: 2px; background: var(--panel-2); }
+.is-cmp .fill { position: absolute; top: 7px; height: 4px; border-radius: 2px; transition: left 0.8s cubic-bezier(0.2, 0.7, 0.2, 1), width 0.8s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.is-cmp .fill.us { background: var(--us); } .is-cmp .fill.them { background: var(--them); } .is-cmp .fill.gold { background: var(--gold); }
+.is-cmp .base { position: absolute; top: 1px; width: 2px; height: 16px; background: var(--muted); }
+.is-cmp .lab { position: absolute; top: 18px; transform: translateX(-50%); font: 500 10.5px var(--f-mono); color: var(--muted); white-space: nowrap; }
+.is-quiet { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: baseline; font-size: 14px; }
+.is-q { background: none; border: 0; padding: 0; color: var(--muted); text-align: left; font-size: 14px; }
+.is-q:hover { color: var(--fg); text-decoration: underline; }
+.ev-drawer { width: min(620px, 94vw); }
+.ev-body { display: flex; flex-direction: column; gap: 16px; }
+.ev-table-wrap { overflow-x: auto; }
+.ev-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.ev-table th { text-align: left; font: 600 11px var(--f-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--line); padding: 6px 4px; }
+.ev-table td { padding: 7px 4px; border-bottom: 1px solid var(--line); }
+.ev-table .num { text-align: right; font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+.ev-method { font-size: 13.5px; background: var(--panel-2); border-radius: 10px; padding: 12px 14px; }
+.op-grid { display: grid; grid-template-columns: minmax(0, 1fr) clamp(340px, 34vw, 520px); gap: 40px; align-items: start; }
+.op-roster div { display: grid; grid-template-columns: 50px minmax(0, 1fr) minmax(0, 1fr); gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14.5px; align-items: center; }
+@media (max-width: 1100px) { .op-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .is-card { animation: none; } .is-cmp .fill { transition: none; } }
+.op-clock svg { width: 100%; max-width: 900px; height: auto; display: block; overflow: visible; }

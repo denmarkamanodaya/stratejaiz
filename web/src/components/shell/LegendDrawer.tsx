@@ -3,13 +3,25 @@ import type { Screen } from "./Rail";
 import { ChampionsLegend } from "../ChampionsLegend";
 import { DraftLegend } from "../draft/DraftLegend";
 import { PrepLegend } from "../plan/PrepLegend";
+import { RoleIcon, ROLE_NAME } from "../ui/RoleIcon";
+import { ROLES } from "../../lib/format";
 
 /** Screens that have a legend (D-120): the header's Legend button opens it in a side drawer. */
 export const LEGENDS: Partial<Record<Screen, () => React.ReactNode>> = {
-  champions: () => <ChampionsLegend />,
-  draft: () => <DraftLegend />,
-  prep: () => <PrepLegend />,
+  champions: () => <><RoleLegend /><ChampionsLegend /></>,
+  match: () => <><RoleLegend /><DraftLegend /><PrepLegend /></>,
+  teams: () => <RoleLegend />,
 };
+
+/** The five role icons used everywhere a role appears (D-123). */
+function RoleLegend() {
+  return (
+    <section className="lg-roles">
+      <h3 className="st-kicker">Roles</h3>
+      <div>{ROLES.map((r) => <span key={r} className="lg-role"><RoleIcon role={r} />{ROLE_NAME[r]}</span>)}</div>
+    </section>
+  );
+}
 
 /** Side drawer holding the current screen's legend; Escape or the backdrop closes it. */
 export function LegendDrawer({ screen, open, onClose }: { screen: Screen; open: boolean; onClose: () => void }) {

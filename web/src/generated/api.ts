@@ -21,6 +21,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/champions/builds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Champion Builds */
+        post: operations["champion_builds_v1_champions_builds_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/champions/{champion}/lab": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Champion Lab */
+        get: operations["champion_lab_v1_champions__champion__lab_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/champions/{champion}/teams": {
         parameters: {
             query?: never;
@@ -219,6 +253,23 @@ export interface paths {
         get: operations["fights_v1_fights__team_id__get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/insights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Match Insights */
+        post: operations["match_insights_v1_insights_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -611,6 +662,47 @@ export interface components {
             low_data: boolean;
             /** N */
             n: number;
+        };
+        /**
+         * BuildPick
+         * @description One drafted champion; an unknown champion or role returns an empty build, not an error.
+         */
+        BuildPick: {
+            /** Champion */
+            champion: string;
+            /** Role */
+            role: string;
+        };
+        /** BuildsOut */
+        BuildsOut: {
+            /** Builds */
+            builds: components["schemas"]["PickBuild"][];
+        };
+        /** BuildsRequest */
+        BuildsRequest: {
+            /** Picks */
+            picks: components["schemas"]["BuildPick"][];
+        };
+        /** ChampionLabOut */
+        ChampionLabOut: {
+            build: components["schemas"]["LabBuild"];
+            /** Champion */
+            champion: string;
+            /** Counter */
+            counter: components["schemas"]["LabCounterItem"][];
+            /**
+             * K
+             * @description prior strength in games used for the synergy shrinkage
+             */
+            k: number;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "top" | "jungle" | "mid" | "bot" | "support";
+            synergy: components["schemas"]["LabSynergy"];
+            /** Vs */
+            vs: string | null;
         };
         /** ChampionRow */
         ChampionRow: {
@@ -1070,6 +1162,17 @@ export interface components {
             /** Theirs */
             theirs: components["schemas"]["Pick"][];
         };
+        /** Evidence */
+        Evidence: {
+            /** Cols */
+            cols: string[];
+            /** Method */
+            method: string;
+            /** Rows */
+            rows: string[][];
+            /** Title */
+            title: string;
+        };
         /** FightHex */
         FightHex: {
             /** Fights */
@@ -1339,6 +1442,90 @@ export interface components {
             /** Trigger */
             trigger: string;
         };
+        /** Insight */
+        Insight: {
+            /** Base Label */
+            base_label: string;
+            /** Baseline */
+            baseline: number;
+            /** Big */
+            big: string;
+            /** Category */
+            category: string;
+            /** Confidence */
+            confidence: number;
+            /** Effect */
+            effect: number;
+            evidence: components["schemas"]["Evidence"];
+            /** Headline */
+            headline: string;
+            /** Id */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Low Data */
+            low_data: boolean;
+            /** N */
+            n: number | null;
+            /** Score */
+            score: number;
+            /**
+             * Tone
+             * @enum {string}
+             */
+            tone: "us" | "them" | "gold";
+            /** Value */
+            value: number;
+        };
+        /** InsightsOut */
+        InsightsOut: {
+            /** Headline */
+            headline: string;
+            /** Lead */
+            lead: string;
+            /** Quiet */
+            quiet: components["schemas"]["Insight"][];
+            /**
+             * Scope
+             * @enum {string}
+             */
+            scope: "opponent" | "plan";
+            /** Story */
+            story: components["schemas"]["Insight"][];
+        };
+        /**
+         * InsightsRequest
+         * @description Match inputs plus the page: the opponent scouting story or our game plan.
+         */
+        InsightsRequest: {
+            /**
+             * Game Number
+             * @default 1
+             */
+            game_number: number;
+            /** Our Team */
+            our_team: string;
+            /** Ours */
+            ours: components["schemas"]["Pick"][];
+            /**
+             * Scope
+             * @default opponent
+             * @enum {string}
+             */
+            scope: "opponent" | "plan";
+            /** Series Picks */
+            series_picks?: string[][];
+            /**
+             * Side
+             * @default blue
+             * @enum {string}
+             */
+            side: "blue" | "red";
+            /** Their Team */
+            their_team: string;
+            /** Theirs */
+            theirs: components["schemas"]["Pick"][];
+        };
         /** Inventory */
         Inventory: {
             /** Items */
@@ -1399,6 +1586,140 @@ export interface components {
             t: number;
             /** Zone */
             zone: string;
+        };
+        /**
+         * LabBoots
+         * @description Most-owned upgraded boots at 20:00 (basic Boots are not tracked).
+         */
+        LabBoots: {
+            /**
+             * Games
+             * @description games of the champion in this role still running at 20:00
+             */
+            games: number;
+            /** Item */
+            item: string;
+            /** Low Data */
+            low_data: boolean;
+            /**
+             * N
+             * @description games owning these boots at 20:00
+             */
+            n: number;
+            /**
+             * P50 S
+             * @description first 30 s tick by which half of the 20:00 owners had them (approximate)
+             */
+            p50_s: number | null;
+            /**
+             * Share
+             * @description share of games owning these boots at 20:00
+             */
+            share: number;
+        };
+        /** LabBuild */
+        LabBuild: {
+            boots: components["schemas"]["LabBoots"] | null;
+            core: components["schemas"]["LabCorePath"] | null;
+            /** Timings */
+            timings: components["schemas"]["LabTiming"][];
+        };
+        /**
+         * LabCorePath
+         * @description The most common first three completed items, with how often that path won.
+         */
+        LabCorePath: {
+            /** Items */
+            items: string[];
+            /** Low Data */
+            low_data: boolean;
+            /** N */
+            n: number;
+            /**
+             * Share
+             * @description share of the champion's games in this role on this path
+             */
+            share: number;
+            /** Win Rate */
+            win_rate: number;
+            /** Wins */
+            wins: number;
+        };
+        /**
+         * LabCounterItem
+         * @description An item that won more often when built against this champion in its lane.
+         */
+        LabCounterItem: {
+            /**
+             * Builders
+             * @description distinct champions whose rows were pooled
+             */
+            builders: number;
+            /** Item */
+            item: string;
+            /**
+             * Lift
+             * @description shrunk win rate with the item / matchup win rate
+             */
+            lift: number;
+            /** Low Data */
+            low_data: boolean;
+            /** N */
+            n: number;
+        };
+        /** LabPartner */
+        LabPartner: {
+            /** Low Data */
+            low_data: boolean;
+            /** N */
+            n: number;
+            /** Partner */
+            partner: string;
+            /**
+             * Partner Role
+             * @enum {string}
+             */
+            partner_role: "top" | "jungle" | "mid" | "bot" | "support";
+            /**
+             * Prior
+             * @description the champion's own win rate in this role
+             */
+            prior: number;
+            /** Win Rate */
+            win_rate: number;
+            /**
+             * Win Rate Shrunk
+             * @description shrunk toward the champion's own win rate (K)
+             */
+            win_rate_shrunk: number;
+            /** Wins */
+            wins: number;
+        };
+        /** LabSynergy */
+        LabSynergy: {
+            /** Best */
+            best: components["schemas"]["LabPartner"][];
+            /** Worst */
+            worst: components["schemas"]["LabPartner"][];
+        };
+        /** LabTiming */
+        LabTiming: {
+            /** Item */
+            item: string;
+            /** Low Data */
+            low_data: boolean;
+            /** N */
+            n: number;
+            /**
+             * P50 S
+             * @description median first purchase clock, seconds
+             */
+            p50_s: number | null;
+            /**
+             * Share
+             * @description share of games the item was built
+             */
+            share: number | null;
         };
         /** LanePlan */
         LanePlan: {
@@ -1922,6 +2243,34 @@ export interface components {
              * @enum {string}
              */
             role: "top" | "jungle" | "mid" | "bot" | "support";
+        };
+        /** PickBuild */
+        PickBuild: {
+            /** Boots */
+            boots: string | null;
+            /** Champion */
+            champion: string;
+            /**
+             * First Item S
+             * @description median clock of the first core item, seconds
+             */
+            first_item_s: number | null;
+            /**
+             * Items
+             * @description core items in purchase order, up to 3
+             */
+            items: string[];
+            /** Low Data */
+            low_data: boolean;
+            /**
+             * N
+             * @description games on this core path
+             */
+            n: number;
+            /** Role */
+            role: string;
+            /** Win Rate */
+            win_rate: number | null;
         };
         /** PickOption */
         PickOption: {
@@ -2863,6 +3212,73 @@ export interface operations {
             };
         };
     };
+    champion_builds_v1_champions_builds_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BuildsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BuildsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    champion_lab_v1_champions__champion__lab_get: {
+        parameters: {
+            query: {
+                role: string;
+                vs?: string | null;
+            };
+            header?: never;
+            path: {
+                champion: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChampionLabOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     champion_teams_v1_champions__champion__teams_get: {
         parameters: {
             query?: {
@@ -3254,6 +3670,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FightsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    match_insights_v1_insights_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InsightsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsightsOut"];
                 };
             };
             /** @description Validation Error */

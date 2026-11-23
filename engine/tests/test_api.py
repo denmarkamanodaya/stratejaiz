@@ -1096,3 +1096,290 @@ def test_role_average_counts_missing_neutral_kills_as_none():
     b = bench_table(S())
     avg = b.filter(pl.col("player_id") == "*", pl.col("champion") == "*").row(0, named=True)
     assert avg["cs"] == 576 and avg["minutes"] == 60  # 270 + 0 + 300 + 6 over two 30-min games
+
+
+def test_insight_score_weighs_the_gap_by_how_many_games_back_it():
+    from stratejaiz.advise.insights import score_of
+
+    big_thin = score_of(0.80, 0.50, 5, 10.0, 0.10)
+    big_solid = score_of(0.80, 0.50, 100, 10.0, 0.10)
+    small_solid = score_of(0.53, 0.50, 100, 10.0, 0.10)
+    assert big_thin["effect"] == big_solid["effect"] == 3.0
+    assert big_solid["score"] > big_thin["score"]  # same gap, more games: ranks higher
+    assert big_solid["score"] > small_solid["score"]  # same games, bigger gap: ranks higher
+    assert abs(big_thin["confidence"] - 5 / 15) < 1e-3
+
+
+def test_rank_keeps_the_best_five_with_at_most_two_of_a_kind():
+    from stratejaiz.advise.insights import rank
+
+    items = [
+        {"kind": k, "score": s, "low_data": False}
+        for k, s in [("a", 9), ("a", 8), ("a", 7), ("b", 6), ("c", 5), ("d", 4), ("e", 3)]
+    ]
+    story, quiet = rank(items)
+    assert [i["score"] for i in story] == [9, 8, 6, 5, 4]
+    assert [i["score"] for i in quiet] == [7, 3]
+
+
+def test_insights_endpoint_ranks_both_pages_and_every_card_has_evidence(real_app):
+    app, ctx, (a, b) = real_app
+    ours, theirs = _real_comps(ctx)
+    body = {"our_team": a, "their_team": b, "ours": ours, "theirs": theirs}
+    for scope in ("opponent", "plan"):
+        status, _, raw = call(app, "POST", "/v1/insights", {**body, "scope": scope})
+        assert status == 200
+        out = json.loads(raw)
+        story, quiet = out["story"], out["quiet"]
+        assert 1 <= len(story) <= 5
+        scores = [i["score"] for i in story]
+        assert scores == sorted(scores, reverse=True)
+        assert not quiet or quiet[0]["score"] <= scores[0]
+        for i in story + quiet:
+            assert i["evidence"]["rows"] and i["evidence"]["method"]
+            assert i["low_data"] == (i["n"] is not None and i["n"] < 10)
+            assert "you must" not in i["headline"].lower()
+    assert call(app, "POST", "/v1/insights", {**body, "scope": "nope"})[0] == 422
+
+
+# -- Build Lab (champion_synergy, /v1/champions/{champion}/lab, /v1/champions/builds) -------
+
+
+def _synergy_silver():
+    """Five games. Team A: Rumble top with Vi (W, L, W) then Sejuani (L, W). Team B: Gnar top."""
+
+    class S:
+        games = pl.DataFrame(
+            {
+                "game_id": ["g1", "g2", "g3", "g4", "g5"],
+                "patch": ["16.1"] * 5,
+                "game_number": [1] * 5,
+                "duration_s": [1800] * 5,
+                "blue_team_id": ["A"] * 5,
+            }
+        )
+        participants = pl.DataFrame(
+            {
+                "game_id": [g for g in ("g1", "g2", "g3", "g4", "g5") for _ in range(3)],
+                "team_id": ["A", "A", "B"] * 5,
+                "player_id": ["p1", "p2", "p9"] * 3 + ["p1", "p3", "p9"] * 2,
+                "champion": ["Rumble", "Vi", "Gnar"] * 3 + ["Rumble", "Sejuani", "Gnar"] * 2,
+                "role": ["top", "jungle", "top"] * 5,
+                "won": [
+                    w for a_won in (1, 0, 1, 0, 1) for w in (bool(a_won), bool(a_won), not a_won)
+                ],
+            }
+        )
+
+    return S()
+
+
+def test_synergy_pairs_teammates_once_per_game_and_shrinks_toward_the_champions_own_rate():
+    from stratejaiz.stats.core import patch_weights
+    from stratejaiz.stats.synergy import champion_synergy_final, champion_synergy_suff
+
+    suff = champion_synergy_suff(_synergy_silver())
+    baseline = pl.DataFrame(
+        {
+            "champion": ["Rumble", "Vi", "Sejuani", "Gnar"],
+            "role": ["top", "jungle", "jungle", "top"],
+            "wins": [3, 2, 1, 2],
+            "n": [5, 3, 2, 5],
+        }
+    )
+    out = champion_synergy_final(suff, baseline, patch_weights(["16.1"], "16.1"))
+
+    rumble = {r["partner"]: r for r in out.filter(pl.col("champion") == "Rumble").to_dicts()}
+    assert set(rumble) == {"Vi", "Sejuani"}  # never itself, never the enemy Gnar
+    vi, sej = rumble["Vi"], rumble["Sejuani"]
+    assert (vi["n"], vi["wins"], sej["n"], sej["wins"]) == (3, 2, 2, 1)
+    assert vi["prior"] == pytest.approx(0.6)  # Rumble top: 3 wins in 5 games
+    assert vi["wr_shrunk"] == pytest.approx((2 + 10 * 0.6) / (3 + 10))  # 8/13 = 0.6154
+    assert sej["wr_shrunk"] == pytest.approx((1 + 10 * 0.6) / (2 + 10))  # 7/12 = 0.5833
+    assert vi["low_data"] and sej["low_data"]
+    back = out.filter(pl.col("champion") == "Vi").row(0, named=True)
+    assert (back["partner"], back["n"], back["wins"]) == ("Rumble", 3, 2)
+    assert out.filter(pl.col("champion") == "Gnar").height == 0  # no teammates on team B
+
+
+class LabContext(FakeContext):
+    """Gold tables for the Build Lab routes, small enough to check by hand."""
+
+    def __init__(self, k: float = 10.0) -> None:
+        from types import SimpleNamespace
+
+        from stratejaiz.settings import Settings, UsageSettings
+
+        self.settings = Settings(usage=UsageSettings(prior_games=k))
+        self.engine = SimpleNamespace(
+            static_items=pl.DataFrame(
+                {
+                    "name": ["Boots", "Plated Steelcaps", "Mercury's Treads"],
+                    "class": ["boots"] * 3,
+                    "cost": [300, 1200, 1300],
+                }
+            )
+        )
+        self.gold = {
+            "build_paths": pl.DataFrame(
+                {
+                    "champion": ["Rumble", "Rumble"],
+                    "role": ["top", "top"],
+                    "rank": [2, 1],
+                    "path": ["X > Y > W", "X > Y > Z"],
+                    "n": [5, 20],
+                    "freq": [0.1, 0.4],
+                    "wr": [0.4, 0.6],
+                }
+            ),
+            "item_timing": pl.DataFrame(
+                {
+                    "champion": ["Rumble"] * 3,
+                    "role": ["top"] * 3,
+                    "item": ["X", "Y", "Z"],
+                    "p50": [840.0, 1320.0, 1800.0],
+                    "share": [0.9, 0.7, 0.5],
+                    "n": [45, 35, 25],
+                }
+            ),
+            "inventory_by_minute": pl.DataFrame(
+                {
+                    "champion": ["Rumble"] * 5,
+                    "role": ["top"] * 5,
+                    "t": [300, 360, 1200, 1200, 1200],
+                    "item": [*["Plated Steelcaps"] * 3, "Mercury's Treads", "Boots"],
+                    "share": [0.1, 0.3, 0.6, 0.3, 0.9],
+                    "n": [5, 15, 30, 15, 45],
+                    "games": [50] * 5,
+                }
+            ),
+            "item_lift": pl.DataFrame(
+                {
+                    "champion": ["Gnar", "Jax", "Gnar", "Jax", "Gnar"],
+                    "role": ["top"] * 5,
+                    "enemy": ["Rumble"] * 5,
+                    "item": ["A", "A", "B", "B", "C"],
+                    "lift": [1.10, 1.00, 1.08, 1.04, None],
+                    "n": [10, 30, 20, 20, 3],
+                    "below_support": [False, False, False, False, True],
+                }
+            ),
+            "champion_synergy": pl.DataFrame(
+                {
+                    "champion": ["Rumble"] * 4,
+                    "role": ["top"] * 4,
+                    "partner": ["Vi", "Sejuani", "Ahri", "Rell"],
+                    "partner_role": ["jungle", "jungle", "mid", "support"],
+                    "n": [3, 2, 40, 40],
+                    "wins": [3, 0, 28, 12],
+                    "prior": [0.5] * 4,
+                    "win_rate": [1.0, 0.0, 0.7, 0.3],
+                    "low_data": [True, True, False, False],
+                }
+            ),
+        }
+
+    def table(self, name: str) -> pl.DataFrame:
+        return self.gold[name]
+
+
+def test_lab_build_counter_pooling_and_synergy_follow_the_hand_checked_numbers():
+    app = create_app(LabContext(), _config(False))
+
+    status, _, raw = call(app, "GET", "/v1/champions/Rumble/lab?role=top")
+
+    assert status == 200
+    out = json.loads(raw)
+    core = out["build"]["core"]
+    assert core["items"] == ["X", "Y", "Z"]  # rank 1, not the first row
+    assert (core["n"], core["wins"], core["win_rate"]) == (20, 12, 0.6)
+    assert [t["p50_s"] for t in out["build"]["timings"]] == [840, 1320, 1800]
+    boots = out["build"]["boots"]
+    assert (boots["item"], boots["n"], boots["p50_s"]) == ("Plated Steelcaps", 30, 360)
+    # A pools to (1.10*10 + 1.00*30) / 40 = 1.025 < 1.03: dropped. B: (1.08 + 1.04) / 2 = 1.06.
+    assert [(c["item"], c["lift"], c["n"], c["builders"]) for c in out["counter"]] == [
+        ("B", 1.06, 40, 2)
+    ]
+    best = out["synergy"]["best"]
+    # K=10, prior 0.5: Ahri (28+5)/50 = .66, Vi (3+5)/13 = .6154, Sejuani (0+5)/12 = .4167.
+    assert [p["partner"] for p in best] == ["Ahri", "Vi", "Sejuani"]
+    assert best[0]["win_rate_shrunk"] == pytest.approx(0.66)
+    assert best[1]["win_rate_shrunk"] == pytest.approx(round(8 / 13, 4))
+    assert out["synergy"]["worst"][0]["partner"] == "Rell"  # (12+5)/50 = .34
+    assert all(p["low_data"] == (p["n"] < 10) for p in best)
+
+
+def test_lab_vs_one_builder_and_settings_k_change_the_answer():
+    small_k = create_app(LabContext(k=0.0), _config(False))
+
+    vs = json.loads(call(small_k, "GET", "/v1/champions/Rumble/lab?role=top&vs=Gnar")[2])
+
+    assert [(c["item"], c["lift"], c["n"]) for c in vs["counter"]] == [
+        ("A", 1.1, 10),
+        ("B", 1.08, 20),
+    ]
+    assert vs["k"] == 0.0
+    # K=0 is the raw rate: Vi's 3-0 now outranks Ahri's 28-12.
+    assert [p["partner"] for p in vs["synergy"]["best"]][:2] == ["Vi", "Ahri"]
+    assert call(small_k, "GET", "/v1/champions/Nope/lab?role=top")[0] == 422
+    assert (
+        json.loads(call(small_k, "GET", "/v1/champions/Rumble/lab?role=xx")[2])["error"]["code"]
+        == "UNKNOWN_ROLE"
+    )
+
+
+def test_pick_builds_return_empty_entries_for_unknown_champions_and_roles():
+    app = create_app(LabContext(), _config(False))
+    picks = [
+        {"champion": "Rumble", "role": "top"},
+        {"champion": "Nobody", "role": "top"},
+        {"champion": "Rumble", "role": "carry"},
+        {"champion": "Vi", "role": "jungle"},
+    ]
+
+    status, _, raw = call(app, "POST", "/v1/champions/builds", {"picks": picks})
+
+    assert status == 200
+    b = json.loads(raw)["builds"]
+    assert b[0] == {
+        "champion": "Rumble",
+        "role": "top",
+        "items": ["X", "Y", "Z"],
+        "boots": "Plated Steelcaps",
+        "first_item_s": 840,
+        "n": 20,
+        "win_rate": 0.6,
+        "low_data": False,
+    }
+    for entry in b[1:]:
+        assert (entry["items"], entry["boots"], entry["n"], entry["win_rate"]) == (
+            [],
+            None,
+            0,
+            None,
+        )
+    too_many = {"picks": [picks[0]] * 11}
+    assert call(app, "POST", "/v1/champions/builds", too_many)[0] == 422
+
+
+@pytest.mark.skipif(not HAS_MODELS, reason="var/ artefacts not built")
+def test_real_lab_numbers_all_carry_n_and_builds_match_the_lab(real_app):
+    app, ctx, _ = real_app
+    top = ctx.table("champ_role_baseline").sort("n", descending=True).row(0, named=True)
+    champion, role = top["champion"], top["role"]
+
+    lab = json.loads(call(app, "GET", f"/v1/champions/{champion}/lab?role={role}")[2])
+    builds = json.loads(
+        call(
+            app, "POST", "/v1/champions/builds", {"picks": [{"champion": champion, "role": role}]}
+        )[2]
+    )["builds"]
+
+    core = lab["build"]["core"]
+    assert core and 1 <= len(core["items"]) <= 3 and core["n"] > 0
+    assert builds[0]["items"] == core["items"] and builds[0]["n"] == core["n"]
+    assert all(c["lift"] >= 1.03 and c["n"] >= 8 for c in lab["counter"])
+    partners = lab["synergy"]["best"] + lab["synergy"]["worst"]
+    assert partners and all(p["low_data"] == (p["n"] < 10) for p in partners)
+    shrunk = [p["win_rate_shrunk"] for p in lab["synergy"]["best"]]
+    assert shrunk == sorted(shrunk, reverse=True)

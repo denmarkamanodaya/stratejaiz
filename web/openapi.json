@@ -356,6 +356,123 @@
     "title": "BuildPath",
     "type": "object"
    },
+   "BuildPick": {
+    "additionalProperties": false,
+    "description": "One drafted champion; an unknown champion or role returns an empty build, not an error.",
+    "properties": {
+     "champion": {
+      "maxLength": 40,
+      "minLength": 1,
+      "title": "Champion",
+      "type": "string"
+     },
+     "role": {
+      "maxLength": 20,
+      "minLength": 1,
+      "title": "Role",
+      "type": "string"
+     }
+    },
+    "required": [
+     "champion",
+     "role"
+    ],
+    "title": "BuildPick",
+    "type": "object"
+   },
+   "BuildsOut": {
+    "properties": {
+     "builds": {
+      "items": {
+       "$ref": "#/components/schemas/PickBuild"
+      },
+      "title": "Builds",
+      "type": "array"
+     }
+    },
+    "required": [
+     "builds"
+    ],
+    "title": "BuildsOut",
+    "type": "object"
+   },
+   "BuildsRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "picks": {
+      "items": {
+       "$ref": "#/components/schemas/BuildPick"
+      },
+      "maxItems": 10,
+      "title": "Picks",
+      "type": "array"
+     }
+    },
+    "required": [
+     "picks"
+    ],
+    "title": "BuildsRequest",
+    "type": "object"
+   },
+   "ChampionLabOut": {
+    "properties": {
+     "build": {
+      "$ref": "#/components/schemas/LabBuild"
+     },
+     "champion": {
+      "title": "Champion",
+      "type": "string"
+     },
+     "counter": {
+      "items": {
+       "$ref": "#/components/schemas/LabCounterItem"
+      },
+      "title": "Counter",
+      "type": "array"
+     },
+     "k": {
+      "description": "prior strength in games used for the synergy shrinkage",
+      "title": "K",
+      "type": "number"
+     },
+     "role": {
+      "enum": [
+       "top",
+       "jungle",
+       "mid",
+       "bot",
+       "support"
+      ],
+      "title": "Role",
+      "type": "string"
+     },
+     "synergy": {
+      "$ref": "#/components/schemas/LabSynergy"
+     },
+     "vs": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Vs"
+     }
+    },
+    "required": [
+     "champion",
+     "role",
+     "vs",
+     "build",
+     "counter",
+     "synergy",
+     "k"
+    ],
+    "title": "ChampionLabOut",
+    "type": "object"
+   },
    "ChampionRow": {
     "properties": {
      "ban_rate": {
@@ -1872,6 +1989,43 @@
     "title": "DuelsRequest",
     "type": "object"
    },
+   "Evidence": {
+    "properties": {
+     "cols": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Cols",
+      "type": "array"
+     },
+     "method": {
+      "title": "Method",
+      "type": "string"
+     },
+     "rows": {
+      "items": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "title": "Rows",
+      "type": "array"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "title",
+     "cols",
+     "rows",
+     "method"
+    ],
+    "title": "Evidence",
+    "type": "object"
+   },
    "FightHex": {
     "properties": {
      "fights": {
@@ -2732,6 +2886,223 @@
     "title": "IfThen",
     "type": "object"
    },
+   "Insight": {
+    "properties": {
+     "base_label": {
+      "title": "Base Label",
+      "type": "string"
+     },
+     "baseline": {
+      "title": "Baseline",
+      "type": "number"
+     },
+     "big": {
+      "title": "Big",
+      "type": "string"
+     },
+     "category": {
+      "title": "Category",
+      "type": "string"
+     },
+     "confidence": {
+      "title": "Confidence",
+      "type": "number"
+     },
+     "effect": {
+      "title": "Effect",
+      "type": "number"
+     },
+     "evidence": {
+      "$ref": "#/components/schemas/Evidence"
+     },
+     "headline": {
+      "title": "Headline",
+      "type": "string"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "low_data": {
+      "title": "Low Data",
+      "type": "boolean"
+     },
+     "n": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "N"
+     },
+     "score": {
+      "title": "Score",
+      "type": "number"
+     },
+     "tone": {
+      "enum": [
+       "us",
+       "them",
+       "gold"
+      ],
+      "title": "Tone",
+      "type": "string"
+     },
+     "value": {
+      "title": "Value",
+      "type": "number"
+     }
+    },
+    "required": [
+     "id",
+     "kind",
+     "tone",
+     "category",
+     "big",
+     "headline",
+     "value",
+     "baseline",
+     "base_label",
+     "n",
+     "low_data",
+     "effect",
+     "confidence",
+     "score",
+     "evidence"
+    ],
+    "title": "Insight",
+    "type": "object"
+   },
+   "InsightsOut": {
+    "properties": {
+     "headline": {
+      "title": "Headline",
+      "type": "string"
+     },
+     "lead": {
+      "title": "Lead",
+      "type": "string"
+     },
+     "quiet": {
+      "items": {
+       "$ref": "#/components/schemas/Insight"
+      },
+      "title": "Quiet",
+      "type": "array"
+     },
+     "scope": {
+      "enum": [
+       "opponent",
+       "plan"
+      ],
+      "title": "Scope",
+      "type": "string"
+     },
+     "story": {
+      "items": {
+       "$ref": "#/components/schemas/Insight"
+      },
+      "title": "Story",
+      "type": "array"
+     }
+    },
+    "required": [
+     "scope",
+     "headline",
+     "lead",
+     "story",
+     "quiet"
+    ],
+    "title": "InsightsOut",
+    "type": "object"
+   },
+   "InsightsRequest": {
+    "additionalProperties": false,
+    "description": "Match inputs plus the page: the opponent scouting story or our game plan.",
+    "properties": {
+     "game_number": {
+      "default": 1,
+      "maximum": 5.0,
+      "minimum": 1.0,
+      "title": "Game Number",
+      "type": "integer"
+     },
+     "our_team": {
+      "maxLength": 20,
+      "minLength": 1,
+      "title": "Our Team",
+      "type": "string"
+     },
+     "ours": {
+      "items": {
+       "$ref": "#/components/schemas/Pick"
+      },
+      "maxItems": 5,
+      "minItems": 5,
+      "title": "Ours",
+      "type": "array"
+     },
+     "scope": {
+      "default": "opponent",
+      "enum": [
+       "opponent",
+       "plan"
+      ],
+      "title": "Scope",
+      "type": "string"
+     },
+     "series_picks": {
+      "items": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "maxItems": 4,
+      "title": "Series Picks",
+      "type": "array"
+     },
+     "side": {
+      "default": "blue",
+      "enum": [
+       "blue",
+       "red"
+      ],
+      "title": "Side",
+      "type": "string"
+     },
+     "their_team": {
+      "maxLength": 20,
+      "minLength": 1,
+      "title": "Their Team",
+      "type": "string"
+     },
+     "theirs": {
+      "items": {
+       "$ref": "#/components/schemas/Pick"
+      },
+      "maxItems": 5,
+      "minItems": 5,
+      "title": "Theirs",
+      "type": "array"
+     }
+    },
+    "required": [
+     "our_team",
+     "their_team",
+     "ours",
+     "theirs"
+    ],
+    "title": "InsightsRequest",
+    "type": "object"
+   },
    "Inventory": {
     "properties": {
      "items": {
@@ -2903,6 +3274,303 @@
      "scope"
     ],
     "title": "JunglerSpot",
+    "type": "object"
+   },
+   "LabBoots": {
+    "description": "Most-owned upgraded boots at 20:00 (basic Boots are not tracked).",
+    "properties": {
+     "games": {
+      "description": "games of the champion in this role still running at 20:00",
+      "title": "Games",
+      "type": "integer"
+     },
+     "item": {
+      "title": "Item",
+      "type": "string"
+     },
+     "low_data": {
+      "title": "Low Data",
+      "type": "boolean"
+     },
+     "n": {
+      "description": "games owning these boots at 20:00",
+      "title": "N",
+      "type": "integer"
+     },
+     "p50_s": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "first 30 s tick by which half of the 20:00 owners had them (approximate)",
+      "title": "P50 S"
+     },
+     "share": {
+      "description": "share of games owning these boots at 20:00",
+      "title": "Share",
+      "type": "number"
+     }
+    },
+    "required": [
+     "item",
+     "share",
+     "n",
+     "games",
+     "p50_s",
+     "low_data"
+    ],
+    "title": "LabBoots",
+    "type": "object"
+   },
+   "LabBuild": {
+    "properties": {
+     "boots": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/LabBoots"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "core": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/LabCorePath"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "timings": {
+      "items": {
+       "$ref": "#/components/schemas/LabTiming"
+      },
+      "title": "Timings",
+      "type": "array"
+     }
+    },
+    "required": [
+     "core",
+     "boots",
+     "timings"
+    ],
+    "title": "LabBuild",
+    "type": "object"
+   },
+   "LabCorePath": {
+    "description": "The most common first three completed items, with how often that path won.",
+    "properties": {
+     "items": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "low_data": {
+      "title": "Low Data",
+      "type": "boolean"
+     },
+     "n": {
+      "title": "N",
+      "type": "integer"
+     },
+     "share": {
+      "description": "share of the champion's games in this role on this path",
+      "title": "Share",
+      "type": "number"
+     },
+     "win_rate": {
+      "title": "Win Rate",
+      "type": "number"
+     },
+     "wins": {
+      "title": "Wins",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "items",
+     "n",
+     "wins",
+     "win_rate",
+     "share",
+     "low_data"
+    ],
+    "title": "LabCorePath",
+    "type": "object"
+   },
+   "LabCounterItem": {
+    "description": "An item that won more often when built against this champion in its lane.",
+    "properties": {
+     "builders": {
+      "description": "distinct champions whose rows were pooled",
+      "title": "Builders",
+      "type": "integer"
+     },
+     "item": {
+      "title": "Item",
+      "type": "string"
+     },
+     "lift": {
+      "description": "shrunk win rate with the item / matchup win rate",
+      "title": "Lift",
+      "type": "number"
+     },
+     "low_data": {
+      "title": "Low Data",
+      "type": "boolean"
+     },
+     "n": {
+      "title": "N",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "item",
+     "lift",
+     "n",
+     "builders",
+     "low_data"
+    ],
+    "title": "LabCounterItem",
+    "type": "object"
+   },
+   "LabPartner": {
+    "properties": {
+     "low_data": {
+      "title": "Low Data",
+      "type": "boolean"
+     },
+     "n": {
+      "title": "N",
+      "type": "integer"
+     },
+     "partner": {
+      "title": "Partner",
+      "type": "string"
+     },
+     "partner_role": {
+      "enum": [
+       "top",
+       "jungle",
+       "mid",
+       "bot",
+       "support"
+      ],
+      "title": "Partner Role",
+      "type": "string"
+     },
+     "prior": {
+      "description": "the champion's own win rate in this role",
+      "title": "Prior",
+      "type": "number"
+     },
+     "win_rate": {
+      "title": "Win Rate",
+      "type": "number"
+     },
+     "win_rate_shrunk": {
+      "description": "shrunk toward the champion's own win rate (K)",
+      "title": "Win Rate Shrunk",
+      "type": "number"
+     },
+     "wins": {
+      "title": "Wins",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "partner",
+     "partner_role",
+     "n",
+     "wins",
+     "win_rate",
+     "win_rate_shrunk",
+     "prior",
+     "low_data"
+    ],
+    "title": "LabPartner",
+    "type": "object"
+   },
+   "LabSynergy": {
+    "properties": {
+     "best": {
+      "items": {
+       "$ref": "#/components/schemas/LabPartner"
+      },
+      "title": "Best",
+      "type": "array"
+     },
+     "worst": {
+      "items": {
+       "$ref": "#/components/schemas/LabPartner"
+      },
+      "title": "Worst",
+      "type": "array"
+     }
+    },
+    "required": [
+     "best",
+     "worst"
+    ],
+    "title": "LabSynergy",
+    "type": "object"
+   },
+   "LabTiming": {
+    "properties": {
+     "item": {
+      "title": "Item",
+      "type": "string"
+     },
+     "low_data": {
+      "title": "Low Data",
+      "type": "boolean"
+     },
+     "n": {
+      "title": "N",
+      "type": "integer"
+     },
+     "p50_s": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "median first purchase clock, seconds",
+      "title": "P50 S"
+     },
+     "share": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "share of games the item was built",
+      "title": "Share"
+     }
+    },
+    "required": [
+     "item",
+     "p50_s",
+     "share",
+     "n",
+     "low_data"
+    ],
+    "title": "LabTiming",
     "type": "object"
    },
    "LanePlan": {
@@ -4643,6 +5311,81 @@
      "champion"
     ],
     "title": "Pick",
+    "type": "object"
+   },
+   "PickBuild": {
+    "properties": {
+     "boots": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Boots"
+     },
+     "champion": {
+      "title": "Champion",
+      "type": "string"
+     },
+     "first_item_s": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "median clock of the first core item, seconds",
+      "title": "First Item S"
+     },
+     "items": {
+      "description": "core items in purchase order, up to 3",
+      "items": {
+       "type": "string"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "low_data": {
+      "title": "Low Data",
+      "type": "boolean"
+     },
+     "n": {
+      "description": "games on this core path",
+      "title": "N",
+      "type": "integer"
+     },
+     "role": {
+      "title": "Role",
+      "type": "string"
+     },
+     "win_rate": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Win Rate"
+     }
+    },
+    "required": [
+     "champion",
+     "role",
+     "items",
+     "boots",
+     "first_item_s",
+     "n",
+     "win_rate",
+     "low_data"
+    ],
+    "title": "PickBuild",
     "type": "object"
    },
    "PickOption": {
@@ -7571,6 +8314,110 @@
     "summary": "Champion Stats"
    }
   },
+  "/v1/champions/builds": {
+   "post": {
+    "operationId": "champion_builds_v1_champions_builds_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/BuildsRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/BuildsOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Champion Builds"
+   }
+  },
+  "/v1/champions/{champion}/lab": {
+   "get": {
+    "operationId": "champion_lab_v1_champions__champion__lab_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "champion",
+      "required": true,
+      "schema": {
+       "title": "Champion",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "role",
+      "required": true,
+      "schema": {
+       "maxLength": 20,
+       "title": "Role",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "vs",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 40,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Vs"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ChampionLabOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Champion Lab"
+   }
+  },
   "/v1/champions/{champion}/teams": {
    "get": {
     "operationId": "champion_teams_v1_champions__champion__teams_get",
@@ -8247,6 +9094,44 @@
      }
     },
     "summary": "Fights"
+   }
+  },
+  "/v1/insights": {
+   "post": {
+    "operationId": "match_insights_v1_insights_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/InsightsRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/InsightsOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Match Insights"
    }
   },
   "/v1/items/clock": {

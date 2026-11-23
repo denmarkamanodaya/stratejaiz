@@ -8,6 +8,11 @@ Gotchas found while working with the data, newest first. Add a dated entry whene
 |---|---|---|
 | Team logos are not Riot assets | Licence section 6 grants no right to any team logo; D-44 covers Riot assets only | No logos or crests (D-114) |
 | Control wards carry positions | `player-lost-item` "Control Ward": 123,893 events with x,y (a ward is consumed when placed) | Best unused signal: a vision map is possible |
+| Patch-weighted counts break shown n | Synergy shrunk on patch-weighted sums showed 7/16 as 69% | Shrink on raw counts so the rate matches the n shown (D-123) |
+| A function named `top` | A mock's `function top()` collided with `window.top`; the page stayed blank | Never name globals after window properties (top, name, status) |
+| Effects keyed on the whole setup | Every draft click refetched the plan, timeline, duels and insights | Key fetches on the request JSON, not the setup object (D-123) |
+| Relative gaps inflate tiny shares | "Herald bot 2% vs league 9%" ranked first with a relative effect | Shares and win rates use a fixed 10-point scale (D-122) |
+| Eye strain was not contrast | Every text token already passes 4.5:1 | Fix density and hierarchy, not colours |
 | Specificity beats intent | `.studio .st-page { display: flex }` silently overrode the Objectives grid (`.st-obj`); the map vanished | Scope page-specific layout under the same parent selector |
 | SVG charts scale their text | A 1200-unit viewBox stretched to a wide screen made 12px labels huge | Cap chart width (`max-width`) instead of growing the text |
 | CSS cannot animate SVG line attributes | `transition: x1` does nothing in Chrome | Animate transforms or opacity instead |

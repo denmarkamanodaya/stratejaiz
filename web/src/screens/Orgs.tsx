@@ -4,7 +4,8 @@ import { MatchupDetail } from "../components/MatchupDetail";
 import { Icon } from "../components/ui/Icon";
 import { N } from "../components/ui/N";
 import { TeamRecord } from "../components/ui/TeamRecord";
-import { clock, pct, ROLE_LABEL } from "../lib/format";
+import { clock, pct } from "../lib/format";
+import { RoleIcon } from "../components/ui/RoleIcon";
 import { ApiError, api, type Meta, type Org } from "../services/api";
 
 interface OrgsProps {
@@ -37,8 +38,14 @@ export function OrgsScreen({ meta, team, locked, isOpponent, onTeam, onSetOppone
   }, [team, patch]);
 
   const rec = org?.record;
+  const busiest = [...meta.teams].sort((a, b) => Number(b.games) - Number(a.games)).slice(0, 10);
   return (
     <div className="stack">
+      <div className="org-chips" role="group" aria-label="Quick team switch">
+        {busiest.map((t) => (
+          <button key={String(t.team_id)} type="button" className="rolechip" aria-pressed={String(t.team_id) === team} onClick={() => onTeam(String(t.team_id))}>{String(t.name)}</button>
+        ))}
+      </div>
       <section className="panel org-head">
         <div className="org-pick">
           <label className="lbl" htmlFor="org-team">Organization</label>
@@ -51,7 +58,7 @@ export function OrgsScreen({ meta, team, locked, isOpponent, onTeam, onSetOppone
             {org?.patches.map((p) => <option key={p} value={p}>Patch {p}</option>)}
           </select>
           <button type="button" className={`iconbtn${isOpponent ? "" : " primary"}`} disabled={isOpponent} onClick={() => onSetOpponent(team)}>
-            {isOpponent ? "Current Match Prep opponent" : "Set as opponent"}
+            {isOpponent ? "Current opponent" : "Set as opponent"}
           </button>
         </div>
         {rec && (
@@ -84,7 +91,7 @@ export function OrgsScreen({ meta, team, locked, isOpponent, onTeam, onSetOppone
             <section className="panel">
               <div className="ph"><h2>Roster</h2><span className="lbl">Most games per role</span></div>
               {org.roster.map((r) => (
-                <div className="pool" key={r.role}><span className="rl">{ROLE_LABEL[r.role]}</span><div className="pp"><b>{r.player}</b><N n={r.games} label="games" /></div></div>
+                <div className="pool" key={r.role}><span className="rl"><RoleIcon role={r.role} /></span><div className="pp"><b>{r.player}</b><N n={r.games} label="games" /></div></div>
               ))}
             </section>
             <section className="panel">

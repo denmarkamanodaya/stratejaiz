@@ -28,6 +28,7 @@ from stratejaiz.advise import (
     champions,
     draft_analysis,
     items,
+    lab,
     lanes,
     orgs,
     planning,
@@ -40,11 +41,15 @@ from stratejaiz.advise.context import ROLES, AdviceError, Context
 from stratejaiz.advise.dragons import dragons_report
 from stratejaiz.advise.fights import fights_report
 from stratejaiz.advise.game_plan import game_plan
+from stratejaiz.advise.insights import insights
 from stratejaiz.advise.match import check_match_inputs, match_prep
 from stratejaiz.advise.timeline import timeline_frames
 from stratejaiz.advise.vision import vision_report
 from stratejaiz.api import auth, exports
 from stratejaiz.api.schemas import (
+    BuildsOut,
+    BuildsRequest,
+    ChampionLabOut,
     ChampionStatsOut,
     ChampionTeamsOut,
     CounterRequest,
@@ -61,6 +66,8 @@ from stratejaiz.api.schemas import (
     FightsOut,
     GamePlanOut,
     GamePlanRequest,
+    InsightsOut,
+    InsightsRequest,
     ItemClockRequest,
     LineupOut,
     MatchPrepOut,
@@ -250,6 +257,18 @@ def create_app(
     ) -> dict[str, Any]:
         return team_champions.teams_on_champion(ctx, champion, patch)
 
+    @app.get("/v1/champions/{champion}/lab", response_model=ChampionLabOut)
+    def champion_lab(
+        champion: str,
+        role: str = Query(..., max_length=20),
+        vs: str | None = Query(None, max_length=40),
+    ) -> dict[str, Any]:
+        return lab.champion_lab(ctx, champion, role, vs)
+
+    @app.post("/v1/champions/builds", response_model=BuildsOut)
+    def champion_builds(body: BuildsRequest) -> dict[str, Any]:
+        return {"builds": lab.pick_builds(ctx, [p.model_dump() for p in body.picks])}
+
     def _settings_out() -> dict[str, Any]:
         return {
             "current": ctx.settings.model_dump(),
@@ -396,6 +415,25 @@ def create_app(
     def counter(body: CounterRequest) -> list[dict[str, Any]]:
         ctx.check_champion(body.enemy)
         return lanes.counter_picks(ctx, body.role, body.enemy, body.locked, body.pool, body.side)
+
+    @app.post("/v1/insights", response_model=InsightsOut)
+    def match_insights(body: InsightsRequest) -> dict[str, Any]:
+        ours, theirs = _picks(body.ours), _picks(body.theirs)
+        plan = None
+        if body.scope == "plan":
+            plan = game_plan(
+                ctx,
+                body.our_team,
+                body.their_team,
+                ours,
+                theirs,
+                body.side,
+                body.game_number,
+                body.series_picks,
+            )
+        return insights(
+            ctx, body.our_team, body.their_team, (ours, theirs), body.side, body.scope, plan
+        )
 
     @app.post("/v1/match/players", response_model=DuelsOut)
     def match_players(body: DuelsRequest) -> dict[str, Any]:
