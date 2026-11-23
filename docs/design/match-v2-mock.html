@@ -1,0 +1,280 @@
+<title>Match V2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap">
+<style>
+/* Match V2 mock: a clean scouting flow. Pick two teams, Analyze (selection slides left, spinner),
+   then the scouting report: overall team score, quick insights (ranked cards + a checklist of
+   "also in the data"), and who they play with stats and builds. Example numbers only. */
+:root {
+  --bg: #0d1218; --panel: #141b24; --panel-2: #1a2330; --line: #243041; --fg: #e6edf5; --muted: #8696a9;
+  --us: #2fa8e6; --them: #e5534b; --gold: #d8b25a; --good: #3ecf8e; --ocean: #2fb8b0;
+  --us-soft: rgba(47,168,230,.16); --them-soft: rgba(229,83,75,.16); --gold-soft: rgba(216,178,90,.14); --good-soft: rgba(62,207,142,.14);
+  --f-display: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif; --f-body: "Inter", system-ui, sans-serif; --f-mono: "JetBrains Mono", ui-monospace, monospace;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) {
+  --bg: #eef2f6; --panel: #fff; --panel-2: #f4f7fa; --line: #d8e0e9; --fg: #15202c; --muted: #56647a;
+  --us: #0f6fa6; --them: #c9342c; --gold: #8a6408; --good: #11784b; --ocean: #12817b;
+  --us-soft: rgba(22,131,194,.12); --them-soft: rgba(201,52,44,.1); --gold-soft: rgba(169,123,18,.12); --good-soft: rgba(23,151,95,.12); color-scheme: light; } }
+:root[data-theme="light"] { --bg: #eef2f6; --panel: #fff; --panel-2: #f4f7fa; --line: #d8e0e9; --fg: #15202c; --muted: #56647a;
+  --us: #0f6fa6; --them: #c9342c; --gold: #8a6408; --good: #11784b; --ocean: #12817b; color-scheme: light; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.5 var(--f-body); }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; } button:disabled { cursor: not-allowed; }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.num { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+.kicker { font: 600 11px var(--f-body); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.n { font: 500 11px var(--f-mono); color: var(--muted); vertical-align: super; margin-left: 2px; } .n.low { color: var(--gold); }
+.app { display: grid; grid-template-columns: 74px minmax(0, 1fr); min-height: 100vh; }
+.rail { background: var(--panel); border-right: 1px solid var(--line); display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 6px; position: sticky; top: 0; height: 100vh; }
+.logo { width: 38px; height: 38px; border-radius: 9px; background: var(--us); color: #06131c; display: grid; place-items: center; font: 700 18px var(--f-display); margin-bottom: 12px; }
+.nav { position: relative; width: 62px; padding: 8px 0 6px; border: 0; background: none; border-radius: 9px; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 3px; font: 600 10px var(--f-display); letter-spacing: .06em; text-transform: uppercase; }
+.nav svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.nav[aria-current="page"] { background: var(--us-soft); color: var(--us); }
+.nav .tagnew { position: absolute; top: 2px; right: 4px; font: 700 8px var(--f-body); background: var(--gold); color: #1a1406; border-radius: 99px; padding: 1px 4px; }
+.sep { width: 34px; height: 1px; background: var(--line); margin: 10px 0 4px; }
+.grp { font: 600 9px var(--f-body); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.banner { font: 600 11px var(--f-body); letter-spacing: .08em; text-transform: uppercase; color: var(--gold); }
+main { min-width: 0; padding: 22px 28px 60px; }
+/* Page grid: a centred 1280 px column, like the app's content grid, instead of full-width rendering */
+.wrap { width: 100%; max-width: 1280px; margin: 0 auto; }
+.stage { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; }
+
+/* Selection */
+.pick { margin: 8vh auto 0; width: min(760px, 100%); background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 26px; display: grid; gap: 18px; transition: transform .5s cubic-bezier(.2,.7,.2,1), width .5s, margin .5s, padding .5s; }
+.pick h1 { margin: 0; font: 700 34px/1.05 var(--f-display); }
+.pick p { margin: 0; color: var(--muted); }
+.boxes { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto; gap: 12px; align-items: end; }
+.box { display: grid; gap: 6px; }
+.box label { font: 600 11px var(--f-body); letter-spacing: .1em; text-transform: uppercase; }
+.box.us label { color: var(--us); } .box.them label { color: var(--them); }
+.box input { width: 100%; padding: 13px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel-2); font: 700 19px var(--f-display); letter-spacing: .02em; }
+.box.us input:focus { border-color: var(--us); } .box.them input:focus { border-color: var(--them); }
+.box input.ok { border-color: color-mix(in srgb, var(--good) 60%, var(--line)); }
+.swap { width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel-2); margin-bottom: 4px; }
+.go { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.analyze { height: 52px; border: 0; border-radius: 12px; padding: 0 26px; background: var(--us); color: #06131c; font: 700 18px var(--f-display); letter-spacing: .06em; text-transform: uppercase; transition: opacity .2s, transform .15s; }
+.analyze:not(:disabled):hover { transform: translateY(-1px); }
+.analyze:disabled { opacity: .35; }
+.hint { font-size: 13px; color: var(--muted); }
+.sub { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.patch { display: inline-flex; align-items: center; gap: 6px; font: 600 11px var(--f-body); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.patch select { font: 500 12.5px var(--f-body); text-transform: none; letter-spacing: 0; color: var(--fg); background: var(--panel-2); border: 1px solid var(--line); border-radius: 7px; padding: 4px 8px; }
+.scope { display: inline-block; font: 600 11px var(--f-body); letter-spacing: .06em; text-transform: uppercase; padding: 2px 8px; border-radius: 99px; background: var(--panel-2); color: var(--muted); margin-left: 8px; vertical-align: middle; }
+.hint.err { color: var(--them); }
+/* Docked (after Analyze): the same selection row moves to the top as a slim sticky bar; still editable */
+.stage.docked .pick { position: relative; margin: 0; width: calc(100% - 420px); padding: 12px 16px; border-radius: 14px; gap: 6px;
+  background: color-mix(in srgb, var(--panel) 94%, transparent); backdrop-filter: blur(6px); animation: toTop .45s cubic-bezier(.2,.7,.2,1); }
+@keyframes toTop { from { transform: translateY(18vh) scale(1.02); opacity: .7; } to { transform: none; opacity: 1; } }
+.stage.docked .pick h1, .stage.docked .pick p { display: none; }
+.stage.docked .boxes { gap: 10px; }
+.stage.docked .box label { font-size: 10px; }
+.stage.docked .box input { padding: 8px 12px; font-size: 17px; }
+.stage.docked .swap { width: 36px; height: 36px; margin-bottom: 2px; }
+.stage.docked .analyze { height: 40px; font-size: 15px; padding: 0 18px; }
+.stage.docked .hint { font-size: 12px; }
+.stage.docked .patch select { padding: 2px 6px; font-size: 12px; }
+.toc { display: flex; gap: 6px; flex-wrap: wrap; }
+.toc a { color: var(--muted); text-decoration: none; font-size: 12.5px; padding: 3px 9px; border-radius: 99px; border: 1px solid var(--line); }
+.toc a:hover { color: var(--fg); border-color: var(--muted); }
+
+/* Analyzing */
+.loading { display: grid; place-items: center; gap: 14px; padding: 12vh 0; text-align: center; }
+.spinner { width: 64px; height: 64px; border-radius: 50%; border: 5px solid var(--panel-2); border-top-color: var(--us); animation: spin .9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.loading b { font: 700 24px var(--f-display); letter-spacing: .04em; }
+.loading span { color: var(--muted); font-size: 13px; }
+
+/* Report */
+.report { display: grid; gap: 26px; min-width: 0; }
+.report > * { animation: rise .45s ease-out both; }
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.head { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 16px 20px; align-items: stretch; }
+.headl { display: grid; gap: 14px; align-content: start; min-width: 0; }
+.headl .pick { width: 100% !important; animation: none !important; }
+.head .score { align-self: stretch; }
+.head h2 { margin: 2px 0 0; font: 700 36px/1.05 var(--f-display); }
+.head p { margin: 6px 0 0; font-size: 15px; color: var(--muted); max-width: 70ch; }
+.score { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 16px; display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 16px; align-items: center; }
+.ring { position: relative; width: 120px; height: 120px; }
+.ring svg { width: 120px; height: 120px; transform: rotate(-90deg); }
+.ring .val { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; }
+.ring .val b { font: 700 38px/1 var(--f-display); display: block; } .ring .val span { font-size: 11px; color: var(--muted); }
+.parts { display: grid; gap: 7px; }
+.part { display: grid; grid-template-columns: 96px minmax(0, 1fr) 64px; gap: 8px; align-items: center; font-size: 12.5px; }
+.part .bar { position: relative; height: 7px; border-radius: 4px; background: var(--panel-2); }
+.part .bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: var(--them); transition: width .8s ease-out; }
+.part .bar b { position: absolute; left: 50%; top: -3px; bottom: -3px; width: 2px; background: var(--fg); opacity: .6; }
+.sec { display: grid; gap: 12px; scroll-margin-top: 20px; }
+.sec h3 { margin: 0; font: 700 24px var(--f-display); }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 13px; display: grid; gap: 6px; text-align: left; }
+.card:hover { border-color: var(--muted); }
+.card .tag { font: 600 11px var(--f-body); letter-spacing: .07em; text-transform: uppercase; color: var(--them); }
+.card .big { font: 700 30px/1 var(--f-display); }
+.card .so { font-size: 13.5px; font-weight: 600; }
+.checks { list-style: none; margin: 0; padding: 14px 16px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 22px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
+.checks li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 8px; align-items: start; font-size: 13.5px; }
+.checks .ck { width: 18px; height: 18px; border-radius: 50%; background: var(--good-soft); color: var(--good); display: grid; place-items: center; font-size: 11px; font-weight: 700; margin-top: 1px; }
+.roster { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.rrow { display: grid; grid-template-columns: 30px 46px minmax(140px, .9fr) 92px minmax(0, 1.6fr) minmax(170px, 1fr) auto; gap: 14px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.rrow:last-child { border-bottom: 0; }
+.rrow.head { padding: 8px 16px; font: 600 10.5px var(--f-body); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); background: var(--panel-2); }
+.role { width: 22px; height: 22px; color: var(--ocean); }
+.port { width: 46px; height: 46px; border-radius: 9px; overflow: hidden; border: 2px solid var(--them); background: var(--panel-2); display: grid; place-items: center; font: 700 11px var(--f-display); }
+.port img { width: 100%; height: 100%; object-fit: cover; transform: scale(1.1); }
+.who b { display: block; font-size: 15px; } .who small { color: var(--muted); font-size: 12px; }
+.rec b { font: 700 18px var(--f-display); display: block; } .rec small { color: var(--muted); font-size: 11.5px; }
+.duels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 14px; }
+.duel { display: grid; grid-template-columns: 50px minmax(0, 1fr) 40px; gap: 6px; align-items: center; font-size: 11.5px; color: var(--muted); }
+.duel .tr { position: relative; height: 6px; border-radius: 3px; background: var(--panel-2); }
+.duel .tr i { position: absolute; top: 0; bottom: 0; border-radius: 3px; }
+.duel .tr b { position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--muted); }
+.duel .v { text-align: right; color: var(--fg); font-family: var(--f-mono); }
+.build { display: grid; gap: 4px; }
+.build .its { display: flex; gap: 3px; align-items: center; }
+.item { width: 28px; height: 28px; border-radius: 6px; overflow: hidden; background: var(--panel-2); border: 1px solid var(--line); display: grid; place-items: center; font: 700 9px var(--f-display); }
+.item img { width: 100%; height: 100%; }
+.build .plus { color: var(--muted); font-size: 11px; }
+.build small { color: var(--muted); font-size: 11px; }
+.btn { border: 1px solid var(--line); background: var(--panel-2); border-radius: 8px; padding: 6px 10px; font-size: 12px; }
+.foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 14px; }
+.primary { border: 0; border-radius: 10px; padding: 10px 18px; background: var(--us); color: #06131c; font-weight: 700; }
+.legend { font-size: 12.5px; color: var(--muted); max-width: 100ch; }
+footer { font-size: 11.5px; color: var(--muted); margin: 30px auto 0; max-width: 1280px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .spinner { border-top-color: var(--gold); } }
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="r-top" viewBox="0 0 24 24"><path d="M3 3h15l-4 4H7v7l-4 4z" fill="currentColor"/><rect x="10" y="10" width="5" height="5" fill="currentColor" opacity=".45"/><path d="M21 6v15H6l3-3h9V9z" fill="currentColor" opacity=".22"/></symbol>
+  <symbol id="r-jungle" viewBox="0 0 24 24"><path d="M6 21c-1-6 1-11 6-17-1 5 0 9 2 12-2-1-4 0-5 2l-3 3z" fill="currentColor"/><path d="M12 21c0-4 2-7 6-10-1 3-1 6 1 8-2-1-4 0-5 1z" fill="currentColor" opacity=".75"/></symbol>
+  <symbol id="r-mid" viewBox="0 0 24 24"><path d="M3 17 17 3h4v4L7 21H3z" fill="currentColor"/><path d="M3 3h9L3 12z" fill="currentColor" opacity=".22"/><path d="M21 21h-9l9-9z" fill="currentColor" opacity=".22"/></symbol>
+  <symbol id="r-bot" viewBox="0 0 24 24"><path d="M21 21H6l4-4h7v-7l4-4z" fill="currentColor"/><rect x="9" y="9" width="5" height="5" fill="currentColor" opacity=".45"/><path d="M3 18V3h15l-3 3H6v9z" fill="currentColor" opacity=".22"/></symbol>
+  <symbol id="r-support" viewBox="0 0 24 24"><path d="M12 3l3 3-3 3-3-3z" fill="currentColor"/><path d="M9.5 10h5L13 21h-2z" fill="currentColor"/><path d="M2 8l7 2-2 3zM22 8l-7 2 2 3z" fill="currentColor" opacity=".55"/></symbol>
+</svg>
+
+<div class="app">
+  <nav class="rail" aria-label="Screens">
+    <div class="logo">S</div>
+    <button type="button" class="nav"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>Match</button>
+    <button type="button" class="nav" aria-current="page"><span class="tagnew">NEW</span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="m9 12 2 2 4-4"/></svg>Match V2</button>
+    <span class="sep"></span><span class="grp">Library</span>
+    <button type="button" class="nav"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-7 8-7s8 3 8 7"/></svg>Champs</button>
+    <button type="button" class="nav"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Teams</button>
+    <button type="button" class="nav"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>Settings</button>
+  </nav>
+  <main>
+    <div class="wrap">
+    <span class="banner">Mock · example numbers, not GRID data</span>
+    <div class="stage" id="stage">
+      <section class="pick" id="pick" aria-label="Pick two teams">
+        <h1>Who are we facing?</h1>
+        <div class="boxes">
+          <div class="box us"><label for="t-us">Our team</label><input id="t-us" list="teams" placeholder="Type a team…" autocomplete="off"></div>
+          <button type="button" class="swap" id="swap" aria-label="Swap teams">⇄</button>
+          <div class="box them"><label for="t-them">Opponent</label><input id="t-them" list="teams" placeholder="Type a team…" autocomplete="off"></div>
+          <button type="button" class="analyze" id="analyze" disabled>Analyze</button>
+        </div>
+        <datalist id="teams"></datalist>
+        <div class="sub"><label class="patch" for="patch">Patch <select id="patch"><option value="">All data</option><option>16.17</option><option>16.16</option><option>16.15</option><option>16.14</option></select></label><span class="hint" id="hint"></span></div>
+      </section>
+      <section id="right" aria-live="polite"></section>
+    </div>
+    </div>
+    <footer>Options, not orders: what pros did and how often it worked. stratejaiz isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</footer>
+  </main>
+</div>
+
+<script>
+const ICONS = null, ITEMS = null; // the review copy embeds Data Dragon art here
+const CF = {"Rumble":"Rumble","Pantheon":"Pantheon","Azir":"Azir","Kai'Sa":"Kaisa","Rell":"Rell"};
+const IF = {"Liandry's Torment":"6653","Riftmaker":"4633","Zhonya's Hourglass":"3157","Mercury's Treads":"3111","Black Cleaver":"3071","Sterak's Gage":"3053","Death's Dance":"6333","Plated Steelcaps":"3047","Trinity Force":"3078","Mortal Reminder":"3033","Thornmail":"3075","Bramble Vest":"3076","Spirit Visage":"3065"};
+const $ = (id) => document.getElementById(id);
+const TEAMS = ["Cloud9 Kia", "Fnatic", "T1", "Gen.G", "G2 Esports", "Hanwha Life Esports", "Team Liquid", "KT Rolster", "Movistar KOI", "Dplus KIA", "Karmine Corp", "Team Vitality"];
+$("teams").innerHTML = TEAMS.map((t) => `<option value="${t}">`).join("");
+const N = (n) => `<span class="n${n < 10 ? " low" : ""}">n ${n}</span>`;
+const port = (c) => `<span class="port" title="${c}">${ICONS && ICONS[c] ? `<img src="${ICONS[c]}" alt="${c}">` : c.slice(0, 2)}</span>`;
+const item = (c) => `<span class="item" title="${c}">${ITEMS && ITEMS[c] ? `<img src="${ITEMS[c]}" alt="${c}">` : c.split(" ").map((w) => w[0]).join("").slice(0, 3)}</span>`;
+const role = (r) => `<svg class="role" role="img" aria-label="${r}"><use href="#r-${r}"/></svg>`;
+const valid = (v) => TEAMS.includes(v.trim());
+
+function check() {
+  const a = $("t-us").value.trim(), b = $("t-them").value.trim(), pt = $("patch").value;
+  $("t-us").classList.toggle("ok", valid(a)); $("t-them").classList.toggle("ok", valid(b));
+  const ok = valid(a) && valid(b) && a !== b;
+  $("analyze").disabled = !ok;
+  $("hint").className = "hint" + (valid(a) && valid(b) && a === b ? " err" : "");
+  const docked = $("stage").classList.contains("docked");
+  if (docked && ok && analyzed === `${a}|${b}|${pt}`) {
+    $("hint").innerHTML = `<nav class="toc" aria-label="Report sections"><a href="#s-score">Overall score</a><a href="#s-quick">Quick insights</a><a href="#s-roster">Who they play</a></nav>`;
+    return;
+  }
+  $("hint").textContent = ok ? (docked ? "Changed · Re-analyze" : "") : valid(a) && valid(b) ? "Same team twice" : "";
+}
+["t-us", "t-them"].forEach((id) => $(id).addEventListener("input", check));
+$("patch").addEventListener("change", check);
+$("swap").onclick = () => { [$("t-us").value, $("t-them").value] = [$("t-them").value, $("t-us").value]; check(); };
+
+const STEPS = ["Reading their games…", "Ranking what stands out…", "Building their roster and builds…"];
+$("analyze").onclick = () => {
+  const a = $("t-us").value.trim(), b = $("t-them").value.trim();
+  $("stage").classList.add("docked");
+  analyzed = `${a}|${b}|${$("patch").value}`;
+  $("analyze").textContent = "Re-analyze";
+  check();
+  let i = 0;
+  $("stage").prepend($("pick")); // out of the old report before it is replaced
+  $("right").innerHTML = `<div class="loading"><div class="spinner" role="progressbar" aria-label="Analyzing"></div><b>Analyzing…</b><span id="step">${STEPS[0]}</span></div>`;
+  const t = setInterval(() => { i += 1; if ($("step")) $("step").textContent = STEPS[i % STEPS.length]; }, 500);
+  setTimeout(() => { clearInterval(t); report(b); }, 1600);
+};
+let analyzed = null;
+
+const PARTS = [["Early game", 71, 142, "+540 gold at 15:00"], ["Objectives", 64, 142, "first dragon 77%"], ["Teamfights", 58, 980, "fights won 54%"], ["Vision", 31, 142, "wards −18% vs role"], ["Draft comfort", 82, 120, "+16 pts on comfort picks"]];
+const CARDS = [["Snowball", "98%", 142, "When ahead they win 98% (league 81%)."], ["Comfort pick", "15/19", 19, "Their Rumble wins far more than other teams'."], ["Dragons", "29%", 120, "They give up Cloud drakes."], ["Herald", "27%", 80, "They release Herald top (league 10%)."], ["Vision", "−18%", 142, "Their support wards less than the role."]];
+const QUIET = [["Their jungler starts bot side in 55% of games.", 120], ["First gank lands top most often, around 3:10.", 98], ["They take the first tower at 16:30 on average.", 142], ["Comebacks from 2k behind at 15:00: 7% (league 14%).", 41], ["They win 61% on blue side, 48% on red.", 120], ["Their mid laner's kill participation is 71% (role 64%).", 64]];
+const ROSTER = [
+  ["top", "Rumble", "Empyros", "15/19", 19, [["CS", 12], ["Kill part.", 6], ["Deaths", -8], ["Vision", -4]], ["Liandry's Torment", "Riftmaker", "Zhonya's Hourglass"], "Mercury's Treads", "11:20", 44],
+  ["jungle", "Pantheon", "Razork", "11/18", 18, [["CS", -4], ["Kill part.", 9], ["Deaths", 6], ["Vision", 3]], ["Black Cleaver", "Sterak's Gage", "Death's Dance"], "Plated Steelcaps", "9:40", 31],
+  ["mid", "Azir", "Vladi", "9/13", 13, [["CS", 8], ["Kill part.", 7], ["Deaths", -3], ["Vision", 2]], ["Liandry's Torment", "Zhonya's Hourglass", "Riftmaker"], "Mercury's Treads", "12:10", 33],
+  ["bot", "Kai'Sa", "Upset", "13/18", 18, [["CS", 15], ["Kill part.", 4], ["Deaths", -32], ["Vision", -6]], ["Trinity Force", "Mortal Reminder", "Black Cleaver"], "Plated Steelcaps", "10:50", 27],
+  ["support", "Rell", "Mikyx", "9/13", 13, [["CS", 0], ["Kill part.", 3], ["Deaths", 4], ["Vision", -18]], ["Thornmail", "Bramble Vest", "Spirit Visage"], "Mercury's Treads", "7:30", 9],
+];
+function duel([lab, d]) {
+  const better = lab === "Deaths" ? d < 0 : d > 0, w = Math.min(50, Math.abs(d) * 1.25);
+  return `<span class="duel"><span>${lab}</span><span class="tr"><b></b><i style="${d >= 0 ? "left" : "right"}:50%;width:${w}%;background:var(--${better ? "good" : "them"})"></i></span><span class="v">${d > 0 ? "+" : d < 0 ? "−" : ""}${Math.abs(d)}%</span></span>`;
+}
+function report(team) {
+  const overall = 68, C = 2 * Math.PI * 52;
+  $("right").innerHTML = `<div class="report">
+    <section class="sec head" id="s-score">
+      <div class="headl"><div id="pickslot"></div><div><span class="kicker">Scouting report</span><h2>Scouting ${team}<span class="scope">${$("patch").value ? "Patch " + $("patch").value : "All data"}</span></h2><p>${team} won ${$("patch").value ? "14 of 22 games (64%) on this patch" : "66 of 120 games (55%)"}. A snowball team built on comfort picks, with weak support-side vision.</p></div></div>
+      <div class="score" aria-label="Overall team score">
+        <div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="var(--panel-2)" stroke-width="10"/><circle id="arc" cx="60" cy="60" r="52" fill="none" stroke="var(--them)" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C}" style="transition:stroke-dashoffset 1s ease-out"/></svg>
+          <span class="val"><span><b class="num">${overall}</b><span>of 100 · form</span></span></span></div>
+        <div class="parts"><span class="kicker">Overall team score · percentile vs all teams</span>${PARTS.map(([k, v, n, d]) => `<span class="part" title="${d}"><span>${k}</span><span class="bar"><b></b><i style="width:0%" data-w="${v}"></i></span><span class="num">${v} ${N(n)}</span></span>`).join("")}</div>
+      </div>
+    </section>
+    <section class="sec" id="s-quick" style="animation-delay:.08s"><h3>Quick insights</h3>
+      <div class="cards">${CARDS.map(([t, b, n, s]) => `<button type="button" class="card"><span class="tag">${t}</span><span class="big num">${b}${N(n)}</span><span class="so">${s}</span></button>`).join("")}</div>
+      <span class="kicker">Also in the data</span>
+      <ul class="checks">${QUIET.map(([s, n]) => `<li><span class="ck">✓</span><span>${s} ${N(n)}</span></li>`).join("")}</ul>
+    </section>
+    <section class="sec" id="s-roster" style="animation-delay:.16s"><h3>Who they play</h3>
+      <div class="roster">
+        <div class="rrow head"><span>Role</span><span></span><span>Player · champion</span><span>Record</span><span>Stats vs role average</span><span>Build</span><span></span></div>
+        ${ROSTER.map(([r, c, p, rec, n, duels, core, boots, first, bn]) => `<div class="rrow">${role(r)}${port(c)}<span class="who"><b>${p}</b><small>${c}</small></span><span class="rec"><b class="num">${rec}</b><small>on ${c} ${N(n)}</small></span><span class="duels">${duels.map(duel).join("")}</span><span class="build"><span class="its">${core.map(item).join("")}<span class="plus">+</span>${item(boots)}</span><small>1st item ${first} ${N(bn)}</small></span><button type="button" class="btn">Build lab</button></div>`).join("")}
+      </div>
+      <p class="legend">Stats: each player against the average pro in that role (green = better for them; fewer deaths counts as better). Build: their most common core path and boots, with the pro median time for the first item. Overall score: a percentile against every team in the data, averaged over the five areas above; it describes how they have played (form), not a prediction. Every number shows n; under 10 games is flagged.</p>
+    </section>
+    <div class="foot"><span class="legend">Want the draft and the game plan? The full Match room opens with these two teams.</span><button type="button" class="primary">Open in Match →</button></div>
+  </div>`;
+  $("pickslot").replaceWith($("pick")); // the selection sits above the title, beside the score
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    $("arc").style.strokeDashoffset = C * (1 - overall / 100);
+    document.querySelectorAll(".part i").forEach((el) => { el.style.width = el.dataset.w + "%"; });
+  }));
+}
+check();
+</script>

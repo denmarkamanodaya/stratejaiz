@@ -123,6 +123,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/draft/coach": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Draft Coach Route */
+        post: operations["draft_coach_route_v1_draft_coach_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/draft/lineup": {
         parameters: {
             query?: never;
@@ -168,6 +185,23 @@ export interface paths {
         put?: never;
         /** Draft Score */
         post: operations["draft_score_v1_draft_score_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/draft/story": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Draft Story Route */
+        post: operations["draft_story_route_v1_draft_story_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -532,6 +566,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/teams/{team_id}/scorecard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Team Scorecard */
+        get: operations["team_scorecard_v1_teams__team_id__scorecard_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/vision/{team_id}": {
         parameters: {
             query?: never;
@@ -755,6 +806,226 @@ export interface components {
             /** Rows */
             rows: components["schemas"]["TeamChampionRow"][];
         };
+        /** CoachAnswer */
+        CoachAnswer: {
+            /** Faced */
+            faced: number;
+            /** Pool */
+            pool: components["schemas"]["CoachPoolRow"][];
+            /** Responses */
+            responses: components["schemas"]["CoachResponse"][];
+            /** Role */
+            role: string;
+            /** To */
+            to: string;
+        };
+        /** CoachDrift */
+        CoachDrift: {
+            /** Champion */
+            champion: string;
+            /** Games */
+            games: number;
+            /** Role */
+            role: string;
+            /** Share */
+            share: number;
+            /** Usual */
+            usual: string | null;
+        };
+        /** CoachOption */
+        CoachOption: {
+            /** Champion */
+            champion: string;
+            /**
+             * Delta
+             * @description win-chance change if we take it (vs their likely lane pick)
+             */
+            delta: number;
+            /** Faced */
+            faced: number;
+            /** Games */
+            games?: number | null;
+            /** N */
+            n?: number | null;
+            /** P */
+            p?: number | null;
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "beats" | "comfort" | "deny";
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "top" | "jungle" | "mid" | "bot" | "support";
+            /** Share */
+            share?: number | null;
+            their_answer: components["schemas"]["CoachResponse"] | null;
+            /** Vs */
+            vs?: string | null;
+            /** Vs Champion */
+            vs_champion: string | null;
+            /** Wins */
+            wins?: number | null;
+        };
+        /** CoachOut */
+        CoachOut: {
+            /** Answers */
+            answers: components["schemas"]["CoachAnswer"][];
+            drift: components["schemas"]["CoachDrift"] | null;
+            /** Label */
+            label: string;
+            /** Options */
+            options: components["schemas"]["CoachOption"][];
+            /** Order */
+            order: ("ours" | "theirs")[];
+            /** Start Wp */
+            start_wp: number;
+            /** Step */
+            step: number;
+            /** Threats */
+            threats: components["schemas"]["CoachUsual"][];
+            /** Usual */
+            usual: components["schemas"]["CoachUsual"][];
+            /** Who */
+            who: ("ours" | "theirs") | null;
+            /** Win Chance */
+            win_chance: number;
+        };
+        /** CoachPick */
+        CoachPick: {
+            /** Champion */
+            champion: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "top" | "jungle" | "mid" | "bot" | "support";
+            /**
+             * Who
+             * @enum {string}
+             */
+            who: "ours" | "theirs";
+        };
+        /** CoachPoolRow */
+        CoachPoolRow: {
+            /** Champion */
+            champion: string;
+            /**
+             * Delta
+             * @description our win-chance change if they pick it
+             */
+            delta?: number | null;
+            /** N */
+            n: number;
+            /** P */
+            p: number;
+            /** Record */
+            record: string | null;
+            reply: components["schemas"]["CoachReply"];
+            /** Role */
+            role: string;
+        };
+        /**
+         * CoachReply
+         * @description Our side of a lane: the pick we already have there, our best answer, or none.
+         */
+        CoachReply: {
+            /**
+             * Blended
+             * @description lane as the draft score counts it: pro matchup games blended with both players' form (basis games in n)
+             * @default false
+             */
+            blended: boolean;
+            /** Champion */
+            champion: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "holds" | "answer" | "none";
+            /** N */
+            n: number;
+            /**
+             * P
+             * @description our lane win chance (shrunk), 10+ games of the pairing
+             */
+            p: number | null;
+        };
+        /** CoachRequest */
+        CoachRequest: {
+            /** Our Team */
+            our_team: string;
+            /** Patch */
+            patch?: string | null;
+            /** Sequence */
+            sequence?: components["schemas"]["CoachPick"][];
+            /** Series Picks */
+            series_picks?: string[][];
+            /**
+             * Side
+             * @default blue
+             * @enum {string}
+             */
+            side: "blue" | "red";
+            /** Their Team */
+            their_team: string;
+        };
+        /** CoachResponse */
+        CoachResponse: {
+            /** Champion */
+            champion: string;
+            /**
+             * Delta
+             * @description our win-chance change if they pick it
+             */
+            delta?: number | null;
+            /** Low Data */
+            low_data: boolean;
+            /**
+             * N
+             * @description times they picked after facing the champion
+             */
+            n: number;
+            /**
+             * Picks
+             * @description times they picked it next after facing the champion
+             */
+            picks: number;
+            reply?: components["schemas"]["CoachReply"] | null;
+            /** Role */
+            role?: string | null;
+        };
+        /** CoachUsual */
+        CoachUsual: {
+            /** Champion */
+            champion: string;
+            /** Delta */
+            delta?: number | null;
+            /** Games */
+            games: number;
+            /**
+             * Rare
+             * @default false
+             */
+            rare: boolean;
+            reply: components["schemas"]["CoachReply"];
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "top" | "jungle" | "mid" | "bot" | "support";
+            /**
+             * Share
+             * @description share of their games on it
+             */
+            share: number;
+            /** Vs */
+            vs?: string | null;
+            /** Wins */
+            wins: number;
+        };
         /** Comfort */
         Comfort: {
             /** Games */
@@ -956,6 +1227,50 @@ export interface components {
             /** Unavailable */
             unavailable: string[];
         };
+        /**
+         * DraftInsight
+         * @description A draft story card: an insight plus the suggested option and the champion it is about.
+         */
+        DraftInsight: {
+            /** Action */
+            action: string;
+            /** Base Label */
+            base_label: string;
+            /** Baseline */
+            baseline: number;
+            /** Big */
+            big: string;
+            /** Category */
+            category: string;
+            /** Champion */
+            champion: string | null;
+            /** Confidence */
+            confidence: number;
+            /** Effect */
+            effect: number;
+            evidence: components["schemas"]["Evidence"];
+            /** Headline */
+            headline: string;
+            /** Id */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Low Data */
+            low_data: boolean;
+            /** N */
+            n: number | null;
+            /** Score */
+            score: number;
+            /** Them */
+            them: boolean;
+            /**
+             * Tone
+             * @enum {string}
+             */
+            tone: "us" | "them" | "gold";
+            /** Value */
+            value: number;
+        };
         /** DraftRequest */
         DraftRequest: {
             current?: components["schemas"]["CurrentDraft"] | null;
@@ -999,6 +1314,51 @@ export interface components {
             /** Series Picks */
             series_picks?: string[][];
             settings?: components["schemas"]["SettingsIO"] | null;
+            /**
+             * Side
+             * @default blue
+             * @enum {string}
+             */
+            side: "blue" | "red";
+            /** Their Team */
+            their_team: string;
+            /** Theirs */
+            theirs?: components["schemas"]["Pick"][];
+        };
+        /** DraftStoryOut */
+        DraftStoryOut: {
+            /** Headline */
+            headline: string;
+            /** Lead */
+            lead: string;
+            /**
+             * Phase
+             * @enum {string}
+             */
+            phase: "ban1" | "pick1" | "ban2" | "pick2" | "done";
+            /** Phase Label */
+            phase_label: string;
+            /** Quiet */
+            quiet: components["schemas"]["DraftInsight"][];
+            /** Start Wp */
+            start_wp: number;
+            /** Story */
+            story: components["schemas"]["DraftInsight"][];
+            /** Win Chance */
+            win_chance: number;
+        };
+        /** DraftStoryRequest */
+        DraftStoryRequest: {
+            /** Bans */
+            bans?: string[];
+            /** Our Team */
+            our_team: string;
+            /** Ours */
+            ours?: components["schemas"]["Pick"][];
+            /** Patch */
+            patch?: string | null;
+            /** Series Picks */
+            series_picks?: string[][];
             /**
              * Side
              * @default blue
@@ -1452,6 +1812,8 @@ export interface components {
             big: string;
             /** Category */
             category: string;
+            /** Champion */
+            champion?: string | null;
             /** Confidence */
             confidence: number;
             /** Effect */
@@ -1489,7 +1851,7 @@ export interface components {
              * Scope
              * @enum {string}
              */
-            scope: "opponent" | "plan";
+            scope: "opponent" | "plan" | "heroes";
             /** Story */
             story: components["schemas"]["Insight"][];
         };
@@ -1512,7 +1874,7 @@ export interface components {
              * @default opponent
              * @enum {string}
              */
-            scope: "opponent" | "plan";
+            scope: "opponent" | "plan" | "heroes";
             /** Series Picks */
             series_picks?: string[][];
             /**
@@ -2512,6 +2874,37 @@ export interface components {
             /** T */
             t: number | null;
         };
+        /** ScoreArea */
+        ScoreArea: {
+            /** Display */
+            display: string;
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "early" | "objectives" | "teamfights" | "vision" | "comfort";
+            /** Label */
+            label: string;
+            /** League */
+            league: number | null;
+            /** League Display */
+            league_display?: string | null;
+            /** Low Data */
+            low_data: boolean;
+            /** Method */
+            method: string;
+            /** N */
+            n: number;
+            /**
+             * Percentile
+             * @description 0-100 against teams with 10+ games
+             */
+            percentile: number | null;
+            /** Teams */
+            teams?: number | null;
+            /** Value */
+            value: number | null;
+        };
         /** ScorePart */
         ScorePart: {
             /** Covered */
@@ -2520,6 +2913,24 @@ export interface components {
             n: number;
             /** Score */
             score: number | null;
+        };
+        /** ScorecardOut */
+        ScorecardOut: {
+            /** Areas */
+            areas: components["schemas"]["ScoreArea"][];
+            /** Games */
+            games: number;
+            /** Low Data */
+            low_data: boolean;
+            /**
+             * Overall
+             * @description mean of the area percentiles (form, not a forecast)
+             */
+            overall: number | null;
+            /** Team */
+            team: string;
+            /** Team Id */
+            team_id: string;
         };
         /** ScoutRequest */
         ScoutRequest: {
@@ -3411,12 +3822,46 @@ export interface operations {
             };
         };
     };
+    draft_coach_route_v1_draft_coach_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CoachRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoachOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     draft_lineup_v1_draft_lineup_get: {
         parameters: {
             query: {
                 team: string;
                 patch?: string | null;
                 exclude?: string;
+                rank?: "usage" | "played";
             };
             header?: never;
             path?: never;
@@ -3496,6 +3941,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DraftScoreOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    draft_story_route_v1_draft_story_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DraftStoryRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftStoryOut"];
                 };
             };
             /** @description Validation Error */
@@ -4201,6 +4679,37 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    team_scorecard_v1_teams__team_id__scorecard_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScorecardOut"];
                 };
             };
             /** @description Validation Error */

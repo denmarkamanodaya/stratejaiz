@@ -7,6 +7,9 @@ import { ChampionsScreen } from "./screens/Champions";
 import { LEGENDS, LegendDrawer } from "./components/shell/LegendDrawer";
 import { loadSetup, MatchRoomScreen, saveSetup } from "./screens/MatchRoom";
 import { SettingsScreen } from "./screens/Settings";
+import { MatchV2Screen } from "./screens/MatchV2";
+import { MatchV2OpenScreen } from "./screens/MatchV2Open";
+import { MatchV2PlanScreen } from "./screens/MatchV2Plan";
 import { OrgsScreen } from "./screens/Orgs";
 import { ApiError, api, type Meta } from "./services/api";
 
@@ -19,15 +22,15 @@ const LEGACY: Record<string, { screen: Screen; zone?: Zone; post?: boolean }> = 
   review: { screen: "match", post: true }, orgs: { screen: "teams" }, scout: { screen: "teams" }, counters: { screen: "champions" },
 };
 
-interface Route { screen: Screen; zone: Zone | null; post: boolean }
+interface Route { screen: Screen; zone: Zone | null; post: boolean; open: boolean; plan: boolean }
 
 /** Route from the URL hash (`#match`, `#match/post`, `#champions` …); the Match room when there is none. */
 const routeFromHash = (): Route => {
   const [head = "", sub] = window.location.hash.slice(1).split("/");
   const legacy = LEGACY[head];
-  if (legacy) return { screen: legacy.screen, zone: legacy.zone ?? null, post: legacy.post ?? false };
+  if (legacy) return { screen: legacy.screen, zone: legacy.zone ?? null, post: legacy.post ?? false, open: false, plan: false };
   const screen = (SCREENS.find((s) => s.key === head)?.key ?? "match") as Screen;
-  return { screen, zone: null, post: screen === "match" && sub === "post" };
+  return { screen, zone: null, post: screen === "match" && sub === "post", open: screen === "match2" && sub === "open", plan: screen === "match2" && sub === "plan" };
 };
 
 function readShowN(): boolean {
@@ -78,7 +81,7 @@ export function App() {
       <div className="app">
         <Rail current={screen} />
         <main className="wide">
-          {meta && setup && (
+          {meta && setup && screen !== "match2" && (
             <MatchBar meta={meta} setup={setup} onSetup={setSetup} showN={showN} onShowN={setShowN}
               onLegend={LEGENDS[screen] ? () => setLegendOpen(true) : null} />
           )}
@@ -88,6 +91,9 @@ export function App() {
             {meta && setup && screen === "match" && (
               <MatchRoomScreen meta={meta} setup={setup} onSetup={setSetup} mode={route.post ? "post" : "pre"} onMode={setMode} zone={route.zone} />
             )}
+            {meta && setup && screen === "match2" && !route.open && !route.plan && <MatchV2Screen meta={meta} setup={setup} onSetup={setSetup} />}
+            {meta && setup && screen === "match2" && route.open && <div key="open" className="slide-back"><MatchV2OpenScreen meta={meta} setup={setup} onSetup={setSetup} /></div>}
+            {meta && setup && screen === "match2" && route.plan && <div key="plan" className="slide-in"><MatchV2PlanScreen meta={meta} setup={setup} onSetup={setSetup} /></div>}
             {meta && setup && screen === "teams" && (
               <OrgsScreen meta={meta} team={setup.orgTeam || setup.theirTeam} locked={setup.seriesPicks.flat()}
                 isOpponent={setup.theirTeam === (setup.orgTeam || setup.theirTeam)}

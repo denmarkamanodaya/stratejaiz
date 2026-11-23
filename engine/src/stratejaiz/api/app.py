@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import time
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import FastAPI, Query, Request
 from fastapi.exceptions import RequestValidationError
@@ -38,11 +38,14 @@ from stratejaiz.advise import (
 )
 from stratejaiz.advise.bench import player_duels
 from stratejaiz.advise.context import ROLES, AdviceError, Context
+from stratejaiz.advise.draft_coach import draft_coach
+from stratejaiz.advise.draft_story import draft_story
 from stratejaiz.advise.dragons import dragons_report
 from stratejaiz.advise.fights import fights_report
 from stratejaiz.advise.game_plan import game_plan
 from stratejaiz.advise.insights import insights
 from stratejaiz.advise.match import check_match_inputs, match_prep
+from stratejaiz.advise.scorecard import scorecard
 from stratejaiz.advise.timeline import timeline_frames
 from stratejaiz.advise.vision import vision_report
 from stratejaiz.api import auth, exports
@@ -52,6 +55,8 @@ from stratejaiz.api.schemas import (
     ChampionLabOut,
     ChampionStatsOut,
     ChampionTeamsOut,
+    CoachOut,
+    CoachRequest,
     CounterRequest,
     CounterRow,
     DecisionOut,
@@ -60,6 +65,8 @@ from stratejaiz.api.schemas import (
     DraftRequest,
     DraftScoreOut,
     DraftScoreRequest,
+    DraftStoryOut,
+    DraftStoryRequest,
     DragonsOut,
     DuelsOut,
     DuelsRequest,
@@ -79,6 +86,7 @@ from stratejaiz.api.schemas import (
     PlaybookOut,
     PreviewOut,
     PreviewRequest,
+    ScorecardOut,
     ScoutRequest,
     SettingsIO,
     SettingsOut,
@@ -320,14 +328,16 @@ def create_app(
         team: str = Query(..., max_length=20),
         patch: str | None = Query(None, max_length=10),
         exclude: str = Query("", max_length=2000),
+        rank: Literal["usage", "played"] = Query("usage"),
     ) -> dict[str, Any]:
         orgs._check(ctx, team, patch)
         blocked = {c.strip() for c in exclude.split(",") if c.strip()}
+        pick = usage.most_played_lineup if rank == "played" else usage.likely_lineup
         return {
             "team_id": team,
             "team": ctx.team_names[team],
             "patch": patch,
-            "rows": usage.likely_lineup(ctx, team, patch, blocked),
+            "rows": pick(ctx, team, patch, blocked),
         }
 
     @app.get("/v1/draft/playbook", response_model=PlaybookOut)
@@ -482,6 +492,34 @@ def create_app(
     @app.post("/v1/scout")
     def scout_route(body: ScoutRequest) -> dict[str, Any]:
         return scout.scout_report(ctx, body.team)
+
+    @app.post("/v1/draft/coach", response_model=CoachOut)
+    def draft_coach_route(body: CoachRequest) -> dict[str, Any]:
+        return draft_coach(
+            ctx,
+            body.our_team,
+            body.their_team,
+            body.side,
+            [p.model_dump() for p in body.sequence],
+            body.series_picks,
+            body.patch,
+        )
+
+    @app.get("/v1/teams/{team_id}/scorecard", response_model=ScorecardOut)
+    def team_scorecard(team_id: str) -> dict[str, Any]:
+        return scorecard(ctx, team_id)
+
+    @app.post("/v1/draft/story", response_model=DraftStoryOut)
+    def draft_story_route(body: DraftStoryRequest) -> dict[str, Any]:
+        return draft_story(
+            ctx,
+            body.our_team,
+            body.their_team,
+            body.side,
+            (_picks(body.ours), _picks(body.theirs), body.bans),
+            body.series_picks,
+            body.patch,
+        )
 
     @app.post("/v1/draft/board", response_model=DraftBoardOut)
     def draft_board(body: DraftRequest) -> dict[str, Any]:

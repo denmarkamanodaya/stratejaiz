@@ -26,7 +26,12 @@ from typing import Any
 ROLES = ("top", "jungle", "mid", "bot", "support")
 TIMEOUT_S = 60
 PAYLOAD_LIMIT = 1_000_000
-BUDGET_MS = {"timeline": 500, "prep": 1000, "decision": 500}
+BUDGET_MS = {
+    "timeline": 500,
+    "prep": 1000,
+    "decision": 500,
+    "draft": 1000,
+}  # draft coach scores each option
 DEFAULT_BUDGET_MS = 300  # over HTTP, looser than the in-process 100 ms
 
 
@@ -163,6 +168,36 @@ def run_checks(client: Client, password: str | None, auth_on: bool) -> list[Chec
         "/v1/counter",
         {"role": "mid", "enemy": champs["mid"][1], "locked": locked},
         validate=lambda rows: _no_locked(rows, set(locked)),
+    )
+    record(
+        "draft coach (first pick)",
+        "POST",
+        "/v1/draft/coach",
+        {"our_team": a, "their_team": b, "side": "blue"},
+        validate=lambda d: None if d["who"] == "ours" and d["options"] else "no options",
+    )
+    record(
+        "team scorecard",
+        "GET",
+        f"/v1/teams/{b}/scorecard",
+        None,
+        validate=lambda d: (
+            None if d["overall"] is not None and len(d["areas"]) == 5 else "no score"
+        ),
+    )
+    record(
+        "draft story (done)",
+        "POST",
+        "/v1/draft/story",
+        {k: match[k] for k in ("our_team", "their_team", "side", "ours", "theirs")},
+        validate=lambda d: None if d["phase"] == "done" and d["headline"] else "no draft story",
+    )
+    record(
+        "insights (heroes)",
+        "POST",
+        "/v1/insights",
+        {**match, "scope": "heroes"},
+        validate=lambda d: None if 1 <= len(d["story"]) <= 5 else "no heroes story",
     )
     record(
         "insights (opponent)",

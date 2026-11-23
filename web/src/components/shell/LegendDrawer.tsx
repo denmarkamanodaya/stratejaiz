@@ -11,6 +11,7 @@ export const LEGENDS: Partial<Record<Screen, () => React.ReactNode>> = {
   champions: () => <><RoleLegend /><ChampionsLegend /></>,
   match: () => <><RoleLegend /><DraftLegend /><PrepLegend /></>,
   teams: () => <RoleLegend />,
+  match2: () => <><RoleLegend /><PrepLegend /></>,
 };
 
 /** The five role icons used everywhere a role appears (D-123). */

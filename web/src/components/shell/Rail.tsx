@@ -1,8 +1,9 @@
 import { Icon, type IconName } from "../ui/Icon";
 
-/** Rail (D-123): one Match room (scout, draft, plan, post-game review), then the Library. */
+/** Rail (D-123, D-126): the Match room, the clean Match V2 scouting flow, then the Library. */
 export const SCREENS = [
   { key: "match", label: "Match", title: "Match", group: "flow", icon: "opponent" },
+  { key: "match2", label: "Match V2", title: "Match V2", group: "flow", icon: "target" },
   { key: "champions", label: "Champs", title: "Champions", group: "library", icon: "champions" },
   { key: "teams", label: "Teams", title: "Teams", group: "library", icon: "orgs" },
   { key: "settings", label: "Settings", title: "Settings", group: "library", icon: "settings" },

@@ -91,11 +91,13 @@ const phaseAt = (t: number): (typeof PHASE_KEYS)[number] => PHASE_KEYS[Math.max(
 interface MatchRoomProps {
   meta: Meta; setup: SetupState; onSetup: (s: SetupState) => void;
   mode: "pre" | "post"; onMode: (m: "pre" | "post") => void; zone: Zone | null;
+  /** "plan": render only the game plan (Open Match, D-127): no header, zone bar, scout or draft. */
+  only?: "plan";
 }
 
 /** Match room (D-123): scout, draft and game plan on one page; the plan unlocks when the draft is complete.
  *  Post-game mode holds the review. One context from the Match Bar feeds every zone. */
-export function MatchRoomScreen({ meta, setup, onSetup, mode, onMode, zone }: MatchRoomProps) {
+export function MatchRoomScreen({ meta, setup, onSetup, mode, onMode, zone, only }: MatchRoomProps) {
   const [plan, setPlan] = useState<GamePlan | null>(null);
   const [timeline, setTimeline] = useState<Timeline | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -117,6 +119,14 @@ export function MatchRoomScreen({ meta, setup, onSetup, mode, onMode, zone }: Ma
   const [page, setPage] = useState<Page>(readPage);
   const [story, setStory] = useState<InsightsOut | null>(null);
   const [oppStory, setOppStory] = useState<InsightsOut | null>(null);
+  const [mostPlayed, setMostPlayed] = useState<Record<string, { champion: string; wins: number; games: number }> | null>(null);
+  useEffect(() => {
+    const ctrl = new AbortController();
+    api.lineup(setup.theirTeam, null, [], ctrl.signal, "played")
+      .then((l) => setMostPlayed(Object.fromEntries(l.rows.filter((r) => r.champion).map((r) => [r.role, { champion: r.champion!, wins: r.wins, games: r.games }]))))
+      .catch(() => { if (!ctrl.signal.aborted) setMostPlayed(null); });
+    return () => ctrl.abort();
+  }, [setup.theirTeam]);
   const [collapsed, setCollapsed] = useState(readCollapsed);
   const [forcePlan, setForcePlan] = useState(false);
   const [lab, setLab] = useState<LabTarget | null>(null);
@@ -379,7 +389,7 @@ export function MatchRoomScreen({ meta, setup, onSetup, mode, onMode, zone }: Ma
   const scout = (
     <div className="zone-body">
       <InsightStory data={oppStory} onOpen={openInsight} onAll={() => setReport(true)} allLabel="Full scouting report" />
-      <ScoutRoster theirs={setup.theirs} duels={duels} onLab={(c, r) => openLab(c, r, ourIn(r))} onReport={() => setReport(true)} />
+      <ScoutRoster theirs={setup.theirs} duels={duels} mostPlayed={mostPlayed} onLab={(c, r) => openLab(c, r, ourIn(r))} onReport={() => setReport(true)} />
     </div>
   );
 
@@ -437,17 +447,18 @@ export function MatchRoomScreen({ meta, setup, onSetup, mode, onMode, zone }: Ma
     </div>
   );
 
+  const planOnly = only === "plan";
   return (
-    <div className="room" style={planReady && !collapsed.plan ? { paddingBottom: 150 } : undefined}>
-      {head}
-      <nav className="zonenav" aria-label="Match zones">
+    <div className="room" style={planReady && (planOnly || !collapsed.plan) ? { paddingBottom: 150 } : undefined}>
+      {!planOnly && head}
+      {!planOnly && <nav className="zonenav" aria-label="Match zones">
         {ZONES.map(([k, label], i) => <a key={k} href={`#zone-${k}`} onClick={(e) => { e.preventDefault(); jump(k); }}>{i + 1} · {label}</a>)}
         <span className="grow" />
         <span className="meta">{picksIn}/10 picks</span>
-      </nav>
-      {zoneBox("scout", 1, `Scout ${theirName}`, "ranked findings and who they play", scout)}
-      {zoneBox("draft", 2, "Draft", "score, role board with builds, series and bans", <div className="zone-body"><DraftZone meta={meta} setup={setup} onSetup={onSetup} onLab={openLab} /></div>)}
-      {zoneBox("plan", 3, "Game plan", planReady ? (draftDone ? "live from the draft" : "from the last lineups") : "locked until the draft is complete", planBody)}
+      </nav>}
+      {!planOnly && zoneBox("scout", 1, `Scout ${theirName}`, "ranked findings and who they play", scout)}
+      {!planOnly && zoneBox("draft", 2, "Draft", "score, role board with builds, series and bans", <div className="zone-body"><DraftZone meta={meta} setup={setup} onSetup={onSetup} onLab={openLab} /></div>)}
+      {planOnly ? (draftDone ? planBody : null) : zoneBox("plan", 3, "Game plan", planReady ? (draftDone ? "live from the draft" : "from the last lineups") : "locked until the draft is complete", planBody)}
 
       <EvidenceDrawer open={evidence.open} insight={evidence.insight} onClose={() => setEvidence({ open: false, insight: null })} title="All plan evidence">
         {plan && <WinConditions plan={plan} />}
@@ -458,7 +469,7 @@ export function MatchRoomScreen({ meta, setup, onSetup, mode, onMode, zone }: Ma
         <ObjectivesPage dragons={dragons} fights={fights} />
       </EvidenceDrawer>
       <BuildLabDrawer target={lab} onClose={() => setLab(null)} />
-      {planReady && !collapsed.plan && plan && timeline && <TimelineTrack markers={markers} index={index} playing={playing} onIndex={scrubTo} onPlay={togglePlay}
+      {planReady && (planOnly ? draftDone : !collapsed.plan) && plan && timeline && <TimelineTrack markers={markers} index={index} playing={playing} onIndex={scrubTo} onPlay={togglePlay}
         top={<StoryRibbon plan={plan} t={t} onSeek={(s) => scrubTo(Math.max(0, Math.min(70, Math.floor(s / STEP_S))))} />}
         tip={showCaption && currentBeat ? `${clock(currentBeat.t)} · ${captionOf(currentBeat, plan.phases).text}` : undefined}
         controls={

@@ -110,13 +110,15 @@ function DuelBar({ metric, rel }: { metric: string; rel: number | null | undefin
 
 /** Scout zone roster (D-123): who they play by role icon, each player's duel against the role average,
  *  and the Build Lab for their champion. */
-export function ScoutRoster({ theirs, duels, onLab, onReport }: {
+export function ScoutRoster({ theirs, duels, mostPlayed, onLab, onReport }: {
   theirs: { role: string; champion: string }[]; duels: Duels | null;
+  /** Their most-played champion per role with its record (D-131), to compare with the comp set here. */
+  mostPlayed: Record<string, { champion: string; wins: number; games: number }> | null;
   onLab: (champion: string, role: Role) => void; onReport: () => void;
 }) {
   return (
     <section className="sr">
-      <div className="st-row"><h3 className="st-h2">Who they play</h3><button type="button" className="st-link" onClick={onReport}>Full scouting report →</button></div>
+      <div className="st-row"><h3 className="st-h2">Their comp in this match</h3><button type="button" className="st-link" onClick={onReport}>Full scouting report →</button></div>
       <div className="sr-rows">
         {theirs.map((p) => {
           const d = duels?.duels.find((x) => x.role === p.role)?.theirs;
@@ -124,7 +126,8 @@ export function ScoutRoster({ theirs, duels, onLab, onReport }: {
             <div key={p.role} className="sr-row">
               <RoleIcon role={p.role} />
               <Portrait name={p.champion} side="them" size={34} />
-              <span className="sr-who"><b>{d?.player ?? "—"}</b><small>{p.champion}{d ? <> · <N n={d.games} lowData={d.low_data} /></> : null}</small></span>
+              <span className="sr-who"><b>{d?.player ?? "—"}</b><small>{p.champion}{d ? <> · player games <N n={d.games} lowData={d.low_data} /></> : null}</small>
+                {mostPlayed?.[p.role] && <small className="v2-best">Most played: {mostPlayed[p.role]!.champion} {mostPlayed[p.role]!.wins}/{mostPlayed[p.role]!.games}</small>}</span>
               <span className="sr-duels">{d ? DUEL_SHOWN.map((m) => <DuelBar key={m} metric={m} rel={d.metrics.find((x) => x.metric === m)?.rel} />) : <span className="st-faint">No player record</span>}</span>
               <button type="button" className="iconbtn" onClick={() => onLab(p.champion, p.role as Role)}>Build lab</button>
             </div>

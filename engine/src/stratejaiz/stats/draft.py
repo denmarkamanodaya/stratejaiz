@@ -190,3 +190,30 @@ def meta_context_final(baseline_suff: dict[str, pl.DataFrame]) -> pl.DataFrame:
         )
         .sort("patch", "presence", descending=[False, True])
     )
+
+
+def draft_responses_table(s: Silver) -> pl.DataFrame:
+    """Each team's next pick after an opponent picked a champion (D-127).
+
+    For every opponent pick X in a game, the team's first pick that comes after it (by draft
+    `seq`) is its response Y. Picks the team made before X never count. Rows: team_id, opp_champion,
+    champion, picks (times Y answered X), n (times the team picked after facing X), all patches.
+    """
+    picks = s.draft.filter(
+        pl.col("action") == "pick", pl.col("champion").is_not_null(), pl.col("champion") != ""
+    ).select("game_id", "seq", "team_id", "champion")
+    pairs = (
+        picks.rename({"seq": "x_seq", "team_id": "x_team", "champion": "opp_champion"})
+        .join(picks, on="game_id")
+        .filter(pl.col("team_id") != pl.col("x_team"), pl.col("seq") > pl.col("x_seq"))
+        .sort("seq")
+        .group_by("game_id", "x_seq", maintain_order=True)
+        .first()
+    )
+    counts = pairs.group_by("team_id", "opp_champion", "champion").agg(pl.len().alias("picks"))
+    faced = pairs.group_by("team_id", "opp_champion").agg(pl.len().alias("n"))
+    return (
+        counts.join(faced, on=["team_id", "opp_champion"])
+        .with_columns(pl.col("picks").cast(pl.Int64), pl.col("n").cast(pl.Int64))
+        .sort("team_id", "opp_champion", "picks", descending=[False, False, True])
+    )

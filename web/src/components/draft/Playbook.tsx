@@ -4,6 +4,7 @@ import { OBJ_LABEL } from "../../lib/markers";
 import { ApiError, api, type Playbook as Book } from "../../services/api";
 import { ItemIcon, Portrait } from "../Icons";
 import { N } from "../ui/N";
+import { InfoTip } from "../ui/InfoTip";
 
 type Play = Book["plays"][number];
 
@@ -43,7 +44,8 @@ export function Playbook({ team, patch, onLoaded }: { team: string; patch: strin
     <section className="panel">
       <div className="ph"><h2>{book.team} playbook</h2><span className="lbl">{patch ? `Patch ${patch}` : "All patches"} · W {f.wins} · L {f.losses}</span></div>
       <div className="grid3 pb-form">
-        <div className="tile"><span className="v num">{pct(f.win_rate)}</span><span className="k">Win rate</span><N n={f.games} /></div>
+        <div className="tile"><span className="v num">{pct(f.win_rate)}</span><span className="k">{book.team}'s record: won {f.wins} of {f.games}
+          <InfoTip label={`About ${book.team}'s record`} text={`How often ${book.team} won across all their pro games${patch ? ` on patch ${patch}` : ""}, against every opponent. It describes them in general, not this match, and the draft does not change it.`} /></span><N n={f.games} /></div>
         <div className="tile"><span className="v num">{f.avg_gd15 == null ? "n/a" : `${f.avg_gd15 >= 0 ? "+" : "−"}${Math.abs(Math.round(f.avg_gd15))}`}</span><span className="k">Gold lead at 15 min</span><N n={f.gd15_n} /></div>
         <div className="tile"><span className="v num">{f.avg_duration_s ? clock(f.avg_duration_s) : "n/a"}</span><span className="k">Average game length</span><N n={f.games} /></div>
       </div>

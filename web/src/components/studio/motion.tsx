@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { useEffect, useState } from "react";
 
 /** True one frame after mount, so values can animate from their start state (D-121). Re-arms when `key` changes. */
@@ -18,8 +19,11 @@ export function useTip() {
   const [tip, setTip] = useState<TipState | null>(null);
   const show = (e: React.MouseEvent, html: React.ReactNode) => setTip({ x: e.clientX, y: e.clientY, html });
   const hide = () => setTip(null);
-  const node = tip ? (
-    <div className="st-tip" role="tooltip" style={{ left: Math.min(window.innerWidth - 300, tip.x + 14), top: tip.y + 14 }}>{tip.html}</div>
+  // Portal to <body>: a transformed ancestor (entrance animations) would otherwise become the
+  // containing block of `position: fixed` and push the tip far from the pointer.
+  const node = tip ? createPortal(
+    <div className="st-tip" role="tooltip" style={{ left: Math.min(window.innerWidth - 316, tip.x + 14), top: Math.min(window.innerHeight - 140, tip.y + 14) }}>{tip.html}</div>,
+    document.body,
   ) : null;
   return { show, hide, node };
 }

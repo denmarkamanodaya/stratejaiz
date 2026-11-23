@@ -8,6 +8,18 @@ Gotchas found while working with the data, newest first. Add a dated entry whene
 |---|---|---|
 | Team logos are not Riot assets | Licence section 6 grants no right to any team logo; D-44 covers Riot assets only | No logos or crests (D-114) |
 | Control wards carry positions | `player-lost-item` "Control Ward": 123,893 events with x,y (a ward is consumed when placed) | Best unused signal: a vision map is possible |
+| Usage score is not 'most played' | A 3/3 Camille topped FURIA's top lane over 6-game champions because the usage score weights win rate 60% | Show most played as 'who they play' and the usage pick as 'best record' (D-131) |
+| Fixed tooltip far from pointer | `position: fixed` inside a transformed ancestor (entrance animation) is placed relative to that ancestor, not the viewport | Render pointer tooltips through `createPortal(…, document.body)` (`useTip`, 2026-11-24) |
+| Ban share ranks by gap, not size | Varus is banned against FURIA most (35%) but ranks below Gwen (30%) because its league ban rate is higher (24% vs 14%) | Expected: cards rank by distance from baseline x confidence; the evidence table lists raw shares (D-132) |
+| A comp is not scouting | The old Match roster showed the comp set for the match, with player games as n | Label it 'their comp in this match' and say 'player games' (D-131) |
+| Two lane numbers disagree | 'Viktor beats Taliyah 52%' (pro matchups) next to '+7.3 pts for us' (draft score, which blends in player form) | Show the draft score's blended lane where the points come from, and label the raw one 'in pro games' (D-129) |
+| A lone pick scores zero | The draft score counts a lane only when both sides picked, so a first pick always showed +0.0 | Score options against the other side's likely pick in that role; say in the header when a lane counts later (D-127) |
+| Hypothetical scoring is slow | 14 draft scores per coach step took 1.4 s, 60% in per-role best answers | Skip answers for win-chance-only scores and memoise per request: 0.6 s (D-127) |
+| 'Usually' on one game | 'They usually answer with Jhin (1 of 2)' overclaimed | Say 'once (2 games)' when the count is 1 (D-127) |
+| A patch filter empties lineups | Usage lineups on a single patch (5 games) returned no champion per role, so the 5-pick request failed | Patch-filter only the opponent; fall back per role to the all-patch pick and label it; keep our side on all patches (D-126) |
+| Lexical patch sort | "16.17" sorted before "16.9" | Sort patches as numbers, newest first (D-126) |
+| A zero baseline inflates habits | "They ban Varus 25%" vs 0% ranked first in ban phase | Compare ban habits with the league ban rate (D-124) |
+| Small-sample ratios lead the story | Coverage 3 of 3 (n 3) out-ranked real ban options on a 10-point scale | Give bounded ratios their own scale (0.5) so a full score = effect 1 (D-124) |
 | Patch-weighted counts break shown n | Synergy shrunk on patch-weighted sums showed 7/16 as 69% | Shrink on raw counts so the rate matches the n shown (D-123) |
 | A function named `top` | A mock's `function top()` collided with `window.top`; the page stayed blank | Never name globals after window properties (top, name, status) |
 | Effects keyed on the whole setup | Every draft click refetched the plan, timeline, duels and insights | Key fetches on the request JSON, not the setup object (D-123) |

@@ -158,17 +158,20 @@ def _comfort(ctx: Context, team: str, k: float) -> list[dict[str, Any]]:
     for s in sig[:2]:
         c, mine, base = s["champion"], pct(s["shrunk_wr"]), pct(s["base_wr"])
         out.append(
-            _insight(
-                "comfort",
-                "them",
-                "Comfort pick",
-                f"{s['wins']}/{s['picks']}",
-                f"Their {c} wins more than other teams' {c}: {mine} vs {base}.",
-                (s["shrunk_wr"], s["base_wr"], f"other teams {base}", s["picks"]),
-                k,
-                ev,
-                SHARE_SCALE,
-            )
+            {
+                **_insight(
+                    "comfort",
+                    "them",
+                    "Comfort pick",
+                    f"{s['wins']}/{s['picks']}",
+                    f"Their {c} wins more than other teams' {c}: {mine} vs {base}.",
+                    (s["shrunk_wr"], s["base_wr"], f"other teams {base}", s["picks"]),
+                    k,
+                    ev,
+                    SHARE_SCALE,
+                ),
+                "champion": c,
+            }
         )
     return out
 
@@ -563,11 +566,18 @@ def insights(
     k = float(ctx.settings.usage.prior_games)
     name = ctx.team_names.get(their_team, their_team)
     match = (our_team, their_team, comps[0], comps[1])
+    if scope == "heroes":
+        from stratejaiz.advise.hero_insights import hero_cards  # avoids a circular import
+
+        items = hero_cards(ctx, their_team, name, k, _comfort(ctx, their_team, k))
+        headline = f"{name}'s heroes"
+        lead = f"Champion habits of {name}, from their own games."
+        story, quiet = rank(items)
+        return {"scope": scope, "headline": headline, "lead": lead, "story": story, "quiet": quiet}
     if scope == "opponent":
         their_side = "red" if side == "blue" else "blue"
         items = (
-            _comfort(ctx, their_team, k)
-            + _identity(ctx, their_team, name, k)
+            _identity(ctx, their_team, name, k)
             + _dragons(ctx, their_team, their_side, k)
             + _fights(ctx, their_team, name, their_side, k)
             + _wards(ctx, their_team, name, k)

@@ -1383,3 +1383,295 @@ def test_real_lab_numbers_all_carry_n_and_builds_match_the_lab(real_app):
     assert partners and all(p["low_data"] == (p["n"] < 10) for p in partners)
     shrunk = [p["win_rate_shrunk"] for p in lab["synergy"]["best"]]
     assert shrunk == sorted(shrunk, reverse=True)
+
+
+# -- Draft story layer (D-124, /v1/draft/story) --------------------------------------------
+
+
+def test_draft_phase_follows_picks_first_because_coaches_often_skip_bans():
+    from stratejaiz.advise.draft_story import phase_of
+
+    assert phase_of(0, 0) == "ban1"
+    assert phase_of(0, 5) == "ban1"
+    assert phase_of(0, 6) == "pick1"  # bans done, no picks yet
+    assert phase_of(3, 0) == "pick1"  # picks without bans
+    assert phase_of(6, 6) == "ban2"
+    assert phase_of(6, 10) == "pick2"
+    assert phase_of(8, 0) == "pick2"
+    assert phase_of(10, 0) == "done"
+
+
+@pytest.mark.skipif(not HAS_MODELS, reason="needs var/ gold tables")
+def test_draft_story_ranks_phase_cards_and_never_suggests_used_champions(real_app):
+    app, ctx, (a, b) = real_app
+    ours, theirs = _real_comps(ctx)
+    bans = [ctx.table("champ_role_baseline").sort("n", descending=True)["champion"][20]]
+    cases = [
+        ({"ours": [], "theirs": [], "bans": []}, "ban1"),
+        ({"ours": ours[:2], "theirs": theirs[:1], "bans": bans}, "pick1"),
+        ({"ours": ours, "theirs": theirs, "bans": bans}, "done"),
+    ]
+    for extra, phase in cases:
+        body = {"our_team": a, "their_team": b, **extra}
+        status, _, raw = call(app, "POST", "/v1/draft/story", body)
+        assert status == 200, raw
+        out = json.loads(raw)
+        assert out["phase"] == phase
+        assert out["headline"] and out["lead"]
+        story = out["story"]
+        assert len(story) <= 5
+        scores = [i["score"] for i in story]
+        assert scores == sorted(scores, reverse=True)
+        used = {p["champion"] for p in extra["ours"] + extra["theirs"]} | set(extra["bans"])
+        for i in story + out["quiet"]:
+            assert i["evidence"]["rows"] and i["evidence"]["method"] and i["action"]
+            assert i["low_data"] == (i["n"] is not None and i["n"] < 10)
+            assert "you must" not in (i["headline"] + i["action"]).lower()
+            if i["kind"] in ("ban", "their_ban", "answer", "protect"):
+                assert i["champion"] not in used  # never ban or suggest a champion already taken
+            if i["kind"] == "their_ban":
+                assert 0 < i["baseline"] < i["value"]  # compared with the league ban rate, not 0
+    bad = {"our_team": a, "their_team": b, "bans": ["NotAChampion"]}
+    assert call(app, "POST", "/v1/draft/story", bad)[0] == 422
+
+
+def test_draft_story_their_ban_card_compares_with_the_league_ban_rate():
+    from stratejaiz.advise.insights import score_of
+
+    # 18% of their games vs a 6% league rate on 142 games: a 12-point gap (effect 1.2).
+    s = score_of(0.18, 0.06, 142, 10.0, 0.10)
+    assert abs(s["effect"] - 1.2) < 1e-6
+    # Against a 0% baseline the same habit would rank as effect 1.8: the league rate matters.
+    assert score_of(0.18, 0.0, 142, 10.0, 0.10)["score"] > s["score"]
+
+
+# -- Team scorecard (D-126, /v1/teams/{id}/scorecard) ---------------------------------------
+
+
+def test_scorecard_percentile_counts_ties_half_and_sits_in_the_middle_when_alone():
+    from stratejaiz.advise.scorecard import percentile
+
+    assert percentile(5.0, [1.0, 2.0, 3.0, 9.0]) == 0.75  # 3 of 4 below
+    assert percentile(3.0, [1.0, 3.0, 3.0, 9.0]) == 0.5  # 1 below + 2 ties x 0.5 = 2 of 4
+    assert percentile(0.0, [1.0, 2.0]) == 0.0
+    assert percentile(7.0, []) == 0.5  # nothing to compare: the middle, not the top
+
+
+@pytest.mark.skipif(not HAS_MODELS, reason="var/ artefacts not built")
+def test_scorecard_has_five_areas_with_n_and_overall_is_their_mean(real_app):
+    app, ctx, (a, _b) = real_app
+    status, _, raw = call(app, "GET", f"/v1/teams/{a}/scorecard")
+    assert status == 200, raw
+    out = json.loads(raw)
+    keys = [x["key"] for x in out["areas"]]
+    assert keys == ["early", "objectives", "teamfights", "vision", "comfort"]
+    scored = [x["percentile"] for x in out["areas"] if x["percentile"] is not None]
+    assert scored and all(0 <= p <= 100 for p in scored)
+    assert out["overall"] == round(sum(scored) / len(scored))
+    for x in out["areas"]:
+        assert x["n"] >= 0 and x["method"] and x["display"]
+        assert x["low_data"] == (x["n"] < 10)
+    # The team itself is never in its own comparison pool: the best early-game team scores 100.
+    ident = ctx.table("team_identity").filter(ctx.table("team_identity")["n"] >= 10)
+    best = ident.sort("gd15", descending=True)["team_id"][0]
+    top = json.loads(call(app, "GET", f"/v1/teams/{best}/scorecard")[2])
+    assert top["areas"][0]["percentile"] == 100
+    assert call(app, "GET", "/v1/teams/nope/scorecard")[0] == 422
+
+
+# -- Draft coach (D-127, draft_responses + /v1/draft/coach) ---------------------------------
+
+
+def test_draft_responses_count_only_the_teams_next_pick_after_the_opponents_pick():
+    from types import SimpleNamespace
+
+    from stratejaiz.stats.draft import draft_responses_table
+
+    rows = [  # game, seq, team, champion
+        ("g1", 7, "A", "Taliyah"),
+        ("g1", 8, "B", "Azir"),
+        ("g1", 9, "B", "Vi"),
+        ("g1", 10, "A", "Gnar"),
+        ("g2", 7, "B", "Corki"),
+        ("g2", 8, "A", "Taliyah"),
+        ("g2", 9, "B", "Azir"),
+        ("g3", 7, "B", "Azir"),
+        ("g3", 8, "A", "Taliyah"),
+        ("g3", 9, "B", "Sion"),
+    ]
+    draft = pl.DataFrame(
+        {
+            "game_id": [r[0] for r in rows],
+            "seq": [r[1] for r in rows],
+            "team_id": [r[2] for r in rows],
+            "action": ["pick"] * len(rows),
+            "champion": [r[3] for r in rows],
+        }
+    )
+    out = draft_responses_table(SimpleNamespace(draft=draft))
+    b = {
+        r["champion"]: r
+        for r in out.filter(
+            pl.col("team_id") == "B", pl.col("opp_champion") == "Taliyah"
+        ).to_dicts()
+    }
+    # g1 -> Azir, g2 -> Azir, g3 -> Sion; Azir picked BEFORE Taliyah in g3 never counts.
+    assert {c: r["picks"] for c, r in b.items()} == {"Azir": 2, "Sion": 1}
+    assert all(r["n"] == 3 for r in b.values())
+    a = out.filter(pl.col("team_id") == "A", pl.col("opp_champion") == "Azir").to_dicts()
+    # A faced Azir in g1 (next pick Gnar) and g3 (next pick Taliyah): two games, one each.
+    assert sorted((r["champion"], r["picks"], r["n"]) for r in a) == [
+        ("Gnar", 1, 2),
+        ("Taliyah", 1, 2),
+    ]
+
+
+def test_coach_order_follows_the_pro_pick_order_for_each_side():
+    from stratejaiz.advise.draft_coach import order_for
+
+    assert order_for("blue") == [
+        "ours",
+        "theirs",
+        "theirs",
+        "ours",
+        "ours",
+        "theirs",
+        "theirs",
+        "ours",
+        "ours",
+        "theirs",
+    ]
+    assert order_for("red") == [
+        "theirs",
+        "ours",
+        "ours",
+        "theirs",
+        "theirs",
+        "ours",
+        "ours",
+        "theirs",
+        "theirs",
+        "ours",
+    ]
+
+
+@pytest.mark.skipif(not HAS_MODELS, reason="var/ artefacts not built")
+def test_coach_steps_give_options_answers_and_never_suggest_a_taken_champion(real_app):
+    app, ctx, (a, b) = real_app
+    _ours, theirs = _real_comps(ctx)
+    status, _, raw = call(app, "POST", "/v1/draft/coach", {"our_team": a, "their_team": b})
+    assert status == 200, raw
+    s0 = json.loads(raw)
+    assert s0["step"] == 0 and s0["who"] == "ours" and 1 <= len(s0["options"]) <= 3
+    deltas = [o["delta"] for o in s0["options"]]
+    assert deltas == sorted(deltas, reverse=True)
+    first = s0["options"][0]
+    seq = [{"who": "ours", "champion": first["champion"], "role": first["role"]}]
+    s1 = json.loads(
+        call(app, "POST", "/v1/draft/coach", {"our_team": a, "their_team": b, "sequence": seq})[2]
+    )
+    assert s1["who"] == "theirs" and s1["usual"] and s1["answers"][0]["to"] == first["champion"]
+    for u in s1["usual"]:
+        assert u["champion"] != first["champion"] and 0 < u["share"] <= 1
+    for r in s1["answers"][0]["pool"]:
+        assert r["n"] >= 10 and r["p"] > 0.5  # lane rule: 10+ games, winning record
+    for r in s1["answers"][0]["responses"] + s1["answers"][0]["pool"]:
+        # every answer row says how much our chance moves if they pick it
+        assert isinstance(r["delta"], float) and -1 < r["delta"] < 1
+    bad = {
+        "our_team": a,
+        "their_team": b,
+        "sequence": [{"who": "theirs", "champion": theirs[0]["champion"], "role": "top"}],
+    }
+    assert call(app, "POST", "/v1/draft/coach", bad)[0] == 422  # not their turn at B1 on blue
+
+
+# -- Most played lineup (D-131) -------------------------------------------------------------
+
+
+def test_most_played_lineup_ranks_by_games_then_wins_not_by_win_rate():
+    from types import SimpleNamespace
+
+    from stratejaiz.advise.usage import likely_lineup, most_played_lineup
+    from stratejaiz.settings import UsageSettings
+
+    trc = pl.DataFrame(
+        {
+            "team_id": ["F"] * 5,
+            "patch": ["16.1"] * 5,
+            "role": ["top", "top", "top", "mid", "mid"],
+            "champion": ["Camille", "Aatrox", "Gwen", "Ahri", "Taliyah"],
+            "picks": [3, 6, 6, 9, 8],
+            "wins": [3, 4, 2, 6, 6],
+        }
+    )
+    stats = pl.DataFrame(
+        {
+            "patch": ["16.1"] * 5,
+            "champion": ["Camille", "Aatrox", "Gwen", "Ahri", "Taliyah"],
+            "picks": [100] * 5,
+            "wins": [70, 50, 50, 50, 50],
+        }
+    )
+    tables = {"team_role_champions": trc, "champion_stats": stats}
+    usage_settings = UsageSettings(weight_win_rate=0.6, prior_games=10, games_cap=20, min_games=3)
+    ctx = SimpleNamespace(
+        table=lambda name: tables[name], settings=SimpleNamespace(usage=usage_settings)
+    )
+    played = {r["role"]: r["champion"] for r in most_played_lineup(ctx, "F", None, set())}
+    # Aatrox and Gwen tie on 6 games; Aatrox wins it on wins (4 vs 2). Camille 3/3 never leads.
+    assert played["top"] == "Aatrox" and played["mid"] == "Ahri"
+    best = {r["role"]: r["champion"] for r in likely_lineup(ctx, "F", None, set())}
+    assert best["top"] == "Camille"  # the usage score still rewards the 3/3 record ("best record")
+
+
+# -- Heroes insights (D-132) ----------------------------------------------------------------
+
+
+@pytest.mark.skipif(not HAS_MODELS, reason="var/ artefacts not built")
+def test_heroes_insights_rank_champion_cards_and_comfort_leaves_gameplay(real_app):
+    app, ctx, (a, b) = real_app
+    ours, theirs = _real_comps(ctx)
+    body = {"our_team": a, "their_team": b, "ours": ours, "theirs": theirs}
+    heroes = json.loads(call(app, "POST", "/v1/insights", {**body, "scope": "heroes"})[2])
+    story = heroes["story"]
+    assert 1 <= len(story) <= 5
+    scores = [i["score"] for i in story]
+    assert scores == sorted(scores, reverse=True)
+    kinds = {i["kind"] for i in story + heroes["quiet"]}
+    assert kinds <= {
+        "comfort",
+        "most_played",
+        "best_record",
+        "one_trick",
+        "pool_depth",
+        "banned_vs",
+    }
+    for i in story + heroes["quiet"]:
+        assert i["champion"] and i["evidence"]["rows"] and i["evidence"]["method"]
+        assert i["low_data"] == (i["n"] is not None and i["n"] < 10)
+    gameplay = json.loads(call(app, "POST", "/v1/insights", {**body, "scope": "opponent"})[2])
+    assert all(i["kind"] != "comfort" for i in gameplay["story"] + gameplay["quiet"])
+
+
+def test_most_played_card_compares_the_top_share_with_an_even_spread():
+    from types import SimpleNamespace
+
+    from stratejaiz.advise.hero_insights import _most_played
+
+    pool = pl.DataFrame(
+        {
+            "team_id": ["F"] * 3,
+            "role": ["mid"] * 3,
+            "champion": ["Ahri", "Taliyah", "Sylas"],
+            "games": [9, 8, 4],
+            "wins": [6, 6, 3],
+        }
+    )
+    ctx = SimpleNamespace(settings=SimpleNamespace(usage=SimpleNamespace(prior_games=10)))
+    cards = _most_played(ctx, "F", "FURIA", 10.0, pool, 54)
+    mid = cards[0]
+    # Ahri 9 of 54 games (16.7%) vs an even spread of the 21 mid games over 3 champions (7/54 = 13%)
+    assert mid["champion"] == "Ahri"
+    assert mid["value"] == pytest.approx(9 / 54, abs=1e-4)
+    assert mid["baseline"] == pytest.approx((21 / 3) / 54, abs=1e-4)

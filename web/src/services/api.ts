@@ -18,6 +18,8 @@ export type InsightsOut = S["InsightsOut"];
 export type Insight = S["Insight"];
 export type ChampionLab = S["ChampionLabOut"];
 export type PickBuild = S["PickBuild"];
+export type DraftStory = S["DraftStoryOut"];
+export type DraftInsight = S["DraftInsight"];
 export type GamePlanRequest = S["GamePlanRequest"];
 export type CounterRow = S["CounterRow"];
 export type Pick = S["Pick"];
@@ -80,8 +82,8 @@ export const api = {
   saveSettings: (body: SettingsIO) => request<SettingsOut>("PUT", "/v1/settings", body),
   resetSettings: () => request<SettingsOut>("POST", "/v1/settings/reset", {}),
   previewSettings: (body: S["PreviewRequest"], signal?: AbortSignal) => request<UsagePreview>("POST", "/v1/settings/preview", body, signal),
-  lineup: (team: string, patch: string | null, exclude: string[], signal?: AbortSignal) => {
-    const q: Record<string, string> = { team, exclude: exclude.join(",") };
+  lineup: (team: string, patch: string | null, exclude: string[], signal?: AbortSignal, rank: "usage" | "played" = "usage") => {
+    const q: Record<string, string> = { team, exclude: exclude.join(","), rank };
     if (patch) q.patch = patch;
     return request<Lineup>("GET", `/v1/draft/lineup?${new URLSearchParams(q).toString()}`, undefined, signal);
   },
@@ -100,6 +102,10 @@ export const api = {
   insights: (body: S["InsightsRequest"], signal?: AbortSignal) => request<InsightsOut>("POST", "/v1/insights", body, signal),
   lab: (champion: string, role: string, vs: string | null, signal?: AbortSignal) =>
     request<ChampionLab>("GET", `/v1/champions/${encodeURIComponent(champion)}/lab?${new URLSearchParams(vs ? { role, vs } : { role }).toString()}`, undefined, signal),
+  draftCoach: (body: S["CoachRequest"], signal?: AbortSignal) => request<S["CoachOut"]>("POST", "/v1/draft/coach", body, signal),
+  teamScorecard: (team: string, signal?: AbortSignal) =>
+    request<S["ScorecardOut"]>("GET", `/v1/teams/${encodeURIComponent(team)}/scorecard`, undefined, signal),
+  draftStory: (body: S["DraftStoryRequest"], signal?: AbortSignal) => request<DraftStory>("POST", "/v1/draft/story", body, signal),
   builds: (body: S["BuildsRequest"], signal?: AbortSignal) => request<S["BuildsOut"]>("POST", "/v1/champions/builds", body, signal),
   players: (body: S["DuelsRequest"], signal?: AbortSignal) => request<Duels>("POST", "/v1/match/players", body, signal),
   fights: (team: string, side: "blue" | "red", signal?: AbortSignal) =>

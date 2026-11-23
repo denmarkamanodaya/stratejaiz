@@ -1265,7 +1265,7 @@ class DuelsOut(BaseModel):
 class InsightsRequest(MatchRequest):
     """Match inputs plus the page: the opponent scouting story or our game plan."""
 
-    scope: Literal["opponent", "plan"] = "opponent"
+    scope: Literal["opponent", "plan", "heroes"] = "opponent"
 
 
 class Evidence(BaseModel):
@@ -1291,10 +1291,174 @@ class Insight(BaseModel):
     confidence: float
     score: float
     evidence: Evidence
+    champion: str | None = None  # the champion the card is about (Heroes insights)
+
+
+class DraftInsight(Insight):
+    """A draft story card: an insight plus the suggested option and the champion it is about."""
+
+    action: str
+    champion: str | None
+    them: bool
+
+
+class DraftStoryRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    our_team: str = Field(min_length=1, max_length=20)
+    their_team: str = Field(min_length=1, max_length=20)
+    side: Side = "blue"
+    ours: list[Pick] = Field(default_factory=list, max_length=5)
+    theirs: list[Pick] = Field(default_factory=list, max_length=5)
+    bans: list[str] = Field(default_factory=list, max_length=10)
+    series_picks: list[list[str]] = Field(default_factory=list, max_length=4)
+    patch: str | None = Field(default=None, max_length=10)
+
+
+class DraftStoryOut(BaseModel):
+    phase: Literal["ban1", "pick1", "ban2", "pick2", "done"]
+    phase_label: str
+    headline: str
+    lead: str
+    win_chance: float
+    start_wp: float
+    story: list[DraftInsight]
+    quiet: list[DraftInsight]
+
+
+class CoachPick(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    who: Literal["ours", "theirs"]
+    champion: str = Name
+    role: Role
+
+
+class CoachRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    our_team: str = Field(min_length=1, max_length=20)
+    their_team: str = Field(min_length=1, max_length=20)
+    side: Side = "blue"
+    sequence: list[CoachPick] = Field(default_factory=list, max_length=10)
+    series_picks: list[list[str]] = Field(default_factory=list, max_length=4)
+    patch: str | None = Field(default=None, max_length=10)
+
+
+class CoachReply(BaseModel):
+    """Our side of a lane: the pick we already have there, our best answer, or none."""
+
+    kind: Literal["holds", "answer", "none"]
+    champion: str | None
+    p: float | None = Field(description="our lane win chance (shrunk), 10+ games of the pairing")
+    n: int
+    blended: bool = Field(
+        default=False,
+        description="lane as the draft score counts it: pro "
+        "matchup games blended with both players' form (basis games in n)",
+    )
+
+
+class CoachResponse(BaseModel):
+    champion: str
+    picks: int = Field(description="times they picked it next after facing the champion")
+    n: int = Field(description="times they picked after facing the champion")
+    low_data: bool
+    role: str | None = None
+    reply: CoachReply | None = None
+    delta: float | None = Field(default=None, description="our win-chance change if they pick it")
+
+
+class CoachOption(BaseModel):
+    champion: str
+    role: Role
+    reason: Literal["beats", "comfort", "deny"]
+    vs: str | None = None
+    p: float | None = None
+    n: int | None = None
+    games: int | None = None
+    wins: int | None = None
+    share: float | None = None
+    delta: float = Field(description="win-chance change if we take it (vs their likely lane pick)")
+    vs_champion: str | None
+    their_answer: CoachResponse | None
+    faced: int
+
+
+class CoachUsual(BaseModel):
+    champion: str
+    role: Role
+    games: int
+    wins: int
+    share: float = Field(description="share of their games on it")
+    delta: float | None = None
+    vs: str | None = None
+    rare: bool = False
+    reply: CoachReply
+
+
+class CoachPoolRow(BaseModel):
+    champion: str
+    p: float
+    n: int
+    record: str | None
+    role: str
+    reply: CoachReply
+    delta: float | None = Field(default=None, description="our win-chance change if they pick it")
+
+
+class CoachAnswer(BaseModel):
+    to: str
+    role: str
+    faced: int
+    responses: list[CoachResponse]
+    pool: list[CoachPoolRow]
+
+
+class CoachDrift(BaseModel):
+    champion: str
+    role: str
+    share: float
+    games: int
+    usual: str | None
+
+
+class CoachOut(BaseModel):
+    step: int
+    label: str
+    who: Literal["ours", "theirs"] | None
+    order: list[Literal["ours", "theirs"]]
+    win_chance: float
+    start_wp: float
+    options: list[CoachOption]
+    threats: list[CoachUsual]
+    usual: list[CoachUsual]
+    answers: list[CoachAnswer]
+    drift: CoachDrift | None
+
+
+class ScoreArea(BaseModel):
+    key: Literal["early", "objectives", "teamfights", "vision", "comfort"]
+    label: str
+    value: float | None
+    display: str
+    league: float | None
+    league_display: str | None = None
+    percentile: int | None = Field(description="0-100 against teams with 10+ games")
+    n: int
+    low_data: bool
+    teams: int | None = None
+    method: str
+
+
+class ScorecardOut(BaseModel):
+    team_id: str
+    team: str
+    games: int
+    overall: int | None = Field(description="mean of the area percentiles (form, not a forecast)")
+    areas: list[ScoreArea]
+    low_data: bool
 
 
 class InsightsOut(BaseModel):
-    scope: Literal["opponent", "plan"]
+    scope: Literal["opponent", "plan", "heroes"]
     headline: str
     lead: str
     story: list[Insight]

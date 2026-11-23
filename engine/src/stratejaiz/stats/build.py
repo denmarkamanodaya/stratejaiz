@@ -144,6 +144,7 @@ def finalise(suff: dict[str, pl.DataFrame], s: Silver, ref_patch: str) -> dict[s
     g["draft_priority"] = draft.draft_priority_final(dsuff, tw)
     g["draft_priors"] = draft.draft_priors_final(dsuff, w, tw)
     g["player_pools"] = draft.player_pools_final(suff["player_pools"], pw)
+    g["draft_responses"] = draft.draft_responses_table(s)
     g["meta_context"] = draft.meta_context_final({k: suff[k] for k in baseline_keys})
     g["champion_profiles"] = profiles.champion_profiles_final(
         {k: suff[k] for k in ("profile_main", "profile_scaling")},

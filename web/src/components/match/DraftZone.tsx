@@ -6,6 +6,7 @@ import { DraftTabs } from "../draft/DraftTabs";
 import { TheirComfort } from "../draft/TheirComfort";
 import { DraftScore } from "../draft/DraftScore";
 import { Playbook } from "../draft/Playbook";
+import { DraftStory } from "./DraftStory";
 import { DraftSlots } from "../draft/DraftSlots";
 import { SeriesGrid } from "../draft/SeriesGrid";
 import { assignRoles, bansOf, emptyDraft, type GameDraft, isComplete, lockedBy, nextEmpty, ORDER, ownerOf,
@@ -159,6 +160,8 @@ export function DraftZone({ meta, setup, onSetup, onLab }: DraftZoneProps) {
 
   return (
     <>
+      <DraftStory ourTeam={setup.ourTeam} theirTeam={setup.theirTeam} side={draft.ourSide} draft={draft}
+        seriesPicks={setup.seriesPicks} patch={scopePatch} byRole={byRole} />
       <PatchLine team={setup.theirTeam} teamName={theirName} patch={scopePatch} onPatch={setPatch} bestOf={setup.bestOf}
         onBestOf={(bestOf) => onSetup({ ...setup, bestOf })} />
       <DraftScore ourTeam={setup.ourTeam} theirTeam={setup.theirTeam} patch={scopePatch} draft={draft}

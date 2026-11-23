@@ -104,3 +104,24 @@ def likely_lineup(
         {"role": role, **chosen[role]} if role in chosen else {"role": role, "champion": None}
         for role in ROLES
     ]
+
+
+def most_played_lineup(
+    ctx: Context, team_id: str, patch: str | None, blocked: set[str], s: UsageSettings | None = None
+) -> list[dict[str, Any]]:
+    """One champion per role by how often the team picked it there (D-131): most games first, then
+    wins, then usage score; no champion twice, none blocked. "Who they play" means what they pick
+    most; the usage-score lineup (likely_lineup) answers "what they play best"."""
+    rows = [r for r in scored(ctx, team_id, patch, s) if r["champion"] not in blocked]
+    rows.sort(key=lambda r: (-r["games"], -r["wins"], -r["score"]))
+    chosen: dict[str, dict[str, Any]] = {}
+    taken: set[str] = set()
+    for r in rows:
+        if r["role"] in chosen or r["champion"] in taken:
+            continue
+        chosen[r["role"]] = r
+        taken.add(r["champion"])
+    return [
+        {"role": role, **chosen[role]} if role in chosen else {"role": role, "champion": None}
+        for role in ROLES
+    ]

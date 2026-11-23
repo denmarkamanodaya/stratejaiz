@@ -2,7 +2,7 @@ import type { Insight, InsightsOut } from "../../services/api";
 import { useMounted } from "../studio/motion";
 
 /** Bar of the value against its baseline (tick), coloured by who the insight is about. */
-function Compare({ i }: { i: Insight }) {
+export function Compare({ i }: { i: Insight }) {
   const on = useMounted(i.id);
   const lo = Math.min(i.value, i.baseline);
   const hi = Math.max(i.value, i.baseline);

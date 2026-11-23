@@ -82,7 +82,7 @@
 .st-stand { margin-top: -16px; font-size: 14px; }
 .st-ladder { display: flex; flex-direction: column; }
 .st-lane { border-bottom: 1px solid var(--line); animation: st-rise 0.45s ease-out both; }
-.st-rung { width: 100%; display: grid; grid-template-columns: 52px 190px minmax(0, 1fr) 190px 120px; gap: 18px; align-items: center; padding: 14px 0; background: none; border: 0; text-align: left; color: inherit; }
+.st-rung { width: 100%; display: grid; grid-template-columns: 52px 190px minmax(0, 1fr) 190px 90px 120px; gap: 18px; align-items: center; padding: 14px 0; background: none; border: 0; text-align: left; color: inherit; }
 .st-rung:hover { background: color-mix(in srgb, var(--panel-2) 50%, transparent); }
 .st-role { font: 600 12px var(--f-body); letter-spacing: 0.12em; color: var(--muted); }
 .st-who { display: flex; align-items: center; gap: 10px; font-weight: 600; min-width: 0; }

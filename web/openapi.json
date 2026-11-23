@@ -644,6 +644,665 @@
     "title": "ChampionTeamsOut",
     "type": "object"
    },
+   "CoachAnswer": {
+    "properties": {
+     "faced": {
+      "title": "Faced",
+      "type": "integer"
+     },
+     "pool": {
+      "items": {
+       "$ref": "#/components/schemas/CoachPoolRow"
+      },
+      "title": "Pool",
+      "type": "array"
+     },
+     "responses": {
+      "items": {
+       "$ref": "#/components/schemas/CoachResponse"
+      },
+      "title": "Responses",
+      "type": "array"
+     },
+     "role": {
+      "title": "Role",
+      "type": "string"
+     },
+     "to": {
+      "title": "To",
+      "type": "string"
+     }
+    },
+    "required": [
+     "to",
+     "role",
+     "faced",
+     "responses",
+     "pool"
+    ],
+    "title": "CoachAnswer",
+    "type": "object"
+   },
+   "CoachDrift": {
+    "properties": {
+     "champion": {
+      "title": "Champion",
+      "type": "string"
+     },
+     "games": {
+      "title": "Games",
+      "type": "integer"
+     },
+     "role": {
+      "title": "Role",
+      "type": "string"
+     },
+     "share": {
+      "title": "Share",
+      "type": "number"
+     },
+     "usual": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Usual"
+     }
+    },
+    "required": [
+     "champion",
+     "role",
+     "share",
+     "games",
+     "usual"
+    ],
+    "title": "CoachDrift",
+    "type": "object"
+   },
+   "CoachOption": {
+    "properties": {
+     "champion": {
+      "title": "Champion",
+      "type": "string"
+     },
+     "delta": {
+      "description": "win-chance change if we take it (vs their likely lane pick)",
+      "title": "Delta",
+      "type": "number"
+     },
+     "faced": {
+      "title": "Faced",
+      "type": "integer"
+     },
+     "games": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Games"
+     },
+     "n": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "N"
+     },
+     "p": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "P"
+     },
+     "reason": {
+      "enum": [
+       "beats",
+       "comfort",
+       "deny"
+      ],
+      "title": "Reason",
+      "type": "string"
+     },
+     "role": {
+      "enum": [
+       "top",
+       "jungle",
+       "mid",
+       "bot",
+       "support"
+      ],
+      "title": "Role",
+      "type": "string"
+     },
+     "share": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Share"
+     },
+     "their_answer": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/CoachResponse"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "vs": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Vs"
+     },
+     "vs_champion": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Vs Champion"
+     },
+     "wins": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Wins"
+     }
+    },
+    "required": [
+     "champion",
+     "role",
+     "reason",
+     "delta",
+     "vs_champion",
+     "their_answer",
+     "faced"
+    ],
+    "title": "CoachOption",
+    "type": "object"
+   },
+   "CoachOut": {
+    "properties": {
+     "answers": {
+      "items": {
+       "$ref": "#/components/schemas/CoachAnswer"
+      },
+      "title": "Answers",
+      "type": "array"
+     },
+     "drift": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/CoachDrift"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "options": {
+      "items": {
+       "$ref": "#/components/schemas/CoachOption"
+      },
+      "title": "Options",
+      "type": "array"
+     },
+     "order": {
+      "items": {
+       "enum": [
+        "ours",
+        "theirs"
+       ],
+       "type": "string"
+      },
+      "title": "Order",
+      "type": "array"
+     },
+     "start_wp": {
+      "title": "Start Wp",
+      "type": "number"
+     },
+     "step": {
+      "title": "Step",
+      "type": "integer"
+     },
+     "threats": {
+      "items": {
+       "$ref": "#/components/schemas/CoachUsual"
+      },
+      "title": "Threats",
+      "type": "array"
+     },
+     "usual": {
+      "items": {
+       "$ref": "#/components/schemas/CoachUsual"
+      },
+      "title": "Usual",
+      "type": "array"
+     },
+     "who": {
+      "anyOf": [
+       {
+        "enum": [
+         "ours",
+         "theirs"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Who"
+     },
+     "win_chance": {
+      "title": "Win Chance",
+      "type": "number"
+     }
+    },
+    "required": [
+     "step",
+     "label",
+     "who",
+     "order",
+     "win_chance",
+     "start_wp",
+     "options",
+     "threats",
+     "usual",
+     "answers",
+     "drift"
+    ],
+    "title": "CoachOut",
+    "type": "object"
+   },
+   "CoachPick": {
+    "additionalProperties": false,
+    "properties": {
+     "champion": {
+      "maxLength": 40,
+      "minLength": 1,
+      "title": "Champion",
+      "type": "string"
+     },
+     "role": {
+      "enum": [
+       "top",
+       "jungle",
+       "mid",
+       "bot",
+       "support"
+      ],
+      "title": "Role",
+      "type": "string"
+     },
+     "who": {
+      "enum": [
+       "ours",
+       "theirs"
+      ],
+      "title": "Who",
+      "type": "string"
+     }
+    },
+    "required": [
+     "who",
+     "champion",
+     "role"
+    ],
+    "title": "CoachPick",
+    "type": "object"
+   },
+   "CoachPoolRow": {
+    "properties": {
+     "champion": {
+      "title": "Champion",
+      "type": "string"
+     },
+     "delta": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "our win-chance change if they pick it",
+      "title": "Delta"
+     },
+     "n": {
+      "title": "N",
+      "type": "integer"
+     },
+     "p": {
+      "title": "P",
+      "type": "number"
+     },
+     "record": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Record"
+     },
+     "reply": {
+      "$ref": "#/components/schemas/CoachReply"
+     },
+     "role": {
+      "title": "Role",
+      "type": "string"
+     }
+    },
+    "required": [
+     "champion",
+     "p",
+     "n",
+     "record",
+     "role",
+     "reply"
+    ],
+    "title": "CoachPoolRow",
+    "type": "object"
+   },
+   "CoachReply": {
+    "description": "Our side of a lane: the pick we already have there, our best answer, or none.",
+    "properties": {
+     "blended": {
+      "default": false,
+      "description": "lane as the draft score counts it: pro matchup games blended with both players' form (basis games in n)",
+      "title": "Blended",
+      "type": "boolean"
+     },
+     "champion": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Champion"
+     },
+     "kind": {
+      "enum": [
+       "holds",
+       "answer",
+       "none"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "n": {
+      "title": "N",
+      "type": "integer"
+     },
+     "p": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "our lane win chance (shrunk), 10+ games of the pairing",
+      "title": "P"
+     }
+    },
+    "required": [
+     "kind",
+     "champion",
+     "p",
+     "n"
+    ],
+    "title": "CoachReply",
+    "type": "object"
+   },
+   "CoachRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "our_team": {
+      "maxLength": 20,
+      "minLength": 1,
+      "title": "Our Team",
+      "type": "string"
+     },
+     "patch": {
+      "anyOf": [
+       {
+        "maxLength": 10,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Patch"
+     },
+     "sequence": {
+      "items": {
+       "$ref": "#/components/schemas/CoachPick"
+      },
+      "maxItems": 10,
+      "title": "Sequence",
+      "type": "array"
+     },
+     "series_picks": {
+      "items": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "maxItems": 4,
+      "title": "Series Picks",
+      "type": "array"
+     },
+     "side": {
+      "default": "blue",
+      "enum": [
+       "blue",
+       "red"
+      ],
+      "title": "Side",
+      "type": "string"
+     },
+     "their_team": {
+      "maxLength": 20,
+      "minLength": 1,
+      "title": "Their Team",
+      "type": "string"
+     }
+    },
+    "required": [
+     "our_team",
+     "their_team"
+    ],
+    "title": "CoachRequest",
+    "type": "object"
+   },
+   "CoachResponse": {
+    "properties": {
+     "champion": {
+      "title": "Champion",
+      "type": "string"
+     },
+     "delta": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "our win-chance change if they pick it",
+      "title": "Delta"
+     },
+     "low_data": {
+      "title": "Low Data",
+      "type": "boolean"
+     },
+     "n": {
+      "description": "times they picked after facing the champion",
+      "title": "N",
+      "type": "integer"
+     },
+     "picks": {
+      "description": "times they picked it next after facing the champion",
+      "title": "Picks",
+      "type": "integer"
+     },
+     "reply": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/CoachReply"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "role": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Role"
+     }
+    },
+    "required": [
+     "champion",
+     "picks",
+     "n",
+     "low_data"
+    ],
+    "title": "CoachResponse",
+    "type": "object"
+   },
+   "CoachUsual": {
+    "properties": {
+     "champion": {
+      "title": "Champion",
+      "type": "string"
+     },
+     "delta": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Delta"
+     },
+     "games": {
+      "title": "Games",
+      "type": "integer"
+     },
+     "rare": {
+      "default": false,
+      "title": "Rare",
+      "type": "boolean"
+     },
+     "reply": {
+      "$ref": "#/components/schemas/CoachReply"
+     },
+     "role": {
+      "enum": [
+       "top",
+       "jungle",
+       "mid",
+       "bot",
+       "support"
+      ],
+      "title": "Role",
+      "type": "string"
+     },
+     "share": {
+      "description": "share of their games on it",
+      "title": "Share",
+      "type": "number"
+     },
+     "vs": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Vs"
+     },
+     "wins": {
+      "title": "Wins",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "champion",
+     "role",
+     "games",
+     "wins",
+     "share",
+     "reply"
+    ],
+    "title": "CoachUsual",
+    "type": "object"
+   },
    "Comfort": {
     "properties": {
      "games": {
@@ -1292,6 +1951,123 @@
     "title": "DraftBoardOut",
     "type": "object"
    },
+   "DraftInsight": {
+    "description": "A draft story card: an insight plus the suggested option and the champion it is about.",
+    "properties": {
+     "action": {
+      "title": "Action",
+      "type": "string"
+     },
+     "base_label": {
+      "title": "Base Label",
+      "type": "string"
+     },
+     "baseline": {
+      "title": "Baseline",
+      "type": "number"
+     },
+     "big": {
+      "title": "Big",
+      "type": "string"
+     },
+     "category": {
+      "title": "Category",
+      "type": "string"
+     },
+     "champion": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Champion"
+     },
+     "confidence": {
+      "title": "Confidence",
+      "type": "number"
+     },
+     "effect": {
+      "title": "Effect",
+      "type": "number"
+     },
+     "evidence": {
+      "$ref": "#/components/schemas/Evidence"
+     },
+     "headline": {
+      "title": "Headline",
+      "type": "string"
+     },
+     "id": {
+      "title": "Id",
+      "type": "string"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "low_data": {
+      "title": "Low Data",
+      "type": "boolean"
+     },
+     "n": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "N"
+     },
+     "score": {
+      "title": "Score",
+      "type": "number"
+     },
+     "them": {
+      "title": "Them",
+      "type": "boolean"
+     },
+     "tone": {
+      "enum": [
+       "us",
+       "them",
+       "gold"
+      ],
+      "title": "Tone",
+      "type": "string"
+     },
+     "value": {
+      "title": "Value",
+      "type": "number"
+     }
+    },
+    "required": [
+     "id",
+     "kind",
+     "tone",
+     "category",
+     "big",
+     "headline",
+     "value",
+     "baseline",
+     "base_label",
+     "n",
+     "low_data",
+     "effect",
+     "confidence",
+     "score",
+     "evidence",
+     "champion",
+     "action",
+     "them"
+    ],
+    "title": "DraftInsight",
+    "type": "object"
+   },
    "DraftRequest": {
     "additionalProperties": false,
     "properties": {
@@ -1481,6 +2257,146 @@
      "their_team"
     ],
     "title": "DraftScoreRequest",
+    "type": "object"
+   },
+   "DraftStoryOut": {
+    "properties": {
+     "headline": {
+      "title": "Headline",
+      "type": "string"
+     },
+     "lead": {
+      "title": "Lead",
+      "type": "string"
+     },
+     "phase": {
+      "enum": [
+       "ban1",
+       "pick1",
+       "ban2",
+       "pick2",
+       "done"
+      ],
+      "title": "Phase",
+      "type": "string"
+     },
+     "phase_label": {
+      "title": "Phase Label",
+      "type": "string"
+     },
+     "quiet": {
+      "items": {
+       "$ref": "#/components/schemas/DraftInsight"
+      },
+      "title": "Quiet",
+      "type": "array"
+     },
+     "start_wp": {
+      "title": "Start Wp",
+      "type": "number"
+     },
+     "story": {
+      "items": {
+       "$ref": "#/components/schemas/DraftInsight"
+      },
+      "title": "Story",
+      "type": "array"
+     },
+     "win_chance": {
+      "title": "Win Chance",
+      "type": "number"
+     }
+    },
+    "required": [
+     "phase",
+     "phase_label",
+     "headline",
+     "lead",
+     "win_chance",
+     "start_wp",
+     "story",
+     "quiet"
+    ],
+    "title": "DraftStoryOut",
+    "type": "object"
+   },
+   "DraftStoryRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "bans": {
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 10,
+      "title": "Bans",
+      "type": "array"
+     },
+     "our_team": {
+      "maxLength": 20,
+      "minLength": 1,
+      "title": "Our Team",
+      "type": "string"
+     },
+     "ours": {
+      "items": {
+       "$ref": "#/components/schemas/Pick"
+      },
+      "maxItems": 5,
+      "title": "Ours",
+      "type": "array"
+     },
+     "patch": {
+      "anyOf": [
+       {
+        "maxLength": 10,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Patch"
+     },
+     "series_picks": {
+      "items": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "maxItems": 4,
+      "title": "Series Picks",
+      "type": "array"
+     },
+     "side": {
+      "default": "blue",
+      "enum": [
+       "blue",
+       "red"
+      ],
+      "title": "Side",
+      "type": "string"
+     },
+     "their_team": {
+      "maxLength": 20,
+      "minLength": 1,
+      "title": "Their Team",
+      "type": "string"
+     },
+     "theirs": {
+      "items": {
+       "$ref": "#/components/schemas/Pick"
+      },
+      "maxItems": 5,
+      "title": "Theirs",
+      "type": "array"
+     }
+    },
+    "required": [
+     "our_team",
+     "their_team"
+    ],
+    "title": "DraftStoryRequest",
     "type": "object"
    },
    "DragonsOut": {
@@ -2904,6 +3820,17 @@
       "title": "Category",
       "type": "string"
      },
+     "champion": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Champion"
+     },
      "confidence": {
       "title": "Confidence",
       "type": "number"
@@ -3000,7 +3927,8 @@
      "scope": {
       "enum": [
        "opponent",
-       "plan"
+       "plan",
+       "heroes"
       ],
       "title": "Scope",
       "type": "string"
@@ -3053,7 +3981,8 @@
       "default": "opponent",
       "enum": [
        "opponent",
-       "plan"
+       "plan",
+       "heroes"
       ],
       "title": "Scope",
       "type": "string"
@@ -6217,6 +7146,110 @@
     "title": "ScenarioRef",
     "type": "object"
    },
+   "ScoreArea": {
+    "properties": {
+     "display": {
+      "title": "Display",
+      "type": "string"
+     },
+     "key": {
+      "enum": [
+       "early",
+       "objectives",
+       "teamfights",
+       "vision",
+       "comfort"
+      ],
+      "title": "Key",
+      "type": "string"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "league": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "League"
+     },
+     "league_display": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "League Display"
+     },
+     "low_data": {
+      "title": "Low Data",
+      "type": "boolean"
+     },
+     "method": {
+      "title": "Method",
+      "type": "string"
+     },
+     "n": {
+      "title": "N",
+      "type": "integer"
+     },
+     "percentile": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "0-100 against teams with 10+ games",
+      "title": "Percentile"
+     },
+     "teams": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Teams"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     }
+    },
+    "required": [
+     "key",
+     "label",
+     "value",
+     "display",
+     "league",
+     "percentile",
+     "n",
+     "low_data",
+     "method"
+    ],
+    "title": "ScoreArea",
+    "type": "object"
+   },
    "ScorePart": {
     "properties": {
      "covered": {
@@ -6251,6 +7284,55 @@
      "n"
     ],
     "title": "ScorePart",
+    "type": "object"
+   },
+   "ScorecardOut": {
+    "properties": {
+     "areas": {
+      "items": {
+       "$ref": "#/components/schemas/ScoreArea"
+      },
+      "title": "Areas",
+      "type": "array"
+     },
+     "games": {
+      "title": "Games",
+      "type": "integer"
+     },
+     "low_data": {
+      "title": "Low Data",
+      "type": "boolean"
+     },
+     "overall": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "mean of the area percentiles (form, not a forecast)",
+      "title": "Overall"
+     },
+     "team": {
+      "title": "Team",
+      "type": "string"
+     },
+     "team_id": {
+      "title": "Team Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "team_id",
+     "team",
+     "games",
+     "overall",
+     "areas",
+     "low_data"
+    ],
+    "title": "ScorecardOut",
     "type": "object"
    },
    "ScoutRequest": {
@@ -8596,6 +9678,44 @@
     "summary": "Draft Board"
    }
   },
+  "/v1/draft/coach": {
+   "post": {
+    "operationId": "draft_coach_route_v1_draft_coach_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CoachRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CoachOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Draft Coach Route"
+   }
+  },
   "/v1/draft/lineup": {
    "get": {
     "operationId": "draft_lineup_v1_draft_lineup_get",
@@ -8635,6 +9755,20 @@
        "default": "",
        "maxLength": 2000,
        "title": "Exclude",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "rank",
+      "required": false,
+      "schema": {
+       "default": "usage",
+       "enum": [
+        "usage",
+        "played"
+       ],
+       "title": "Rank",
        "type": "string"
       }
      }
@@ -8757,6 +9891,44 @@
      }
     },
     "summary": "Draft Score"
+   }
+  },
+  "/v1/draft/story": {
+   "post": {
+    "operationId": "draft_story_route_v1_draft_story_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DraftStoryRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DraftStoryOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Draft Story Route"
    }
   },
   "/v1/dragons/{team_id}": {
@@ -9731,6 +10903,45 @@
      }
     },
     "summary": "State Advise"
+   }
+  },
+  "/v1/teams/{team_id}/scorecard": {
+   "get": {
+    "operationId": "team_scorecard_v1_teams__team_id__scorecard_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "team_id",
+      "required": true,
+      "schema": {
+       "title": "Team Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ScorecardOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Team Scorecard"
    }
   },
   "/v1/vision/{team_id}": {

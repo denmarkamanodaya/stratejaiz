@@ -265,8 +265,10 @@ def draft_score(
     series_picks: list[list[str]],
     patch: str | None = None,
     settings: Settings | None = None,
+    answers: bool = True,
 ) -> dict[str, Any]:
-    """Live score of the current (possibly partial) draft. `settings` previews unsaved values."""
+    """Live score of the current (possibly partial) draft. `settings` previews unsaved values;
+    `answers=False` skips the per-role best answers (the win chance does not use them)."""
     ctx.check_team(our_team)
     ctx.check_team(their_team)
     for p in [*ours, *theirs]:
@@ -319,7 +321,11 @@ def draft_score(
         if counted:
             lane_wins.append(lane["p_win"])
         enemy = theirs_c or (likely.get(role) if likely.get(role) not in blocked else None)
-        answer = _answer(ctx, role, enemy, blocked, our_roster.get(role), side) if enemy else None
+        answer = (
+            _answer(ctx, role, enemy, blocked, our_roster.get(role), side)
+            if enemy and answers
+            else None
+        )
         if theirs_c:
             enemy_count += 1
             # Covered only when OUR pick is favoured with a basis, not when an answer merely exists.
