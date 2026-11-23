@@ -24,6 +24,8 @@ by **Jan 11**. Rules summary: [`docs/05-rules-and-judging.md`](docs/05-rules-and
 
 ## Next step
 
+**Next (2026-11-23, owner):** further owner-led refinements (the owner plans to revisit the score computation), then PA (Turnaround). AWS deploy waits on the owner's profile and `.env` secrets; JetBrains evidence still needs real Junie / AI Assistant tasks (D-99). All work through D-109 is pushed (main at 45899d1).
+
 **2026-11-23 Lane estimates (D-109).** Thin matchups blend in player form; coverage judges our own pick; comfort-pick badge; Settings lane card. 136 tests, e2e 29/29.
 
 **2026-11-23 Usage score + Settings (D-108).** Quick-load lineups on the Draft Score; Settings screen with a live preview for the usage score. 133 tests, e2e 29/29.

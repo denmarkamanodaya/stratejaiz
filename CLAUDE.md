@@ -38,8 +38,10 @@ As of 2026-11-23: P0–P8 and PU (Coach Board redesign) done and running locally
 end-to-end checks green (26). Added after PU: Champions screen (D-100), team-by-champion records (D-101),
 desktop-only cleanup (D-102), Orgs screen (D-103), Draft analysis (D-104), basis-only scoring
 (D-105: lanes and counters need 10+ games of the pairing), picking from the Draft Score with board tabs
-(D-106) and the Draft legend (D-107). Screens in rail order:
-Champs, Orgs, Draft, Prep, Counter, Review. Open: more interface refinements (owner-led), PA (Turnaround),
+(D-106), the Draft legend (D-107), a central usage score with a Settings screen and quick-load lineups
+(D-108), and lane estimates that blend matchup games with player form, with designed tooltip cards (D-109).
+Tunable values live in `var/settings.json` (defaults in `engine/src/stratejaiz/settings.py`). Screens in rail order:
+Champs, Orgs, Draft, Prep, Counter, Review, Settings. Open: more interface refinements (owner-led), PA (Turnaround),
 AWS deploy (waits on the owner), P9, PR, P10. The phase table
 and next step are in `STATUS.md`. The plan is in `docs/`.
 
