@@ -1,11 +1,11 @@
 import { Icon, type IconName } from "../ui/Icon";
 
 export const SCREENS = [
+  { key: "champions", label: "Champs", title: "Champions" },
+  { key: "orgs", label: "Orgs", title: "Orgs" },
   { key: "prep", label: "Prep", title: "Match Prep" },
   { key: "draft", label: "Draft", title: "Draft Board" },
   { key: "counters", label: "Counter", title: "Counters" },
-  { key: "scout", label: "Scout", title: "Scouting" },
-  { key: "champions", label: "Champs", title: "Champions" },
   { key: "review", label: "Review", title: "Turnaround" },
 ] as const;
 export type Screen = (typeof SCREENS)[number]["key"];

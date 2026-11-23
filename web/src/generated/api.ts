@@ -208,6 +208,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/orgs/{team_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Org */
+        get: operations["org_v1_orgs__team_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{team_id}/h2h/{opp_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Org Matchup */
+        get: operations["org_matchup_v1_orgs__team_id__h2h__opp_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/plan/timeline": {
         parameters: {
             query?: never;
@@ -701,6 +735,33 @@ export interface components {
             /** Theirs */
             theirs: components["schemas"]["Pick"][];
         };
+        /** MatchupChampion */
+        MatchupChampion: {
+            /** Champion */
+            champion: string;
+            /** Picks */
+            picks: number;
+            /** Wins */
+            wins: number;
+        };
+        /** MatchupDetailOut */
+        MatchupDetailOut: {
+            /** Opp */
+            opp: string;
+            /** Opp Id */
+            opp_id: string;
+            /** Our Champions */
+            our_champions: components["schemas"]["MatchupChampion"][];
+            /** Patch */
+            patch: string | null;
+            /** Per Patch */
+            per_patch: components["schemas"]["PatchSplit"][];
+            summary: components["schemas"]["OrgSummary"];
+            /** Team Id */
+            team_id: string;
+            /** Their Champions */
+            their_champions: components["schemas"]["MatchupChampion"][];
+        };
         /** MetaOut */
         MetaOut: {
             /** Champion Images */
@@ -770,6 +831,129 @@ export interface components {
             /** Wp After */
             wp_after: number;
         };
+        /** OrgChampion */
+        OrgChampion: {
+            /** Champion */
+            champion: string;
+            /** N */
+            n: number;
+            /** Wins */
+            wins?: number | null;
+        };
+        /** OrgH2HRow */
+        OrgH2HRow: {
+            /** Avg Duration S */
+            avg_duration_s: number | null;
+            /** Avg Gd15 */
+            avg_gd15: number | null;
+            blue: components["schemas"]["SideCount"];
+            /** Deaths Per Game */
+            deaths_per_game: number | null;
+            /** First Baron Rate */
+            first_baron_rate: number | null;
+            /** First Dragon Rate */
+            first_dragon_rate: number | null;
+            /** Games */
+            games: number;
+            /** Gd15 N */
+            gd15_n: number;
+            /** Kills Per Game */
+            kills_per_game: number | null;
+            /** Losses */
+            losses: number;
+            /** Low Data */
+            low_data: boolean;
+            /** Opp */
+            opp: string;
+            /** Opp Id */
+            opp_id: string;
+            red: components["schemas"]["SideCount"];
+            /** Win Rate */
+            win_rate: number | null;
+            /** Wins */
+            wins: number;
+        };
+        /** OrgIdentity */
+        OrgIdentity: {
+            /** Blind Pick Share */
+            blind_pick_share: number | null;
+            /** Comeback Rate */
+            comeback_rate: number | null;
+            /** Dragon Share */
+            dragon_share: number | null;
+            /** Grub Share */
+            grub_share: number | null;
+            /** Lead Conversion */
+            lead_conversion: number | null;
+            /** N */
+            n: number;
+        };
+        /** OrgOut */
+        OrgOut: {
+            /** Bans */
+            bans: components["schemas"]["OrgChampion"][];
+            /** Head To Head */
+            head_to_head: components["schemas"]["OrgH2HRow"][];
+            identity: components["schemas"]["OrgIdentity"] | null;
+            /** Patch */
+            patch: string | null;
+            /** Patches */
+            patches: string[];
+            /** Picks */
+            picks: components["schemas"]["OrgChampion"][];
+            record: components["schemas"]["OrgSummary"];
+            /** Roster */
+            roster: components["schemas"]["OrgRosterRow"][];
+            /** Sides */
+            sides: {
+                [key: string]: components["schemas"]["OrgSummary"];
+            };
+            /** Signature Picks */
+            signature_picks: components["schemas"]["TeamChampionRow"][];
+            /** Team */
+            team: string;
+            /** Team Id */
+            team_id: string;
+        };
+        /** OrgRosterRow */
+        OrgRosterRow: {
+            /** Games */
+            games: number;
+            /** Player */
+            player: string;
+            /** Role */
+            role: string;
+        };
+        /**
+         * OrgSummary
+         * @description Record and form over a window; each rate's n is `games` (or `gd15_n` for gold at 15).
+         */
+        OrgSummary: {
+            /** Avg Duration S */
+            avg_duration_s: number | null;
+            /** Avg Gd15 */
+            avg_gd15: number | null;
+            /** Deaths Per Game */
+            deaths_per_game: number | null;
+            /** First Baron Rate */
+            first_baron_rate: number | null;
+            /** First Dragon Rate */
+            first_dragon_rate: number | null;
+            /** Games */
+            games: number;
+            /** Gd15 N */
+            gd15_n: number;
+            /** Kills Per Game */
+            kills_per_game: number | null;
+            /** Losses */
+            losses: number;
+            /** Low Data */
+            low_data: boolean;
+            /** Win Rate */
+            win_rate: number | null;
+            /** Wins */
+            wins: number;
+        };
         /** OurCard */
         OurCard: {
             /** Champion */
@@ -785,6 +969,15 @@ export interface components {
              */
             role: "top" | "jungle" | "mid" | "bot" | "support";
             safe_line: components["schemas"]["SafeLine"] | null;
+        };
+        /** PatchSplit */
+        PatchSplit: {
+            /** Games */
+            games: number;
+            /** Patch */
+            patch: string;
+            /** Wins */
+            wins: number;
         };
         /**
          * Pick
@@ -903,6 +1096,13 @@ export interface components {
         ScoutRequest: {
             /** Team */
             team: string;
+        };
+        /** SideCount */
+        SideCount: {
+            /** Games */
+            games: number;
+            /** Wins */
+            wins: number;
         };
         /** SituationalItem */
         SituationalItem: {
@@ -1526,6 +1726,73 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MetaOut"];
+                };
+            };
+        };
+    };
+    org_v1_orgs__team_id__get: {
+        parameters: {
+            query?: {
+                patch?: string | null;
+            };
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrgOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    org_matchup_v1_orgs__team_id__h2h__opp_id__get: {
+        parameters: {
+            query?: {
+                patch?: string | null;
+            };
+            header?: never;
+            path: {
+                team_id: string;
+                opp_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MatchupDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

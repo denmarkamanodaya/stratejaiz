@@ -30,7 +30,8 @@ export function defaultSetup(meta: Meta): SetupState {
     role, champion: meta.champions[role]?.[i] ?? "",
   }));
   return { ourTeam: String(teams[0]?.team_id ?? ""), theirTeam: String(teams[1]?.team_id ?? ""), side: "blue",
-    gameNumber: 1, ours: pick(0), theirs: pick(1), seriesPicks: [], series: [], draft: emptyDraft("blue"), bestOf: 5 };
+    gameNumber: 1, ours: pick(0), theirs: pick(1), seriesPicks: [], series: [], draft: emptyDraft("blue"), bestOf: 5,
+    orgTeam: String(teams[1]?.team_id ?? "") };
 }
 
 function loadSetup(meta: Meta): SetupState {

@@ -16,6 +16,8 @@ export interface SetupState {
   /** The game being drafted now. */
   draft: GameDraft;
   bestOf: 3 | 5;
+  /** Org shown on the Orgs screen; separate from the Match Prep opponent (D-103). */
+  orgTeam: string;
 }
 
 interface SetupProps {

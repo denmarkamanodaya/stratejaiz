@@ -10,14 +10,18 @@ import { CountersScreen } from "./screens/Counters";
 import { DraftBoardScreen } from "./screens/DraftBoard";
 import { loadSetup, MatchPrepScreen, saveSetup } from "./screens/MatchPrep";
 import { ReviewScreen } from "./screens/Review";
-import { ScoutingScreen } from "./screens/Scouting";
+import { OrgsScreen } from "./screens/Orgs";
 import { ApiError, api, type Meta } from "./services/api";
 
 const SHOW_N_KEY = "stratejaiz.showN";
 
+const LEGACY: Record<string, Screen> = { scout: "orgs" }; // old bookmarks keep working
+
+/** Screen from the URL hash; the first rail icon (Champions) when there is none. */
 const screenFromHash = (): Screen => {
-  const h = window.location.hash.slice(1);
-  return (SCREENS.find((s) => s.key === h)?.key ?? "prep") as Screen;
+  const raw = window.location.hash.slice(1);
+  const h = LEGACY[raw] ?? raw;
+  return (SCREENS.find((s) => s.key === h)?.key ?? SCREENS[0].key) as Screen;
 };
 
 function readShowN(): boolean {
@@ -60,8 +64,8 @@ export function App() {
   };
   const title = SCREENS.find((s) => s.key === screen)?.title ?? "";
   const exports = !setup ? [] : screen === "prep" ? [{ label: "Export", href: api.exportUrl("prep", "md", prepExportParams(setup)), file: "match-prep.md" }]
-    : screen === "scout" ? [{ label: "Export .md", href: api.exportUrl("scout", "md", { team: setup.theirTeam }), file: "scout.md" },
-      { label: "Export .csv", href: api.exportUrl("scout", "csv", { team: setup.theirTeam }), file: "scout.csv" }] : [];
+    : screen === "orgs" ? [{ label: "Export .md", href: api.exportUrl("scout", "md", { team: setup.orgTeam }), file: "org.md" },
+      { label: "Export .csv", href: api.exportUrl("scout", "csv", { team: setup.orgTeam }), file: "org.csv" }] : [];
 
   return (
     <ImagesContext.Provider value={meta ? imagesFrom(meta) : EMPTY_IMAGES}>
@@ -79,14 +83,17 @@ export function App() {
           </div>
           {error && <div className="error" role="alert">Could not reach the engine: {error}</div>}
           {!meta && !error && <div className="panel skeleton">Loading teams and champions…</div>}
-          {meta && setup && <MatchupStrip meta={meta} setup={setup} onSetup={setSetup} />}
+          {meta && setup && screen !== "orgs" && <MatchupStrip meta={meta} setup={setup} onSetup={setSetup} />}
           {meta && setup && screen === "prep" && <MatchPrepScreen meta={meta} setup={setup} />}
           {meta && setup && screen === "draft" && (
             <DraftBoardScreen meta={meta} setup={setup} onSetup={setSetup} onOpenPrep={() => { window.location.hash = "prep"; }} />
           )}
           {meta && setup && screen === "counters" && <CountersScreen meta={meta} locked={setup.seriesPicks.flat()} />}
-          {meta && setup && screen === "scout" && (
-            <ScoutingScreen meta={meta} team={setup.theirTeam} locked={setup.seriesPicks.flat()} onTeam={(t) => setSetup({ ...setup, theirTeam: t })} />
+          {meta && setup && screen === "orgs" && (
+            <OrgsScreen meta={meta} team={setup.orgTeam || setup.theirTeam} locked={setup.seriesPicks.flat()}
+              isOpponent={setup.theirTeam === (setup.orgTeam || setup.theirTeam)}
+              onTeam={(t) => setSetup({ ...setup, orgTeam: t })}
+              onSetOpponent={(t) => setSetup({ ...setup, theirTeam: t })} />
           )}
           {meta && screen === "champions" && <ChampionsScreen meta={meta} locked={setup?.seriesPicks.flat() ?? []} />}
           {screen === "review" && <ReviewScreen />}

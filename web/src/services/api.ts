@@ -14,6 +14,8 @@ export type Pick = S["Pick"];
 export type Role = Pick["role"];
 
 export type ChampionStats = S["ChampionStatsOut"];
+export type Org = S["OrgOut"];
+export type MatchupDetail = S["MatchupDetailOut"];
 export type ChampionRow = S["ChampionRow"];
 export type ChampionTeams = S["ChampionTeamsOut"];
 export type TeamChampionRow = S["TeamChampionRow"];
@@ -21,17 +23,6 @@ export type DraftBoard = S["DraftBoardOut"];
 export type BanOption = S["BanOption"];
 export type PickOption = S["PickOption"];
 
-/** Scout report fields the UI reads. */
-export interface ScoutReport {
-  team_id: string;
-  name: string;
-  roster: { role: string; player_name: string; games: number }[];
-  draft_priority: Record<string, { champion: string; rate: number; n: number }[]>;
-  identity: Record<string, unknown>[];
-  tendencies: Record<string, unknown>[];
-  head_to_head: { opponent: string | null; n: number; wins: number; wr: number }[];
-  signature_picks: S["TeamChampionRow"][];
-}
 
 export class ApiError extends Error {
   constructor(readonly status: number, readonly code: string, message: string) {
@@ -69,6 +60,10 @@ async function request<T>(method: "GET" | "POST", path: string, body?: unknown, 
 
 export const api = {
   meta: (signal?: AbortSignal) => request<Meta>("GET", "/v1/meta", undefined, signal),
+  org: (teamId: string, patch: string | null, signal?: AbortSignal) =>
+    request<Org>("GET", `/v1/orgs/${encodeURIComponent(teamId)}${patch ? `?${new URLSearchParams({ patch }).toString()}` : ""}`, undefined, signal),
+  orgMatchup: (teamId: string, oppId: string, patch: string | null, signal?: AbortSignal) =>
+    request<MatchupDetail>("GET", `/v1/orgs/${encodeURIComponent(teamId)}/h2h/${encodeURIComponent(oppId)}${patch ? `?${new URLSearchParams({ patch }).toString()}` : ""}`, undefined, signal),
   championTeams: (champion: string, patch: string | null, signal?: AbortSignal) =>
     request<ChampionTeams>("GET", `/v1/champions/${encodeURIComponent(champion)}/teams${patch ? `?${new URLSearchParams({ patch }).toString()}` : ""}`, undefined, signal),
   champions: (patch: string | null, signal?: AbortSignal) =>
@@ -82,7 +77,6 @@ export const api = {
     request<CounterRow[]>("POST", "/v1/counter", body, signal),
   draftBoard: (body: S["DraftRequest"], signal?: AbortSignal) =>
     request<DraftBoard>("POST", "/v1/draft/board", body, signal),
-  scout: (team: string, signal?: AbortSignal) => request<ScoutReport>("POST", "/v1/scout", { team }, signal),
   exportUrl: (kind: "prep" | "scout" | "draft", fmt: "md" | "csv", params: Record<string, string>) =>
     `${BASE}/v1/export/${kind}.${fmt}?${new URLSearchParams(params).toString()}`,
 };

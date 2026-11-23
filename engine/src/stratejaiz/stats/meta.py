@@ -135,3 +135,112 @@ def team_champion_stats_table(
         .with_columns(pl.col(c).fill_null(0).cast(pl.Int64) for c in counts)
         .sort(keys)
     )
+
+
+GD15_T = 900  # gold difference is read at 15:00 (frames are every 30 s)
+
+
+def _team_games(games: pl.DataFrame) -> pl.DataFrame:
+    """One row per team per game: team, opponent, side, win, patch and length."""
+    base = games.select(
+        "game_id", "patch", "duration_s", "winner_team_id", "blue_team_id", "red_team_id"
+    )
+    blue = base.select(
+        "game_id",
+        "patch",
+        "duration_s",
+        "winner_team_id",
+        pl.col("blue_team_id").alias("team_id"),
+        pl.col("red_team_id").alias("opp_id"),
+        pl.lit("blue").alias("side"),
+    )
+    red = base.select(
+        "game_id",
+        "patch",
+        "duration_s",
+        "winner_team_id",
+        pl.col("red_team_id").alias("team_id"),
+        pl.col("blue_team_id").alias("opp_id"),
+        pl.lit("red").alias("side"),
+    )
+    return pl.concat([blue, red]).with_columns(won=pl.col("team_id") == pl.col("winner_team_id"))
+
+
+def org_matchups_table(
+    games: pl.DataFrame,
+    participants: pl.DataFrame,
+    team_frames: pl.DataFrame,
+    objectives: pl.DataFrame,
+) -> pl.DataFrame:
+    """Per team, patch, opponent and side: games, wins, length, gold diff at 15, first dragon and
+    first Baron counts, kills and deaths (D-103). Sums, so any filter can be re-aggregated."""
+    tg = _team_games(games)
+    gold = team_frames.filter(pl.col("t") == GD15_T).select("game_id", "team_id", "gold")
+    gd15 = (
+        tg.select("game_id", "team_id", "opp_id")
+        .join(gold, on=["game_id", "team_id"])
+        .join(gold.rename({"team_id": "opp_id", "gold": "opp_gold"}), on=["game_id", "opp_id"])
+        .select("game_id", "team_id", (pl.col("gold") - pl.col("opp_gold")).alias("gd15"))
+    )
+    firsts = []
+    for name in ("dragon", "baron"):
+        first = (
+            objectives.filter(pl.col("objective") == name, pl.col("team_id").is_not_null())
+            .sort("clock_s")
+            .group_by("game_id")
+            .agg(pl.col("team_id").first().alias(f"first_{name}_team"))
+        )
+        firsts.append(first)
+    kd = participants.group_by("game_id", "team_id").agg(
+        pl.col("kills").sum().alias("kills"), pl.col("deaths").sum().alias("deaths")
+    )
+    rows = (
+        tg.join(gd15, on=["game_id", "team_id"], how="left")
+        .join(firsts[0], on="game_id", how="left")
+        .join(firsts[1], on="game_id", how="left")
+        .join(kd, on=["game_id", "team_id"], how="left")
+    )
+    return (
+        rows.group_by("team_id", "patch", "opp_id", "side")
+        .agg(
+            pl.len().cast(pl.Int64).alias("games"),
+            pl.col("won").cast(pl.Int64).sum().alias("wins"),
+            pl.col("duration_s").sum().cast(pl.Float64).alias("duration_s_sum"),
+            pl.col("gd15").sum().cast(pl.Float64).alias("gd15_sum"),
+            pl.col("gd15").is_not_null().cast(pl.Int64).sum().alias("gd15_n"),
+            (pl.col("first_dragon_team") == pl.col("team_id"))
+            .cast(pl.Int64)
+            .sum()
+            .alias("first_dragon"),
+            (pl.col("first_baron_team") == pl.col("team_id"))
+            .cast(pl.Int64)
+            .sum()
+            .alias("first_baron"),
+            pl.col("kills").sum().cast(pl.Int64).alias("kills_sum"),
+            pl.col("deaths").sum().cast(pl.Int64).alias("deaths_sum"),
+        )
+        .sort("team_id", "patch", "opp_id", "side")
+    )
+
+
+def org_rosters_table(games: pl.DataFrame, participants: pl.DataFrame) -> pl.DataFrame:
+    """Games per team, patch, role and player: the roster each org fielded per patch (D-103)."""
+    return (
+        participants.join(games.select("game_id", "patch"), on="game_id")
+        .group_by("team_id", "patch", "role", "player_id", "player_name")
+        .agg(pl.len().cast(pl.Int64).alias("games"))
+        .sort("team_id", "patch", "role", "games", descending=[False, False, False, True])
+    )
+
+
+def h2h_champions_table(games: pl.DataFrame, participants: pl.DataFrame) -> pl.DataFrame:
+    """Per team, opponent, patch and champion: the team's picks and wins in that matchup (D-103)."""
+    tg = _team_games(games).select("game_id", "team_id", "opp_id", "patch")
+    return (
+        participants.join(tg, on=["game_id", "team_id"])
+        .group_by("team_id", "opp_id", "patch", "champion")
+        .agg(
+            pl.len().cast(pl.Int64).alias("picks"), pl.col("won").cast(pl.Int64).sum().alias("wins")
+        )
+        .sort("team_id", "opp_id", "patch", "champion")
+    )

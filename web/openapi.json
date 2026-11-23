@@ -1342,6 +1342,92 @@
     "title": "MatchRequest",
     "type": "object"
    },
+   "MatchupChampion": {
+    "properties": {
+     "champion": {
+      "title": "Champion",
+      "type": "string"
+     },
+     "picks": {
+      "title": "Picks",
+      "type": "integer"
+     },
+     "wins": {
+      "title": "Wins",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "champion",
+     "picks",
+     "wins"
+    ],
+    "title": "MatchupChampion",
+    "type": "object"
+   },
+   "MatchupDetailOut": {
+    "properties": {
+     "opp": {
+      "title": "Opp",
+      "type": "string"
+     },
+     "opp_id": {
+      "title": "Opp Id",
+      "type": "string"
+     },
+     "our_champions": {
+      "items": {
+       "$ref": "#/components/schemas/MatchupChampion"
+      },
+      "title": "Our Champions",
+      "type": "array"
+     },
+     "patch": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Patch"
+     },
+     "per_patch": {
+      "items": {
+       "$ref": "#/components/schemas/PatchSplit"
+      },
+      "title": "Per Patch",
+      "type": "array"
+     },
+     "summary": {
+      "$ref": "#/components/schemas/OrgSummary"
+     },
+     "team_id": {
+      "title": "Team Id",
+      "type": "string"
+     },
+     "their_champions": {
+      "items": {
+       "$ref": "#/components/schemas/MatchupChampion"
+      },
+      "title": "Their Champions",
+      "type": "array"
+     }
+    },
+    "required": [
+     "team_id",
+     "opp_id",
+     "opp",
+     "patch",
+     "summary",
+     "per_patch",
+     "our_champions",
+     "their_champions"
+    ],
+    "title": "MatchupDetailOut",
+    "type": "object"
+   },
    "MetaOut": {
     "properties": {
      "champion_images": {
@@ -1533,6 +1619,485 @@
     "title": "OptionOut",
     "type": "object"
    },
+   "OrgChampion": {
+    "properties": {
+     "champion": {
+      "title": "Champion",
+      "type": "string"
+     },
+     "n": {
+      "title": "N",
+      "type": "integer"
+     },
+     "wins": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Wins"
+     }
+    },
+    "required": [
+     "champion",
+     "n"
+    ],
+    "title": "OrgChampion",
+    "type": "object"
+   },
+   "OrgH2HRow": {
+    "properties": {
+     "avg_duration_s": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Avg Duration S"
+     },
+     "avg_gd15": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Avg Gd15"
+     },
+     "blue": {
+      "$ref": "#/components/schemas/SideCount"
+     },
+     "deaths_per_game": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Deaths Per Game"
+     },
+     "first_baron_rate": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "First Baron Rate"
+     },
+     "first_dragon_rate": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "First Dragon Rate"
+     },
+     "games": {
+      "title": "Games",
+      "type": "integer"
+     },
+     "gd15_n": {
+      "title": "Gd15 N",
+      "type": "integer"
+     },
+     "kills_per_game": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Kills Per Game"
+     },
+     "losses": {
+      "title": "Losses",
+      "type": "integer"
+     },
+     "low_data": {
+      "title": "Low Data",
+      "type": "boolean"
+     },
+     "opp": {
+      "title": "Opp",
+      "type": "string"
+     },
+     "opp_id": {
+      "title": "Opp Id",
+      "type": "string"
+     },
+     "red": {
+      "$ref": "#/components/schemas/SideCount"
+     },
+     "win_rate": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Win Rate"
+     },
+     "wins": {
+      "title": "Wins",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "games",
+     "wins",
+     "losses",
+     "win_rate",
+     "avg_duration_s",
+     "avg_gd15",
+     "gd15_n",
+     "first_dragon_rate",
+     "first_baron_rate",
+     "kills_per_game",
+     "deaths_per_game",
+     "low_data",
+     "opp_id",
+     "opp",
+     "blue",
+     "red"
+    ],
+    "title": "OrgH2HRow",
+    "type": "object"
+   },
+   "OrgIdentity": {
+    "properties": {
+     "blind_pick_share": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Blind Pick Share"
+     },
+     "comeback_rate": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Comeback Rate"
+     },
+     "dragon_share": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Dragon Share"
+     },
+     "grub_share": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Grub Share"
+     },
+     "lead_conversion": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lead Conversion"
+     },
+     "n": {
+      "title": "N",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "lead_conversion",
+     "comeback_rate",
+     "grub_share",
+     "dragon_share",
+     "blind_pick_share",
+     "n"
+    ],
+    "title": "OrgIdentity",
+    "type": "object"
+   },
+   "OrgOut": {
+    "properties": {
+     "bans": {
+      "items": {
+       "$ref": "#/components/schemas/OrgChampion"
+      },
+      "title": "Bans",
+      "type": "array"
+     },
+     "head_to_head": {
+      "items": {
+       "$ref": "#/components/schemas/OrgH2HRow"
+      },
+      "title": "Head To Head",
+      "type": "array"
+     },
+     "identity": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/OrgIdentity"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "patch": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Patch"
+     },
+     "patches": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Patches",
+      "type": "array"
+     },
+     "picks": {
+      "items": {
+       "$ref": "#/components/schemas/OrgChampion"
+      },
+      "title": "Picks",
+      "type": "array"
+     },
+     "record": {
+      "$ref": "#/components/schemas/OrgSummary"
+     },
+     "roster": {
+      "items": {
+       "$ref": "#/components/schemas/OrgRosterRow"
+      },
+      "title": "Roster",
+      "type": "array"
+     },
+     "sides": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/OrgSummary"
+      },
+      "title": "Sides",
+      "type": "object"
+     },
+     "signature_picks": {
+      "items": {
+       "$ref": "#/components/schemas/TeamChampionRow"
+      },
+      "title": "Signature Picks",
+      "type": "array"
+     },
+     "team": {
+      "title": "Team",
+      "type": "string"
+     },
+     "team_id": {
+      "title": "Team Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "team_id",
+     "team",
+     "patch",
+     "patches",
+     "record",
+     "sides",
+     "roster",
+     "identity",
+     "picks",
+     "bans",
+     "signature_picks",
+     "head_to_head"
+    ],
+    "title": "OrgOut",
+    "type": "object"
+   },
+   "OrgRosterRow": {
+    "properties": {
+     "games": {
+      "title": "Games",
+      "type": "integer"
+     },
+     "player": {
+      "title": "Player",
+      "type": "string"
+     },
+     "role": {
+      "title": "Role",
+      "type": "string"
+     }
+    },
+    "required": [
+     "role",
+     "player",
+     "games"
+    ],
+    "title": "OrgRosterRow",
+    "type": "object"
+   },
+   "OrgSummary": {
+    "description": "Record and form over a window; each rate's n is `games` (or `gd15_n` for gold at 15).",
+    "properties": {
+     "avg_duration_s": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Avg Duration S"
+     },
+     "avg_gd15": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Avg Gd15"
+     },
+     "deaths_per_game": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Deaths Per Game"
+     },
+     "first_baron_rate": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "First Baron Rate"
+     },
+     "first_dragon_rate": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "First Dragon Rate"
+     },
+     "games": {
+      "title": "Games",
+      "type": "integer"
+     },
+     "gd15_n": {
+      "title": "Gd15 N",
+      "type": "integer"
+     },
+     "kills_per_game": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Kills Per Game"
+     },
+     "losses": {
+      "title": "Losses",
+      "type": "integer"
+     },
+     "low_data": {
+      "title": "Low Data",
+      "type": "boolean"
+     },
+     "win_rate": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Win Rate"
+     },
+     "wins": {
+      "title": "Wins",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "games",
+     "wins",
+     "losses",
+     "win_rate",
+     "avg_duration_s",
+     "avg_gd15",
+     "gd15_n",
+     "first_dragon_rate",
+     "first_baron_rate",
+     "kills_per_game",
+     "deaths_per_game",
+     "low_data"
+    ],
+    "title": "OrgSummary",
+    "type": "object"
+   },
    "OurCard": {
     "properties": {
      "champion": {
@@ -1615,6 +2180,29 @@
      "gank_risk"
     ],
     "title": "OurCard",
+    "type": "object"
+   },
+   "PatchSplit": {
+    "properties": {
+     "games": {
+      "title": "Games",
+      "type": "integer"
+     },
+     "patch": {
+      "title": "Patch",
+      "type": "string"
+     },
+     "wins": {
+      "title": "Wins",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "patch",
+     "games",
+     "wins"
+    ],
+    "title": "PatchSplit",
     "type": "object"
    },
    "Pick": {
@@ -1973,6 +2561,24 @@
      "team"
     ],
     "title": "ScoutRequest",
+    "type": "object"
+   },
+   "SideCount": {
+    "properties": {
+     "games": {
+      "title": "Games",
+      "type": "integer"
+     },
+     "wins": {
+      "title": "Wins",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "games",
+     "wins"
+    ],
+    "title": "SideCount",
     "type": "object"
    },
    "SituationalItem": {
@@ -3172,6 +3778,127 @@
      }
     },
     "summary": "Meta"
+   }
+  },
+  "/v1/orgs/{team_id}": {
+   "get": {
+    "operationId": "org_v1_orgs__team_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "team_id",
+      "required": true,
+      "schema": {
+       "title": "Team Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "patch",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 10,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Patch"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OrgOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Org"
+   }
+  },
+  "/v1/orgs/{team_id}/h2h/{opp_id}": {
+   "get": {
+    "operationId": "org_matchup_v1_orgs__team_id__h2h__opp_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "team_id",
+      "required": true,
+      "schema": {
+       "title": "Team Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "opp_id",
+      "required": true,
+      "schema": {
+       "title": "Opp Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "patch",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 10,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Patch"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MatchupDetailOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Org Matchup"
    }
   },
   "/v1/plan/timeline": {

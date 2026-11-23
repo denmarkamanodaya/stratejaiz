@@ -417,6 +417,94 @@ class ChampionTeamsOut(BaseModel):
     rows: list[TeamChampionRow]
 
 
+class OrgSummary(BaseModel):
+    """Record and form over a window; each rate's n is `games` (or `gd15_n` for gold at 15)."""
+
+    games: int
+    wins: int
+    losses: int
+    win_rate: float | None
+    avg_duration_s: float | None
+    avg_gd15: float | None
+    gd15_n: int
+    first_dragon_rate: float | None
+    first_baron_rate: float | None
+    kills_per_game: float | None
+    deaths_per_game: float | None
+    low_data: bool
+
+
+class SideCount(BaseModel):
+    games: int
+    wins: int
+
+
+class OrgH2HRow(OrgSummary):
+    opp_id: str
+    opp: str
+    blue: SideCount
+    red: SideCount
+
+
+class OrgRosterRow(BaseModel):
+    role: str
+    player: str
+    games: int
+
+
+class OrgChampion(BaseModel):
+    champion: str
+    n: int
+    wins: int | None = None
+
+
+class OrgIdentity(BaseModel):
+    lead_conversion: float | None
+    comeback_rate: float | None
+    grub_share: float | None
+    dragon_share: float | None
+    blind_pick_share: float | None
+    n: int
+
+
+class OrgOut(BaseModel):
+    team_id: str
+    team: str
+    patch: str | None
+    patches: list[str]
+    record: OrgSummary
+    sides: dict[str, OrgSummary]
+    roster: list[OrgRosterRow]
+    identity: OrgIdentity | None
+    picks: list[OrgChampion]
+    bans: list[OrgChampion]
+    signature_picks: list[TeamChampionRow]
+    head_to_head: list[OrgH2HRow]
+
+
+class PatchSplit(BaseModel):
+    patch: str
+    games: int
+    wins: int
+
+
+class MatchupChampion(BaseModel):
+    champion: str
+    picks: int
+    wins: int
+
+
+class MatchupDetailOut(BaseModel):
+    team_id: str
+    opp_id: str
+    opp: str
+    patch: str | None
+    summary: OrgSummary
+    per_patch: list[PatchSplit]
+    our_champions: list[MatchupChampion]
+    their_champions: list[MatchupChampion]
+
+
 class ChampionStatsOut(BaseModel):
     games: int
     patch: str | None

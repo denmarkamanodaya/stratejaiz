@@ -23,7 +23,7 @@ from fastapi.responses import (
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from stratejaiz.advise import champions, items, lanes, planning, scout, team_champions
+from stratejaiz.advise import champions, items, lanes, orgs, planning, scout, team_champions
 from stratejaiz.advise.context import ROLES, AdviceError, Context
 from stratejaiz.advise.match import check_match_inputs, match_prep
 from stratejaiz.advise.timeline import timeline_frames
@@ -40,7 +40,9 @@ from stratejaiz.api.schemas import (
     ItemClockRequest,
     MatchPrepOut,
     MatchRequest,
+    MatchupDetailOut,
     MetaOut,
+    OrgOut,
     PlanTimelineRequest,
     ScoutRequest,
     Side,
@@ -215,6 +217,16 @@ def create_app(
         champion: str, patch: str | None = Query(None, max_length=10)
     ) -> dict[str, Any]:
         return team_champions.teams_on_champion(ctx, champion, patch)
+
+    @app.get("/v1/orgs/{team_id}", response_model=OrgOut)
+    def org(team_id: str, patch: str | None = Query(None, max_length=10)) -> dict[str, Any]:
+        return orgs.org_report(ctx, team_id, patch)
+
+    @app.get("/v1/orgs/{team_id}/h2h/{opp_id}", response_model=MatchupDetailOut)
+    def org_matchup(
+        team_id: str, opp_id: str, patch: str | None = Query(None, max_length=10)
+    ) -> dict[str, Any]:
+        return orgs.matchup_detail(ctx, team_id, opp_id, patch)
 
     @app.post("/v1/match/prep", response_model=MatchPrepOut)
     def prep(body: MatchRequest) -> dict[str, Any]:

@@ -225,3 +225,61 @@ def test_team_champion_stats_split_own_bans_from_opponents_bans():
     assert rows[("A", "Vi")]["bans_by_team"] == 1
     assert rows[("C", "Vi")]["bans_against"] == 1  # A banned Vi in C's game
     assert rows[("A", "Azir")]["bans_against"] == 1  # B banned Azir in A's game
+
+
+def test_org_matchups_sum_games_gold_lead_and_first_objectives_per_side():
+    games = pl.DataFrame(
+        {
+            "game_id": ["G1", "G2"],
+            "patch": ["16.1", "16.1"],
+            "duration_s": [1800, 2400],
+            "winner_team_id": ["A", "B"],
+            "blue_team_id": ["A", "B"],
+            "red_team_id": ["B", "A"],
+        }
+    )
+    participants = pl.DataFrame(
+        {
+            "game_id": ["G1", "G1", "G2", "G2"],
+            "team_id": ["A", "B", "B", "A"],
+            "player_id": ["a1", "b1", "b1", "a1"],
+            "player_name": ["Ace", "Bee", "Bee", "Ace"],
+            "role": ["mid"] * 4,
+            "champion": ["Azir", "Ahri", "Ahri", "Azir"],
+            "won": [True, False, True, False],
+            "kills": [5, 2, 4, 1],
+            "deaths": [2, 5, 1, 4],
+        }
+    )
+    frames = pl.DataFrame(
+        {
+            "game_id": ["G1", "G1", "G2", "G2", "G1"],
+            "team_id": ["A", "B", "B", "A", "A"],
+            "t": [900, 900, 900, 900, 870],
+            "gold": [25000, 24000, 26000, 23500, 1],
+        }
+    )
+    objectives = pl.DataFrame(
+        {
+            "game_id": ["G1", "G1", "G2"],
+            "clock_s": [600, 400, 500],
+            "team_id": ["A", "B", "A"],
+            "objective": ["dragon", "dragon", "baron"],
+        }
+    )
+
+    rows = {
+        (r["team_id"], r["side"]): r
+        for r in meta.org_matchups_table(games, participants, frames, objectives).to_dicts()
+    }
+    rosters = meta.org_rosters_table(games, participants)
+
+    a_blue, a_red = rows[("A", "blue")], rows[("A", "red")]
+    assert (a_blue["games"], a_blue["wins"], a_red["wins"]) == (1, 1, 0)
+    assert a_blue["gd15_sum"] == 1000 and a_red["gd15_sum"] == -2500  # frame at 15:00 only
+    assert (
+        a_blue["first_dragon"] == 0 and rows[("B", "red")]["first_dragon"] == 1
+    )  # B took it first
+    assert a_red["first_baron"] == 1
+    assert (a_blue["kills_sum"], a_blue["deaths_sum"]) == (5, 2)
+    assert rosters.filter(pl.col("team_id") == "A")["games"].to_list() == [2]

@@ -519,3 +519,40 @@ def test_ban_options_carry_the_opponents_record_and_skip_locked_signatures(real_
     assert not {x["champion"] for x in board["ban_suggestions"]} & set(locked)
     assert all("team_picks" in x and "team_low_data" in x for x in board["ban_suggestions"])
     assert [s["champion"] for s in scout["signature_picks"]] == [s["champion"] for s in signatures]
+
+
+@pytest.mark.skipif(not HAS_MODELS, reason="var/ artefacts not built")
+def test_org_report_lists_every_opponent_and_a_patch_narrows_the_record(real_app):
+    app, ctx, (a, _) = real_app
+
+    status, _, raw = call(app, "GET", f"/v1/orgs/{a}")
+    org = json.loads(raw)
+    patch = org["patches"][0]
+    one = json.loads(call(app, "GET", f"/v1/orgs/{a}?patch={patch}")[2])
+    bad = call(app, "GET", f"/v1/orgs/{a}?patch=0.0")[0]
+    unknown = call(app, "GET", "/v1/orgs/nope")[0]
+
+    opponents = ctx.table("org_matchups").filter(pl.col("team_id") == a)["opp_id"].n_unique()
+    assert status == 200
+    assert org["record"]["games"] == sum(h["games"] for h in org["head_to_head"])
+    assert len(org["head_to_head"]) == opponents
+    assert org["record"]["wins"] + org["record"]["losses"] == org["record"]["games"]
+    assert 0 < one["record"]["games"] < org["record"]["games"] and one["identity"] is None
+    assert bad == 422 and unknown == 422
+
+
+@pytest.mark.skipif(not HAS_MODELS, reason="var/ artefacts not built")
+def test_matchup_detail_champions_never_exceed_the_matchup_games(real_app):
+    app, _, (a, _) = real_app
+    org = json.loads(call(app, "GET", f"/v1/orgs/{a}")[2])
+    opp = org["head_to_head"][0]
+
+    status, _, raw = call(app, "GET", f"/v1/orgs/{a}/h2h/{opp['opp_id']}")
+    detail = json.loads(raw)
+
+    assert status == 200
+    assert detail["summary"]["games"] == opp["games"]
+    assert sum(p["games"] for p in detail["per_patch"]) <= opp["games"]
+    assert all(
+        c["picks"] <= opp["games"] for c in detail["our_champions"] + detail["their_champions"]
+    )

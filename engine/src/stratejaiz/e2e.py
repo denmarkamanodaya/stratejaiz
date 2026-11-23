@@ -176,6 +176,18 @@ def run_checks(client: Client, password: str | None, auth_on: bool) -> list[Chec
         {"our_team": a, "their_team": b, "t": 900, "overrides": {"gold_diff": 1500}},
     )
     record("scout", "POST", "/v1/scout", {"team": b})
+    org = record(
+        "orgs",
+        "GET",
+        f"/v1/orgs/{b}",
+        validate=lambda o: (
+            None
+            if o["record"]["games"] == sum(h["games"] for h in o["head_to_head"])
+            else "record and head-to-head disagree"
+        ),
+    )
+    if org and org["head_to_head"]:
+        record("org h2h", "GET", f"/v1/orgs/{b}/h2h/{org['head_to_head'][0]['opp_id']}")
     stats = record(
         "champions",
         "GET",
