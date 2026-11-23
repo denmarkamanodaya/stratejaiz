@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+    "/v1/champions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Champion Stats */
+        get: operations["champion_stats_v1_champions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/counter": {
         parameters: {
             query?: never;
@@ -263,6 +280,44 @@ export interface components {
             role: "top" | "jungle" | "mid" | "bot" | "support";
             /** Situational */
             situational: components["schemas"]["SituationalItem"][];
+        };
+        /** ChampionRow */
+        ChampionRow: {
+            /** Ban Rate */
+            ban_rate: number;
+            /** Bans */
+            bans: number;
+            /** Champion */
+            champion: string;
+            /** Low Data */
+            low_data: boolean;
+            /** Main Role */
+            main_role: string | null;
+            /** Pick Rate */
+            pick_rate: number;
+            /** Picks */
+            picks: number;
+            /** Presence */
+            presence: number;
+            /** Role Picks */
+            role_picks: {
+                [key: string]: number;
+            };
+            /** Win Rate */
+            win_rate: number | null;
+            /** Wins */
+            wins: number;
+        };
+        /** ChampionStatsOut */
+        ChampionStatsOut: {
+            /** Games */
+            games: number;
+            /** Patch */
+            patch: string | null;
+            /** Patches */
+            patches: string[];
+            /** Rows */
+            rows: components["schemas"]["ChampionRow"][];
         };
         /** ComfortPick */
         ComfortPick: {
@@ -997,6 +1052,37 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    champion_stats_v1_champions_get: {
+        parameters: {
+            query?: {
+                patch?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChampionStatsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     counter_v1_counter_post: {
         parameters: {
             query?: never;

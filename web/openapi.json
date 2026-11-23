@@ -112,6 +112,127 @@
     "title": "BuildOut",
     "type": "object"
    },
+   "ChampionRow": {
+    "properties": {
+     "ban_rate": {
+      "title": "Ban Rate",
+      "type": "number"
+     },
+     "bans": {
+      "title": "Bans",
+      "type": "integer"
+     },
+     "champion": {
+      "title": "Champion",
+      "type": "string"
+     },
+     "low_data": {
+      "title": "Low Data",
+      "type": "boolean"
+     },
+     "main_role": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Main Role"
+     },
+     "pick_rate": {
+      "title": "Pick Rate",
+      "type": "number"
+     },
+     "picks": {
+      "title": "Picks",
+      "type": "integer"
+     },
+     "presence": {
+      "title": "Presence",
+      "type": "number"
+     },
+     "role_picks": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "title": "Role Picks",
+      "type": "object"
+     },
+     "win_rate": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Win Rate"
+     },
+     "wins": {
+      "title": "Wins",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "champion",
+     "main_role",
+     "role_picks",
+     "picks",
+     "wins",
+     "bans",
+     "pick_rate",
+     "ban_rate",
+     "presence",
+     "win_rate",
+     "low_data"
+    ],
+    "title": "ChampionRow",
+    "type": "object"
+   },
+   "ChampionStatsOut": {
+    "properties": {
+     "games": {
+      "title": "Games",
+      "type": "integer"
+     },
+     "patch": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Patch"
+     },
+     "patches": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Patches",
+      "type": "array"
+     },
+     "rows": {
+      "items": {
+       "$ref": "#/components/schemas/ChampionRow"
+      },
+      "title": "Rows",
+      "type": "array"
+     }
+    },
+    "required": [
+     "games",
+     "patch",
+     "patches",
+     "rows"
+    ],
+    "title": "ChampionStatsOut",
+    "type": "object"
+   },
    "ComfortPick": {
     "properties": {
      "champion": {
@@ -2295,6 +2416,53 @@
  },
  "openapi": "3.1.0",
  "paths": {
+  "/v1/champions": {
+   "get": {
+    "operationId": "champion_stats_v1_champions_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "patch",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 10,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Patch"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ChampionStatsOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Champion Stats"
+   }
+  },
   "/v1/counter": {
    "post": {
     "operationId": "counter_v1_counter_post",

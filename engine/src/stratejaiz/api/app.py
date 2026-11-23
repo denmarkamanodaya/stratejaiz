@@ -23,12 +23,13 @@ from fastapi.responses import (
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from stratejaiz.advise import items, lanes, planning, scout
+from stratejaiz.advise import champions, items, lanes, planning, scout
 from stratejaiz.advise.context import ROLES, AdviceError, Context
 from stratejaiz.advise.match import check_match_inputs, match_prep
 from stratejaiz.advise.timeline import timeline_frames
 from stratejaiz.api import auth, exports
 from stratejaiz.api.schemas import (
+    ChampionStatsOut,
     CounterRequest,
     CounterRow,
     DecisionOut,
@@ -203,6 +204,10 @@ def create_app(
             else "",
             **_image_maps(ctx),
         }
+
+    @app.get("/v1/champions", response_model=ChampionStatsOut)
+    def champion_stats(patch: str | None = Query(None, max_length=10)) -> dict[str, Any]:
+        return champions.champion_stats(ctx, patch)
 
     @app.post("/v1/match/prep", response_model=MatchPrepOut)
     def prep(body: MatchRequest) -> dict[str, Any]:

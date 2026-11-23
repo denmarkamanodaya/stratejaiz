@@ -371,6 +371,27 @@ class DraftBoardOut(BaseModel):
     note: str
 
 
+class ChampionRow(BaseModel):
+    champion: str
+    main_role: str | None
+    role_picks: dict[str, int]
+    picks: int
+    wins: int
+    bans: int
+    pick_rate: float
+    ban_rate: float
+    presence: float
+    win_rate: float | None
+    low_data: bool
+
+
+class ChampionStatsOut(BaseModel):
+    games: int
+    patch: str | None
+    patches: list[str]
+    rows: list[ChampionRow]
+
+
 class MetaOut(BaseModel):
     teams: list[dict[str, Any]]
     rosters: dict[str, dict[str, Any]]

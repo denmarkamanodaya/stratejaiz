@@ -176,6 +176,12 @@ def run_checks(client: Client, password: str | None, auth_on: bool) -> list[Chec
         {"our_team": a, "their_team": b, "t": 900, "overrides": {"gold_diff": 1500}},
     )
     record("scout", "POST", "/v1/scout", {"team": b})
+    record(
+        "champions",
+        "GET",
+        "/v1/champions",
+        validate=lambda c: None if c["rows"] and c["games"] else "no champion rows",
+    )
     series = [[champs["top"][0], champs["jungle"][0]], [champs["bot"][0]]]
     lock_set = {c for g in series for c in g}
 

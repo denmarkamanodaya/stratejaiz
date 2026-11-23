@@ -23,3 +23,24 @@
   .ctr { grid-template-columns: 24px 40px minmax(0, 1fr) 70px; }
   .ctr .bar { display: none; }
 }
+
+/* Champions */
+.champ-filters { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+.champ-table { display: grid; }
+.champ-row { display: grid; grid-template-columns: 34px 44px minmax(160px, 1fr) minmax(160px, 420px) 70px 80px 70px 70px; gap: 12px;
+  align-items: center; padding: 7px 8px; border-radius: 8px; }
+.champ-row:nth-child(even) { background: var(--panel-2); }
+.champ-row.head { font: 600 11px/1 var(--f-display); letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); background: none; }
+.champ-row .chip-img { width: 40px; height: 40px; }
+.champ-name { min-width: 0; display: grid; }
+.champ-name b { font-weight: 600; }
+.champ-name .sub { font-size: 12px; color: var(--muted); display: inline-flex; align-items: center; gap: 3px; }
+.champ-name .sub svg.i { width: 12px; height: 12px; }
+.champ-pick { display: grid; grid-template-columns: 54px minmax(0, 1fr); gap: 8px; align-items: center; }
+.champ-pick .meter i { background: var(--us); }
+.num.win { color: var(--good); }
+.num.loss { color: var(--bad); }
+@media (max-width: 860px) {
+  .champ-row { grid-template-columns: 28px 40px minmax(0, 1fr) 90px 56px 64px; }
+  .champ-row > :nth-child(5), .champ-row > :nth-child(6) { display: none; }
+}

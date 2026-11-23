@@ -24,6 +24,8 @@ by **Jan 11**. Rules summary: [`docs/05-rules-and-judging.md`](docs/05-rules-and
 
 ## Next step
 
+**2026-11-23 Champions screen (D-100).** New rail entry: every champion's pick/ban/presence/win rate with n over 1,735 games and 28 patches, filter by role/patch/name. 117 tests, e2e 21/21.
+
 **2026-11-23 PU done (D-99).** Coach Board redesign live locally: icon rail with #hash routes, topline (sample-size switch, theme, export), matchup strip with Edit lineup, Match Prep board (eval bar, dimmed minimap with portraits, Now card, ranked options, lane tiles, player rows, habits, sticky scrubber), restyled Draft Board, Counters, Scouting, Review placeholder. Chrome regression passed (scrub sends no timeline requests, marker jump, override, export, row detail, play, low-data badges stay visible with sample sizes hidden; D-96 draft flow end to end). 115 tests, e2e 20/20. Not checked: phone widths in a real browser (window resize was refused). Next: PA.
 
 **2026-11-23 P8 done.** Chrome click-through passed: draft game 1 -> Finish (10 locks) -> game 2 -> Send to Match Prep; enemy change recomputes in ~0.23 s (150 ms debounce + 72 ms request); scrubbing 0:00-35:00 sends no timeline/prep requests (decision options fetch once per decision point, cached); override, Export .md, Counters with locks, Scouting exports all 200. Two handoff bugs fixed (role order, off-meta champion in Setup). Deploy bundle 38 MB, 520 PNGs, no raw data; `scripts/e2e-image.sh` 20/20. Screenshots in `docs/screenshots/`. Override curve (D-98) and prep export game number fixed after review. Next: PU U1 in Junie (owner), Claude reviews.

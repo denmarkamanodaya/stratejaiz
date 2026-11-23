@@ -13,7 +13,7 @@ import pytest
 
 from stratejaiz.config import load_config
 from stratejaiz.model import silver as silver_model
-from stratejaiz.stats import core, curves, draft, lane
+from stratejaiz.stats import core, curves, draft, lane, meta
 
 
 def test_shrinkage_pulls_a_one_game_matchup_toward_the_prior():
@@ -164,3 +164,33 @@ def test_merging_two_halves_equals_the_batch_build(name, suff_fn, keys):
 
     assert merged.height == batch.height, name
     assert merged.equals(batch.cast(merged.schema)), name
+
+
+def test_champion_stats_count_picks_wins_bans_and_roles_per_patch():
+    games = pl.DataFrame({"game_id": ["G1", "G2", "G3"], "patch": ["16.1", "16.1", "16.2"]})
+    participants = pl.DataFrame(
+        {
+            "game_id": ["G1", "G1", "G2", "G3"],
+            "champion": ["Azir", "Vi", "Azir", "Azir"],
+            "role": ["mid", "jungle", "mid", "top"],
+            "won": [True, False, False, True],
+        }
+    )
+    actions = pl.DataFrame(
+        {
+            "game_id": ["G1", "G2", "G3", "G3"],
+            "action": ["ban", "ban", "ban", "pick"],
+            "champion": ["Vi", "Graves", "Vi", "Azir"],
+        }
+    )
+
+    stats = meta.champion_stats_table(games, participants, actions)
+    rows = {(r["patch"], r["champion"]): r for r in stats.to_dicts()}
+    per_patch = dict(meta.patch_games_table(games).rows())
+
+    assert (rows[("16.1", "Azir")]["picks"], rows[("16.1", "Azir")]["wins"]) == (2, 1)
+    assert rows[("16.1", "Azir")]["picks_mid"] == 2
+    assert (rows[("16.1", "Vi")]["picks"], rows[("16.1", "Vi")]["bans"]) == (1, 1)
+    assert (rows[("16.1", "Graves")]["picks"], rows[("16.1", "Graves")]["bans"]) == (0, 1)
+    assert rows[("16.2", "Azir")]["picks_top"] == 1
+    assert per_patch == {"16.1": 2, "16.2": 1}

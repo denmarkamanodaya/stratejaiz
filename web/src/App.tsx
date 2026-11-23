@@ -5,6 +5,7 @@ import { MatchupStrip } from "./components/shell/MatchupStrip";
 import { Rail, type Screen, SCREENS } from "./components/shell/Rail";
 import { Icon } from "./components/ui/Icon";
 import { prepExportParams } from "./lib/exports";
+import { ChampionsScreen } from "./screens/Champions";
 import { CountersScreen } from "./screens/Counters";
 import { DraftBoardScreen } from "./screens/DraftBoard";
 import { loadSetup, MatchPrepScreen, saveSetup } from "./screens/MatchPrep";
@@ -87,6 +88,7 @@ export function App() {
           {meta && setup && screen === "scout" && (
             <ScoutingScreen meta={meta} team={setup.theirTeam} onTeam={(t) => setSetup({ ...setup, theirTeam: t })} />
           )}
+          {meta && screen === "champions" && <ChampionsScreen meta={meta} locked={setup?.seriesPicks.flat() ?? []} />}
           {screen === "review" && <ReviewScreen />}
           <footer>
             Coaching tool built on pro match data: options with sample sizes, not orders. stratejaiz isn't endorsed by Riot Games

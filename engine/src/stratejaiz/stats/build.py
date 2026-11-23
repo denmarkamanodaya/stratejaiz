@@ -148,6 +148,8 @@ def finalise(suff: dict[str, pl.DataFrame], s: Silver, ref_patch: str) -> dict[s
     )
     g["teams"] = meta.teams_table(s)
     g["rosters"] = meta.rosters_table(s)
+    g["champion_stats"] = meta.champion_stats_table(s.games, s.participants, s.draft)
+    g["patch_games"] = meta.patch_games_table(s.games)
     return g
 
 

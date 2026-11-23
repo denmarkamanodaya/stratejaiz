@@ -63,3 +63,43 @@ def rosters_table(s: Silver) -> pl.DataFrame:
         .first()
         .sort("team_id", "role")
     )
+
+
+ROLE_COLUMNS = ("top", "jungle", "mid", "bot", "support")
+
+
+def champion_stats_table(
+    games: pl.DataFrame, participants: pl.DataFrame, draft_actions: pl.DataFrame
+) -> pl.DataFrame:
+    """Picks, wins and bans per champion and patch, plus picks per role (Champions screen).
+
+    Raw counts, not weighted: the screen shows "what pros did and how often", so a pick is one
+    game. Bans come from the draft actions; a champion banned but never picked has 0 picks.
+    """
+    patch = games.select("game_id", "patch")
+    picks = (
+        participants.join(patch, on="game_id")
+        .group_by("patch", "champion")
+        .agg(
+            pl.len().alias("picks"),
+            pl.col("won").cast(pl.Int64).sum().alias("wins"),
+            *[(pl.col("role") == r).cast(pl.Int64).sum().alias(f"picks_{r}") for r in ROLE_COLUMNS],
+        )
+    )
+    bans = (
+        draft_actions.filter(pl.col("action") == "ban", pl.col("champion").is_not_null())
+        .join(patch, on="game_id")
+        .group_by("patch", "champion")
+        .agg(pl.len().alias("bans"))
+    )
+    counts = ["picks", "wins", "bans", *[f"picks_{r}" for r in ROLE_COLUMNS]]
+    return (
+        picks.join(bans, on=["patch", "champion"], how="full", coalesce=True)
+        .with_columns(pl.col(c).fill_null(0).cast(pl.Int64) for c in counts)
+        .sort("patch", "champion")
+    )
+
+
+def patch_games_table(games: pl.DataFrame) -> pl.DataFrame:
+    """Games per patch: the denominator for pick, ban and presence rates."""
+    return games.group_by("patch").agg(pl.len().cast(pl.Int64).alias("games")).sort("patch")

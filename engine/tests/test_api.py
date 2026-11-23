@@ -455,3 +455,24 @@ def test_html_pages_are_never_served_from_a_stale_cache(tmp_path):
 
     assert page_headers.get("cache-control") == "no-cache"
     assert "cache-control" not in api_headers
+
+
+@pytest.mark.skipif(not HAS_MODELS, reason="var/ artefacts not built")
+def test_champion_stats_rates_add_up_and_a_patch_filter_narrows_them(real_app):
+    app, _, _ = real_app
+
+    status, _, raw = call(app, "GET", "/v1/champions")
+    full = json.loads(raw)
+    patch = full["patches"][0]
+    one = json.loads(call(app, "GET", f"/v1/champions?patch={patch}")[2])
+    bad_status, _, bad = call(app, "GET", "/v1/champions?patch=0.0")
+
+    picks = sum(r["picks"] for r in full["rows"])
+    assert status == 200
+    assert picks == 10 * full["games"]  # ten picks per game
+    assert all(
+        r["presence"] == round((r["picks"] + r["bans"]) / full["games"], 4) for r in full["rows"]
+    )
+    assert all(r["low_data"] == (r["picks"] < 10) for r in full["rows"])
+    assert 0 < one["games"] < full["games"] and one["patch"] == patch
+    assert bad_status == 422 and json.loads(bad)["error"]["code"] == "UNKNOWN_PATCH"
