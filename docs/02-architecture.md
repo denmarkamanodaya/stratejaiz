@@ -63,10 +63,10 @@ models as arguments, so they are testable with synthetic data.
 
 | Layer | Table | Grain | Main columns |
 |---|---|---|---|
-| bronze | `events` | event | series_id, game_id, seq, clock_s, type, actor_id, target_id, target_name, x, y |
-| bronze | `player_snapshots` | player × event | game_id, clock_s, player_id, team_id, side, champion, money, net_worth, total_gold, xp, kills, deaths, assists, x, y |
-| bronze | `draft` | draft action | game_id, seq, team_id, action, champion |
-| bronze | `final_box` | player × game | game_id, player_id, champion, K/D/A, total_gold, damage, vision_score |
+| bronze | `events` | event | series_id, game_id, seq, idx, event_id, clock_s, type, actor/target type + id, actor_team_id, target_name, x, y, in_base, target_x, target_y, assists (kills), reverted (undone purchases and their undo) |
+| bronze | `player_snapshots` | player × 10 s of game clock (merged full state) | game_id, clock_s, player_id, team_id, side, champion, money, net_worth, total_gold, xp, kills, deaths, assists, x, y |
+| bronze | `draft` | draft action | game_id, seq, team_id, action, champion, champion_id |
+| bronze | `final_box` | player × game | series_id, game_id, game_number, duration_s, team, side, won, player, participation, played (false = bench substitute), champion, K/D/A, total_gold, net_worth, xp, damage dealt/taken, vision_score, minion/neutral kills |
 | silver | `games` | game | game_id, series_id, patch, start, duration_s, blue/red team, winner |
 | silver | `participants` | player × game | game_id, team_id, side, player_id, champion, role, role_conf, won |
 | silver | `purchases` | purchase | game_id, player_id, clock_s, item, cost_est (undos removed) |

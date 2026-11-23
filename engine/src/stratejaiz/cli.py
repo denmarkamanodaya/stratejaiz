@@ -1,18 +1,26 @@
 """Command-line entry point and composition root: `stratejaiz build|train|eval|serve|demo`.
 
-Commands are skeletons in P0; each phase fills one in (STATUS.md).
+`build` runs the bronze layer (P1); silver and gold join it in P2-P4. Other commands are stubs
+until their phase (STATUS.md).
 """
 
 from __future__ import annotations
 
 import argparse
+import json
 import sys
+import time
 from collections.abc import Sequence
 
+import polars as pl
+
 from stratejaiz.config import Config, load_config
+from stratejaiz.ingest.build import build_bronze
+from stratejaiz.ingest.reconcile import reconcile
+from stratejaiz.sources.local_feed import LocalFeedSource
 
 COMMANDS: dict[str, str] = {
-    "build": "data repo -> var/bronze -> var/silver -> var/gold (P1-P4)",
+    "build": "data repo -> var/bronze (P1); silver and gold follow in P2-P4",
     "train": "var/gold -> var/models (P5)",
     "eval": "metrics -> docs/eval/ (P10)",
     "serve": "FastAPI on :8000 (P7)",
@@ -24,7 +32,10 @@ def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="stratejaiz", description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
     for name, help_text in COMMANDS.items():
-        sub.add_parser(name, help=help_text)
+        cmd = sub.add_parser(name, help=help_text)
+        if name == "build":
+            cmd.add_argument("--workers", type=int, default=4, help="worker processes (default 4)")
+            cmd.add_argument("--limit", type=int, default=None, help="first N series only")
     return parser
 
 
@@ -33,11 +44,41 @@ def _ensure_var(config: Config) -> None:
     config.var_dir.mkdir(parents=True, exist_ok=True)
 
 
+def _build(config: Config, workers: int, limit: int | None) -> int:
+    index = config.data_dir / "lol" / "series.csv"
+    if not index.exists():
+        print(f"stratejaiz build: no data at {config.data_dir} (set STL_DATA_DIR)", file=sys.stderr)
+        return 1
+    series = LocalFeedSource(config.data_dir).list_series()[:limit]
+    start = time.monotonic()
+    result = build_bronze(
+        series, config.var_dir, workers, lambda d, n: print(f"  bronze {d}/{n}", flush=True)
+    )
+    bronze = config.var_dir / "bronze"
+    final_box = pl.read_parquet(bronze / "final_box" / "*.parquet")
+    meta_games = pl.read_csv(config.data_dir / "meta" / "games.csv", infer_schema=False)
+    if limit is not None:
+        meta_games = meta_games.filter(pl.col("series_id").is_in([s.series_id for s in series]))
+    summary = reconcile(final_box, meta_games, result.reports)
+    (bronze / "report.json").write_text(json.dumps(summary, indent=1), encoding="utf-8")
+    print(
+        f"bronze: {result.built} built, {result.skipped} unchanged in "
+        f"{time.monotonic() - start:.1f}s; games {summary['bronze_games']} "
+        f"(meta {summary['meta_finished_games']}); K/D/A mismatches "
+        f"{summary['kda_mismatch_count']}/{summary['kda_players_checked'] * 3}; "
+        f"winner mismatches {len(summary['winner_mismatches_vs_meta'])}; "
+        f"report {bronze / 'report.json'}"
+    )
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Parse arguments, build config once, and run one command. Returns the exit code."""
     args = _parser().parse_args(argv)
     config = load_config()
     _ensure_var(config)
+    if args.command == "build":
+        return _build(config, args.workers, args.limit)
     print(f"stratejaiz {args.command}: not implemented yet ({COMMANDS[args.command]})")
     return 2
 

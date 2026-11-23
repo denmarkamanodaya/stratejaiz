@@ -7,8 +7,8 @@ by **Jan 11**. Rules summary: [`docs/05-rules-and-judging.md`](docs/05-rules-and
 
 | # | Phase | Target dates | Status | Doc |
 |---|---|---|---|---|
-| P0 | Foundations | Mon Nov 23 | Done, except owner items below | [phase-0](docs/phases/phase-0-foundations.md) |
-| P1 | Ingest → bronze | Nov 24–28 | Next | [phase-1](docs/phases/phase-1-ingest.md) |
+| P0 | Foundations | Mon Nov 23 | Done (commit `804520c`), except owner items below | [phase-0](docs/phases/phase-0-foundations.md) |
+| P1 | Ingest → bronze | Nov 24–28 | Done 2026-11-23 (early), except task 5 (Riot crawler, PR) | [phase-1](docs/phases/phase-1-ingest.md) |
 | P2 | Silver tables + role inference | Nov 29–Dec 4 | Planned | [phase-2](docs/phases/phase-2-silver-roles.md) |
 | P3 | Static data (Data Dragon) | Dec 1–3 (parallel) | Planned (allowed by Riot policy, D-31) | [phase-3](docs/phases/phase-3-static-data.md) |
 | P4 | Stats + champion profiles + opponent intelligence | Dec 5–11 | Planned | [phase-4](docs/phases/phase-4-stats.md) |
@@ -34,7 +34,19 @@ Owner items still open for P0 exit:
 2. Run the first Junie task and log it, plus the PyCharm setup, in `docs/jetbrains-log.md`.
 3. Fresh clones run `scripts/install-hooks.sh` once to install the data guard.
 
-Then P1 (ingest → bronze).
+P1 done 2026-11-23 (one day early). `uv run stratejaiz build` ingests all 745 series in ~20 s
+(4 workers) and re-runs in 0.1 s. Exit criteria:
+- 1,739 games (= `meta/games.csv` LoL rows; meta flags 2 as unfinished, but both feeds have a winner).
+- Replayed K/D/A = final snapshot for all 17,390 players (0 / 52,170 mismatches).
+- Exactly one winner per game; 0 winner mismatches against meta.
+- 6-player teams explained: bench substitutes with no champion (`played = false`). One game
+  (`3ac8f0c2…`, series 2782482) has 4 players filed under the wrong team versus its draft; it stays
+  in bronze and P2 excludes it (D-65).
+- Report: `var/bronze/report.json`.
+
+P1 task 5 (Riot crawler, phase PR) waits for Nov 28 and a fresh key from the owner.
+
+Next: P2 (silver tables + role inference).
 
 ## Cut order if behind
 

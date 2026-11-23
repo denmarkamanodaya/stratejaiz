@@ -67,6 +67,9 @@ Decisions (D-N) and pointers. Newest decisions at the bottom. Never renumber.
 | D-60 | 2026-11-23 | Build backend = `uv_build` (needed for the `stratejaiz` console script and the `engine/src` layout). Build-time only, from the uv project; outside the D-12 list, **approved by the owner 2026-11-23** | Owner |
 | D-61 | 2026-11-23 | The 7-day release-age rule is enforced by `[tool.uv] exclude-newer` in `pyproject.toml`; move the date forward deliberately when upgrading | P0; D-12 |
 | D-62 | 2026-11-23 | `.env` is loaded with `uv run --env-file .env`, not a dotenv library; `config.py` reads `os.environ` only | Keeps D-12 unchanged |
+| D-63 | 2026-11-23 | Bronze `player_snapshots` sample the merged full state at most once per 10 s of game clock; silver resamples to the 30 s grid | P1: GRID sends full state on ~2% of events |
+| D-64 | 2026-11-23 | Undone purchases are kept in bronze with `reverted = true` (both the purchase and the undo); silver drops them. Match by `revertedEventId`, fallback latest same player + item | Lossless bronze; every undo in the corpus matched by id |
+| D-65 | 2026-11-23 | Games whose `played` players per team are not 5 and 5 are excluded from silver, listed in the build report. Today: one game (series 2782482) with 4 players under the wrong team. **Confirmed by the owner 2026-11-23** | Data error in GRID; one game of 1,739 |
 | D-41 | 2026-11-21 | The Match Prep mock (`docs/design/match-prep-mock.html`) is the approved design: the shipped interface must match it exactly, with real data replacing the synthetic numbers | Owner: "I wanted the same exact interface once implemented" |
 
 ## Pointers

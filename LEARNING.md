@@ -2,6 +2,22 @@
 
 Gotchas found while working with the data, newest first. Add a dated entry whenever something costs time.
 
+## 2026-11-23: P1 ingest findings (all 745 LoL feeds)
+
+| Finding | Detail | Consequence |
+|---|---|---|
+| `seriesState` is usually partial | Full only when `includesFullState` is true (~2% of events, e.g. 59 of 3,303 in one series). Other events carry changed fields only (players present, most stats missing) | Merge partial states into a running state per game (teams/players by id). Reading `seriesState` raw gives empty snapshots |
+| Unplayed game slots | `seriesState.games` lists games never started (e.g. game 4 of a 3-0): 43 phantom games, clock 0, no winner | A game counts only after `series-started-game` |
+| Deaths without a champion killer | `team-killed-player` (73, executions) and `game-killed-player` (3) | Count them as deaths, never as kills |
+| Assists | The killer's `killAssistsReceivedFromPlayer` delta is unreliable for counting | Assisters = players whose `killAssistsGiven` rose across the kill event; exact against the final box |
+| Undo links | `player-!purchased-item` has `revertedEventId`; it matched every undo in the corpus | Revert by id; the same-item fallback is unused today |
+| Purchase target names | 91% of purchase targets carry the item name (corrects the 2026-11-20 note) | Inventory id→name map fills the rest |
+| Bench substitutes | Some teams list a 6th player with no champion and 0 gold (`inactive` or even `active`) | `played = champion present` |
+| One mislabelled game | Series 2782482, game `3ac8f0c2…`: 4 players filed under the other team versus the draft | Excluded from silver (D-65) |
+| meta vs feed | `meta/games.csv` marks 2 games unfinished, but their feeds have a winner | Trust the feed; report lists both |
+| Fountain | Purchases cluster in x, y < 1,000 (blue) and > 13,500 (red) | `model/zones.py` fountain boxes at 1,300 / 13,400 |
+| Speed | Whole corpus parses in ~20 s on 4 processes with orjson | No need for selective parsing |
+
 ## 2026-11-23: P0 setup gotchas
 
 - `.gitignore` already rejects `*.parquet`, so `git add` refuses it before the pre-commit hook runs.

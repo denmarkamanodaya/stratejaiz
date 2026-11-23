@@ -48,7 +48,7 @@ def test_streams_synthetic_envelopes_in_file_order(tmp_path):
     source = LocalFeedSource(tmp_path)
 
     [series] = source.list_series()
-    envelopes = list(source.iter_envelopes(series))
+    envelopes = list(source.iter_envelopes(series.series_id))
 
     assert series.series_id == "1"
     assert [e["sequenceNumber"] for e in envelopes] == [1, 2]
@@ -62,7 +62,7 @@ def test_reads_first_envelope_of_a_real_lol_feed():
     source = LocalFeedSource(load_config(os.environ).data_dir)
 
     series = source.list_series()[0]
-    first = next(source.iter_envelopes(series))
+    first = next(source.iter_envelopes(series.series_id))
 
     assert first.keys() >= ENVELOPE_KEYS
     assert first["seriesId"] == series.series_id
@@ -70,3 +70,20 @@ def test_reads_first_envelope_of_a_real_lol_feed():
         assert (
             event["type"] == f"{event['actor']['type']}-{event['action']}-{event['target']['type']}"
         )
+
+
+@pytest.mark.skipif(
+    not (load_config(os.environ).data_dir / "lol" / "series.csv").exists(),
+    reason="STL_DATA_DIR not present",
+)
+def test_real_series_reconciles_kda_and_has_one_winner_per_game():
+    from stratejaiz.ingest.transform import transform_series
+
+    source = LocalFeedSource(load_config(os.environ).data_dir)
+    series_id = source.list_series()[0].series_id
+
+    report = transform_series(series_id, source.iter_envelopes(series_id)).report
+
+    assert report["games"] >= 1
+    assert report["kda_mismatches"] == []
+    assert report["games_without_one_winner"] == []
