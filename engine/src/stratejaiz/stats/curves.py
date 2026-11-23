@@ -11,7 +11,7 @@ from stratejaiz.stats.inputs import Silver, completed_buys, lane_pairs, players
 GOLD_BIN = 100
 CLOCK_BIN = 30
 TIMELINE_END_S = 2100  # 35:00, the scrub timeline's last frame (docs/06-scrub-timeline.md)
-INVENTORY_CLASSES = ("completed", "boots")
+INVENTORY_CLASSES = ("completed", "boots", "starter", "support")
 BASIC_BOOTS_MAX_COST = 300
 CR = ["champion", "role"]
 

@@ -1,0 +1,42 @@
+### Match Prep (main report)
+POST {{base}}/v1/match/prep
+Content-Type: application/json
+
+{
+  "our_team": "{{our_team}}", "their_team": "{{their_team}}", "side": "blue",
+  "ours": [{"role": "top", "champion": "K'Sante"}, {"role": "jungle", "champion": "Xin Zhao"},
+           {"role": "mid", "champion": "Azir"}, {"role": "bot", "champion": "Ezreal"},
+           {"role": "support", "champion": "Rell"}],
+  "theirs": [{"role": "top", "champion": "Rumble"}, {"role": "jungle", "champion": "Vi"},
+             {"role": "mid", "champion": "Orianna"}, {"role": "bot", "champion": "Kalista"},
+             {"role": "support", "champion": "Alistar"}]
+}
+
+### Scrub timeline (71 frames), with a state override from 10:00
+POST {{base}}/v1/match/timeline
+Content-Type: application/json
+
+{
+  "our_team": "{{our_team}}", "their_team": "{{their_team}}", "side": "blue",
+  "ours": [{"role": "top", "champion": "K'Sante"}, {"role": "jungle", "champion": "Xin Zhao"},
+           {"role": "mid", "champion": "Azir"}, {"role": "bot", "champion": "Ezreal"},
+           {"role": "support", "champion": "Rell"}],
+  "theirs": [{"role": "top", "champion": "Rumble"}, {"role": "jungle", "champion": "Vi"},
+             {"role": "mid", "champion": "Orianna"}, {"role": "bot", "champion": "Kalista"},
+             {"role": "support", "champion": "Alistar"}],
+  "override_t": 600, "overrides": {"gold_diff": 1500}
+}
+
+### Options at a decision point (15:00)
+POST {{base}}/v1/match/decision
+Content-Type: application/json
+
+{
+  "our_team": "{{our_team}}", "their_team": "{{their_team}}", "side": "blue", "t": 900,
+  "ours": [{"role": "top", "champion": "K'Sante"}, {"role": "jungle", "champion": "Xin Zhao"},
+           {"role": "mid", "champion": "Azir"}, {"role": "bot", "champion": "Ezreal"},
+           {"role": "support", "champion": "Rell"}],
+  "theirs": [{"role": "top", "champion": "Rumble"}, {"role": "jungle", "champion": "Vi"},
+             {"role": "mid", "champion": "Orianna"}, {"role": "bot", "champion": "Kalista"},
+             {"role": "support", "champion": "Alistar"}]
+}

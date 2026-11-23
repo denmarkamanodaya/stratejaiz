@@ -39,6 +39,9 @@ class Engine:
     next_row: np.ndarray  # (n,) row of the same team at t + 3 min (-1 if the game ended)
     team: np.ndarray  # (n,) team id per row
     series: np.ndarray  # (n,) series id per row
+    game: np.ndarray  # (n,) game id per row
+    label: np.ndarray  # (n,) 1 if this row's team won the game
+    t: np.ndarray  # (n,) clock in seconds per row
     windows: dict[str, tuple[int, int | None]]
     gold: dict[str, pl.DataFrame]
     static_items: pl.DataFrame
@@ -122,6 +125,9 @@ def load_engine(var_dir: Path) -> Engine:
         next_row=_offset_rows(rows, ["game_id", "team_id", "t"], HORIZON_S, "team_id"),
         team=rows["team_id"].to_numpy(),
         series=rows["series_id"].to_numpy(),
+        game=rows["game_id"].to_numpy(),
+        label=rows["label"].to_numpy(),
+        t=rows["t"].to_numpy(),
         windows=windows_from(gold["objective_windows"]),
         gold=gold,
         static_items=pl.read_parquet(var_dir / "static" / "items.parquet").filter(

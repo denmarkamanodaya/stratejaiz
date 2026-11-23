@@ -1,0 +1,324 @@
+"""Request and response shapes: the one source for the API contract (P7).
+
+`openapi-typescript` generates the web client's types from these (P8). Every guidance value that
+comes from data carries `n` (and `low_data` when n < 10).
+"""
+
+from __future__ import annotations
+
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+Role = Literal["top", "jungle", "mid", "bot", "support"]
+Side = Literal["blue", "red"]
+Name = Field(min_length=1, max_length=40)
+
+
+class Pick(BaseModel):
+    """One champion in a comp."""
+
+    model_config = ConfigDict(extra="forbid")
+    role: Role
+    champion: str = Name
+    player_id: str | None = Field(default=None, max_length=20)
+
+
+class MatchRequest(BaseModel):
+    """Both teams and comps; the input of Match Prep, the timeline and decisions."""
+
+    model_config = ConfigDict(extra="forbid")
+    our_team: str = Field(min_length=1, max_length=20)
+    their_team: str = Field(min_length=1, max_length=20)
+    ours: list[Pick] = Field(min_length=5, max_length=5)
+    theirs: list[Pick] = Field(min_length=5, max_length=5)
+    side: Side = "blue"
+    game_number: int = Field(default=1, ge=1, le=5)
+    series_picks: list[list[str]] = Field(default_factory=list, max_length=4)
+
+
+class TimelineRequest(MatchRequest):
+    """Match inputs plus an optional state override from clock `override_t` onward."""
+
+    override_t: int | None = Field(default=None, ge=0, le=2100)
+    overrides: dict[str, float] = Field(default_factory=dict, max_length=10)
+
+
+class DecisionRequest(TimelineRequest):
+    """Match inputs plus the decision point (seconds)."""
+
+    t: int = Field(ge=0, le=2100)
+
+
+class CounterRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    role: Role
+    enemy: str = Name
+    locked: list[str] = Field(default_factory=list, max_length=60)
+    pool: list[str] | None = Field(default=None, max_length=40)
+    side: Side = "blue"
+
+
+class ItemClockRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    champion: str = Name
+    role: Role
+    enemy: str | None = Field(default=None, max_length=40)
+    clock_s: int = Field(ge=0, le=4000)
+    gold: int = Field(ge=0, le=20000)
+
+
+class StateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    our_team: str = Field(min_length=1, max_length=20)
+    their_team: str = Field(min_length=1, max_length=20)
+    side: Side = "blue"
+    t: int = Field(ge=0, le=2100)
+    overrides: dict[str, float] = Field(default_factory=dict, max_length=10)
+
+
+class PlanTimelineRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    our_team: str = Field(min_length=1, max_length=20)
+    their_team: str = Field(min_length=1, max_length=20)
+    ours: list[Pick] = Field(min_length=5, max_length=5)
+    side: Side = "blue"
+
+
+class DraftRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    our_team: str = Field(min_length=1, max_length=20)
+    their_team: str = Field(min_length=1, max_length=20)
+    series_picks: list[list[str]] = Field(default_factory=list, max_length=4)
+    game_number: int = Field(default=1, ge=1, le=5)
+
+
+class ScoutRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    team: str = Field(min_length=1, max_length=20)
+
+
+# -- responses ----------------------------------------------------------------------------
+
+
+class Quant(BaseModel):
+    p25: float | None = None
+    p50: float | None = None
+    p75: float | None = None
+    n: int
+    low_data: bool
+    scope: str | None = None
+
+
+class LaneReport(BaseModel):
+    role: Role
+    ours: str
+    theirs: str
+    p_win: float
+    n: int
+    low_data: bool
+    ci80: list[float] | None
+    gd15: float | None
+    lane_kill_rate: float | None
+    lane_death_rate: float | None
+    source: str
+
+
+class CounterRow(LaneReport):
+    champion: str
+    core_path: str | None
+
+
+class Reply(BaseModel):
+    reply: str
+    p: float
+    n: int
+    fallback: bool
+
+
+class Step(BaseModel):
+    t: int
+    action: str
+    wp_after: float
+    dwp: float
+    n: int
+    replies: list[Reply]
+
+
+class LineOut(BaseModel):
+    value: float
+    steps: list[Step]
+
+
+class OptionOut(BaseModel):
+    action: str
+    wp_after: float
+    dwp: float
+    ci90: list[float]
+    n: int
+    share_of_similar_teams: float
+
+
+class DecisionOut(BaseModel):
+    t: int
+    start_wp: float
+    line: LineOut
+    alternatives: list[LineOut]
+    branches: dict[str, LineOut]
+    options: list[OptionOut]
+    pruned: list[dict[str, Any]]
+    caveat: str
+
+
+class SituationalItem(BaseModel):
+    item: str
+    why: str
+    n: int
+    target_s: float | None
+
+
+class BuildOut(BaseModel):
+    champion: str
+    role: Role
+    core: list[dict[str, Any]]
+    situational: list[SituationalItem]
+
+
+class SpikeWindow(BaseModel):
+    kind: Literal["fight", "danger"]
+    model_config = ConfigDict(populate_by_name=True)
+    start: int = Field(alias="from")
+    to: int
+
+
+class SpikesOut(BaseModel):
+    curve: list[dict[str, float]]
+    windows: list[SpikeWindow]
+    spikes: list[dict[str, Any]]
+
+
+class TeamRef(BaseModel):
+    id: str
+    name: str
+
+
+class Verdict(BaseModel):
+    start_wp: float
+    basis: str
+    lane_edge: float
+
+
+class MatchPrepOut(BaseModel):
+    our_team: TeamRef
+    their_team: TeamRef
+    side: Side
+    game_number: int
+    verdict: Verdict
+    lanes: list[LaneReport]
+    spikes: SpikesOut
+    plan: DecisionOut
+    builds: list[BuildOut]
+    opponent: dict[str, Any]
+    fearless: dict[str, Any]
+
+
+class Inventory(BaseModel):
+    items: list[dict[str, Any]]
+    items_owned_p50: float | None
+    n: int
+    low_data: bool
+    scope: str
+
+
+class NextItem(BaseModel):
+    item: str
+    typical_s: float | None
+    share: float
+    n: int
+    low_data: bool
+
+
+class SafeLine(BaseModel):
+    depth: float
+    n: int
+    low_data: bool
+    share_of_deaths_past_line: float
+
+
+class Risk(BaseModel):
+    p: float
+    n: int
+    low_data: bool
+
+
+class OurCard(BaseModel):
+    role: Role
+    champion: str
+    gold: Quant | None
+    level: Quant | None
+    inventory: Inventory
+    next_item: NextItem | None
+    safe_line: SafeLine | None
+    gank_risk: Risk | None
+
+
+class TheirCard(BaseModel):
+    role: Role
+    champion: str
+    gold: Quant | None
+    level: Quant | None
+
+
+class WinPoint(BaseModel):
+    t: int
+    p: float
+    basis: str
+    n: int | None = None
+
+
+class Jungler(BaseModel):
+    zones: list[dict[str, Any]]
+    n: int
+    low_data: bool
+    scope: str
+
+
+class Frame(BaseModel):
+    t: int
+    phase: str
+    wp: WinPoint
+    ours: list[OurCard]
+    theirs: list[TheirCard]
+    enemy_jungler: Jungler | None
+
+
+class TimelineOut(BaseModel):
+    our_team: str
+    their_team: str
+    side: Side
+    step_s: int
+    frames: list[Frame]
+    spikes: SpikesOut
+    objectives: list[dict[str, Any]]
+    threat_zones: dict[str, list[dict[str, Any]]]
+    enemy_expectations: list[dict[str, Any]]
+    decision_points: list[int]
+    notes: list[str]
+
+
+class MetaOut(BaseModel):
+    teams: list[dict[str, Any]]
+    rosters: dict[str, dict[str, Any]]
+    champions: dict[str, list[str]]
+    roles: list[Role]
+    items: list[str]
+    zones: list[str]
+
+
+class ErrorBody(BaseModel):
+    code: str
+    message: str
+
+
+class ErrorEnvelope(BaseModel):
+    error: ErrorBody

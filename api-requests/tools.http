@@ -1,0 +1,45 @@
+### Counter picks (Fearless-locked champions excluded)
+POST {{base}}/v1/counter
+Content-Type: application/json
+
+{"role": "mid", "enemy": "Orianna", "locked": ["Azir", "Taliyah"]}
+
+### Item clock
+POST {{base}}/v1/items/clock
+Content-Type: application/json
+
+{"champion": "Azir", "role": "mid", "enemy": "Orianna", "clock_s": 600, "gold": 900}
+
+### Game-plan phases
+POST {{base}}/v1/plan/timeline
+Content-Type: application/json
+
+{"our_team": "{{our_team}}", "their_team": "{{their_team}}", "side": "blue",
+ "ours": [{"role": "top", "champion": "K'Sante"}, {"role": "jungle", "champion": "Xin Zhao"},
+          {"role": "mid", "champion": "Azir"}, {"role": "bot", "champion": "Ezreal"},
+          {"role": "support", "champion": "Rell"}]}
+
+### State advice (+1,500 gold at 15:00)
+POST {{base}}/v1/state/advise
+Content-Type: application/json
+
+{"our_team": "{{our_team}}", "their_team": "{{their_team}}", "t": 900, "overrides": {"gold_diff": 1500}}
+
+### Scout report
+POST {{base}}/v1/scout
+Content-Type: application/json
+
+{"team": "{{their_team}}"}
+
+### Fearless draft board, game 3
+POST {{base}}/v1/draft/board
+Content-Type: application/json
+
+{"our_team": "{{our_team}}", "their_team": "{{their_team}}", "game_number": 3,
+ "series_picks": [["Azir", "Vi", "Kalista"], ["Orianna", "Rell"]]}
+
+### Exports
+GET {{base}}/v1/export/scout.md?team={{their_team}}
+
+###
+GET {{base}}/v1/export/draft.csv?our_team={{our_team}}&their_team={{their_team}}&game_number=2&locked=Azir,Vi

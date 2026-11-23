@@ -14,7 +14,7 @@ from typing import Any
 
 import polars as pl
 
-from stratejaiz.stats import curves, draft, lane, maps, objectives, profiles, teams
+from stratejaiz.stats import curves, draft, lane, maps, meta, objectives, profiles, teams
 from stratejaiz.stats.core import entity_weights, patch_ordinal, patch_weights
 from stratejaiz.stats.inputs import Silver
 from stratejaiz.stats.load import load_silver
@@ -146,6 +146,8 @@ def finalise(suff: dict[str, pl.DataFrame], s: Silver, ref_patch: str) -> dict[s
     g["player_dossiers"] = profiles.player_dossiers_final(
         {k: suff[k] for k in dos}, pw, g["player_pools"], g["jungle_paths"]
     )
+    g["teams"] = meta.teams_table(s)
+    g["rosters"] = meta.rosters_table(s)
     return g
 
 

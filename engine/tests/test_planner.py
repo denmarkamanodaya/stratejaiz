@@ -84,6 +84,9 @@ def synthetic_engine(n_games: int = 60, grubs_games: int = 0) -> Engine:
         next_row=nxt,
         team=np.array(team),
         series=np.array(series),
+        game=np.array(series),
+        label=np.zeros(len(x)),
+        t=x[:, FEATURE_NAMES.index("t")],
         windows=WINDOWS,
         gold={},
         static_items=pl.DataFrame(),
@@ -221,3 +224,16 @@ def test_spike_windows_follow_who_spikes_first():
 
     assert w[0] == {"kind": "fight", "from": 5, "to": 7}  # 1-0 from 5:00, 1-1 at 8:00
     assert w[1]["kind"] == "fight" and w[1]["from"] == 10  # 2-1 from 10:00
+
+
+def test_objectives_respect_respawn_and_single_spawns_within_a_line():
+    late = np.array([_state(1500, 0)[n] for n in FEATURE_NAMES])
+    grubs_time = np.array([_state(600, 0)[n] for n in FEATURE_NAMES])
+
+    after_dragon = legal_actions(late, WINDOWS, history=["dragon"])
+    after_grubs = legal_actions(grubs_time, WINDOWS, history=["grubs", "tower_top"])
+
+    assert ACTIONS.index("dragon") not in after_dragon
+    assert ACTIONS.index("baron") in after_dragon
+    assert ACTIONS.index("grubs") not in after_grubs
+    assert ACTIONS.index("dragon") in legal_actions(late, WINDOWS, history=["dragon", "baron"])

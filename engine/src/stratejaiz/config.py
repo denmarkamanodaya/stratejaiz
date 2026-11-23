@@ -25,6 +25,9 @@ class Config:
     var_dir: Path
     anthropic_api_key: str | None
     narrate_enabled: bool
+    demo_auth: bool = False
+    demo_password_hash: str | None = None
+    session_secret: str | None = None
 
 
 def _parse_bool(name: str, raw: str) -> bool:
@@ -43,9 +46,17 @@ def load_config(env: Mapping[str, str] | None = None) -> Config:
     """
     source = os.environ if env is None else env
     key = source.get("ANTHROPIC_API_KEY", "").strip() or None
+    demo_auth = _parse_bool("DEMO_AUTH", source.get("DEMO_AUTH", "off"))
+    password_hash = source.get("DEMO_PASSWORD_HASH", "").strip() or None
+    session_secret = source.get("SESSION_SECRET", "").strip() or None
+    if demo_auth and not (password_hash and session_secret):
+        raise ValueError("DEMO_AUTH=on needs DEMO_PASSWORD_HASH and SESSION_SECRET")
     return Config(
         data_dir=Path(source.get("STL_DATA_DIR", DEFAULT_DATA_DIR)).expanduser(),
         var_dir=Path(source.get("VAR_DIR", DEFAULT_VAR_DIR)).expanduser(),
         anthropic_api_key=key,
         narrate_enabled=_parse_bool("NARRATE_ENABLED", source.get("NARRATE_ENABLED", "false")),
+        demo_auth=demo_auth,
+        demo_password_hash=password_hash,
+        session_secret=session_secret,
     )

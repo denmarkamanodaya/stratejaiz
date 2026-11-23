@@ -82,7 +82,8 @@ def _expand(
     replies = reply_distribution(engine, state, their_team, uniform)
     start_wp = float(engine.m1.predict(state.reshape(1, -1))[0])
     out = []
-    for a in legal_actions(state, engine.windows):
+    history = [s.action for s in line.steps]
+    for a in legal_actions(state, engine.windows, history=history):
         nexts, probs, info = [], [], []
         for r, p in replies:
             tr = sample_mean(engine, view, a, r)

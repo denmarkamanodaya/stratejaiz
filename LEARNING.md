@@ -2,6 +2,17 @@
 
 Gotchas found while working with the data, newest first. Add a dated entry whenever something costs time.
 
+## 2026-11-23: P7 API lessons
+
+| Finding | Detail | Consequence |
+|---|---|---|
+| Inventory needs starters | Counting only completed items and boots left 3:00 inventories empty | Starter and support items join inventory; World Atlas stays "owned" because its upgrades are quests |
+| Planner repeated objectives | Dragon x3 in 9 minutes from sparse fallbacks | Respawn and one-spawn rules per line (D-90) |
+| Low-data counters float to the top | M2 main effects rank unseen pairs high | Supported pairs first (D-90) |
+| CLI imports decide thread count | OpenMP reads its thread count when scikit-learn loads | Heavy imports inside commands; `serve` sets OMP_NUM_THREADS=1 first |
+| Real commands in CLI tests | Once `demo` worked, its test built, trained and started a server that never returned | CLI tests point at missing inputs and expect exit 1 |
+| Bundle guard by substring is too blunt | `model/silver.py` tripped a "silver" guard | Guard on `var/` folders, data suffixes and file names |
+
 ## 2026-11-23: P6 planner lessons
 
 | Finding | Detail | Consequence |

@@ -13,8 +13,8 @@ by **Jan 11**. Rules summary: [`docs/05-rules-and-judging.md`](docs/05-rules-and
 | P3 | Static data (Data Dragon) | Dec 1–3 (parallel) | Done 2026-11-23 (commit `7180192`) | [phase-3](docs/phases/phase-3-static-data.md) |
 | P4 | Stats + champion profiles + opponent intelligence | Dec 5–11 | Done 2026-11-23 (commit `a024196`, pushed) | [phase-4](docs/phases/phase-4-stats.md) |
 | P5 | Training (the brain: M1–M5, M7) | Dec 12–20 | Done 2026-11-23 (commit `1cefa35`, pushed); M1 at 3.1% accepted (D-76) | [phase-5](docs/phases/phase-5-training.md) |
-| P6 | Planner (chess-engine search) | Dec 21–27 | Done 2026-11-23 (early) | [phase-6](docs/phases/phase-6-planner.md) |
-| P7 | Advice engine + API (Match Prep) | Dec 28–Jan 1 | Planned | [phase-7](docs/phases/phase-7-advice-api.md) |
+| P6 | Planner (chess-engine search) | Dec 21–27 | Done 2026-11-23 (commit `0e687e9`, pushed) | [phase-6](docs/phases/phase-6-planner.md) |
+| P7 | Advice engine + API (Match Prep) | Dec 28–Jan 1 | Built 2026-11-23; first deploy waits for the owner | [phase-7](docs/phases/phase-7-advice-api.md) |
 | P8 | SPA (complete product flow) | Jan 2–5 (mock **approved 2026-11-21**) | Planned | [phase-8](docs/phases/phase-8-spa.md) |
 | P9 | Claude game plan | Jan 6–7 | Planned | [phase-9](docs/phases/phase-9-claude-plan.md) |
 | P10 | Eval, demo, submission | Jan 8–11 (Jan 12 buffer; closes 11:00 PT) | Planned | [phase-10](docs/phases/phase-10-eval-submit.md) |
@@ -115,7 +115,23 @@ Exit criteria:
 - Known limitation (D-83): objective labels mean "took it successfully", so lines assume success
   and reset/farm is never a first move; the UI says "pros who took X", and DR options show reset.
 
-Next: P7 (advice engine + API: Match Prep).
+P7 built 2026-11-23. `advise/` (9 pure advice functions), `api/` (FastAPI, Pydantic schemas,
+password gate, exports), `stratejaiz serve|demo|package|hash-password`, and `docs/eval/2026-11-23-api.md`.
+Exit criteria:
+- Endpoint tests on synthetic inputs plus real-artefact checks (105 tests): 401 without the cookie,
+  error envelope, Fearless locks over a 3-game series never suggested (draft board and counters).
+- p95 over 200 varied requests, one thread: timeline 81 ms (< 300), prep 28 ms (< 1 s), decision
+  55 ms (< 300), every other endpoint <= 53 ms (< 100).
+- Timeline payload 322 KB (< 1 MB); a test asserts every guidance field carries n.
+- Not yet: generated TS types (`npm run gen:api` needs `web/`, P8, D-89); hosted mode reading S3
+  snapshots and the ingest endpoints (PA); narrate (P9).
+- First deploy (D-48: AWS Lambda container + Function URL) is ready to build from
+  `var/deploy/bundle` (30 MB: gold 24 MB, models 4.8 MB, static 260 KB) and waits for the owner:
+  AWS account + region, an apply yes, Docker, and the demo password (D-86, D-87).
+
+Committed locally 2026-11-23 (not pushed, per the owner): `.idea` tidy + P7 feature.
+
+Next: owner decisions for the first deploy, then P8 (SPA).
 
 ## Cut order if behind
 

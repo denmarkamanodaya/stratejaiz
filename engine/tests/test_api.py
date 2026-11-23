@@ -1,0 +1,279 @@
+"""API and advice tests (P7 exit). Synthetic where possible; latency and payload checks run on the
+real artefacts in var/ when present (they assert sizes and counts, never print rows)."""
+
+import json
+import os
+import statistics
+import time
+from pathlib import Path
+from typing import ClassVar
+
+import pytest
+
+from asgi_client import call
+from stratejaiz.advise.context import AdviceError
+from stratejaiz.advise.match import check_match_inputs
+from stratejaiz.advise.scout import locked_set
+from stratejaiz.api import auth
+from stratejaiz.api.app import create_app
+from stratejaiz.config import Config, load_config
+
+SECRET = "test-secret-not-real"
+HASH = auth.hash_password("correct horse battery", iterations=1000)
+
+
+def _config(auth_on: bool) -> Config:
+    return Config(
+        Path("."),
+        Path("var"),
+        None,
+        False,
+        auth_on,
+        HASH if auth_on else None,
+        SECRET if auth_on else None,
+    )
+
+
+class FakeContext:
+    """Just enough context for routes that fail before any table lookup."""
+
+    champions: ClassVar[set[str]] = {
+        "Azir",
+        "Vi",
+        "Ahri",
+        "Rell",
+        "Jinx",
+        "Gnar",
+        "Lee Sin",
+        "Orianna",
+        "Kalista",
+        "Rumble",
+    }
+    team_names: ClassVar[dict[str, str]] = {"A": "Team A", "B": "Team B"}
+
+    def check_team(self, team_id: str) -> None:
+        if team_id not in self.team_names:
+            raise AdviceError("UNKNOWN_TEAM", f"unknown team id: {team_id}")
+
+    def check_champion(self, name: str) -> None:
+        if name not in self.champions:
+            raise AdviceError("UNKNOWN_CHAMPION", f"unknown champion: {name}")
+
+
+OURS = [
+    {"role": "top", "champion": "Gnar"},
+    {"role": "jungle", "champion": "Vi"},
+    {"role": "mid", "champion": "Azir"},
+    {"role": "bot", "champion": "Jinx"},
+    {"role": "support", "champion": "Rell"},
+]
+THEIRS = [
+    {"role": "top", "champion": "Rumble"},
+    {"role": "jungle", "champion": "Lee Sin"},
+    {"role": "mid", "champion": "Orianna"},
+    {"role": "bot", "champion": "Kalista"},
+    {"role": "support", "champion": "Ahri"},
+]
+
+
+def test_requests_without_the_session_cookie_get_401_when_auth_is_on():
+    app = create_app(FakeContext(), _config(True))
+
+    status, _, body = call(app, "POST", "/v1/scout", {"team": "A"})
+
+    assert status == 401
+    assert json.loads(body)["error"]["code"] == "UNAUTHORIZED"
+    assert call(app, "GET", "/healthz")[0] == 200
+    assert call(app, "GET", "/")[0] == 303  # pages redirect to the login form
+
+
+def test_login_sets_a_signed_cookie_and_wrong_passwords_are_refused():
+    app = create_app(FakeContext(), _config(True))
+
+    bad = call(app, "POST", "/v1/login", {"password": "nope"})
+    good = call(app, "POST", "/v1/login", {"password": "correct horse battery"})
+
+    assert bad[0] == 401
+    assert good[0] == 200
+    cookie = good[1]["set-cookie"]
+    assert "httponly" in cookie.lower() and auth.COOKIE in cookie
+    value = cookie.split(";")[0].split("=", 1)[1]
+    assert auth.valid_session(value, SECRET)
+    assert not auth.valid_session(value, "other-secret")
+    assert not auth.valid_session(value, SECRET, now=time.time() + auth.SESSION_S + 10)
+
+
+def test_password_hash_round_trip_and_malformed_hashes_never_match():
+    assert auth.verify_password("correct horse battery", HASH)
+    assert not auth.verify_password("correct horse batterY", HASH)
+    assert not auth.verify_password("x", "plaintext")
+
+
+def test_unknown_team_returns_the_error_envelope():
+    app = create_app(FakeContext(), _config(False))
+
+    status, _, body = call(
+        app,
+        "POST",
+        "/v1/match/timeline",
+        {"our_team": "A", "their_team": "Z", "ours": OURS, "theirs": THEIRS},
+    )
+
+    assert status == 422
+    assert json.loads(body)["error"]["code"] == "UNKNOWN_TEAM"
+
+
+def test_bad_request_shape_returns_the_error_envelope():
+    app = create_app(FakeContext(), _config(False))
+
+    status, _, body = call(
+        app,
+        "POST",
+        "/v1/match/prep",
+        {"our_team": "A", "their_team": "B", "ours": OURS[:4], "theirs": THEIRS},
+    )
+
+    assert status == 422
+    assert json.loads(body)["error"]["code"] == "BAD_REQUEST"
+
+
+def test_fearless_locks_from_a_three_game_series_block_reuse():
+    series = [["Azir", "Lee Sin"], ["Orianna", "Kalista"]]  # games 1 and 2
+
+    assert locked_set(series) == ["Azir", "Kalista", "Lee Sin", "Orianna"]
+    with pytest.raises(AdviceError) as err:
+        check_match_inputs(FakeContext(), "A", "B", OURS, THEIRS, series)
+    assert err.value.code == "FEARLESS_LOCKED"
+    assert "Azir" in str(err.value)
+
+
+VAR = load_config(os.environ).var_dir
+HAS_MODELS = (VAR / "models" / "metrics.json").exists() and (
+    VAR / "gold" / "teams.parquet"
+).exists()
+
+
+@pytest.fixture(scope="module")
+def real_app():
+    os.environ.setdefault("OMP_NUM_THREADS", "1")
+    from stratejaiz.advise.context import load_context
+
+    ctx = load_context(VAR)
+    teams = ctx.table("teams").sort("games", descending=True)["team_id"].to_list()[:2]
+    return create_app(ctx, _config(False)), ctx, teams
+
+
+def _real_comps(ctx):
+    base = ctx.table("champ_role_baseline").sort("n", descending=True)
+    picks = {}
+    for role in ("top", "jungle", "mid", "bot", "support"):
+        names = base.filter(base["role"] == role)["champion"].to_list()
+        picks[role] = names[:2]
+    ours = [{"role": r, "champion": c[0]} for r, c in picks.items()]
+    theirs = [{"role": r, "champion": c[1]} for r, c in picks.items()]
+    return ours, theirs
+
+
+@pytest.mark.skipif(not HAS_MODELS, reason="var/ artefacts not built")
+def test_draft_board_never_suggests_locked_champions(real_app):
+    app, ctx, (a, b) = real_app
+    pools = (
+        ctx.table("player_pools").sort("n", descending=True)["champion"].unique(maintain_order=True)
+    )
+    series = [pools[:3].to_list(), pools[3:6].to_list()]
+
+    status, _, body = call(
+        app,
+        "POST",
+        "/v1/draft/board",
+        {"our_team": a, "their_team": b, "series_picks": series, "game_number": 3},
+    )
+
+    board = json.loads(body)
+    locked = set(series[0] + series[1])
+    suggested = {c["champion"] for pool in board["their_pools"].values() for c in pool["comfort"]}
+    suggested |= {b_["champion"] for b_ in board["ban_suggestions"]}
+    suggested |= {c["champion"] for pool in board["our_pools"].values() for c in pool}
+    assert status == 200
+    assert not suggested & locked
+    counters = json.loads(
+        call(
+            app, "POST", "/v1/counter", {"role": "mid", "enemy": pools[0], "locked": sorted(locked)}
+        )[2]
+    )
+    assert not {c["champion"] for c in counters} & locked
+
+
+def _has_n(node, path="$"):
+    """Every dict that carries a data value (p50, p, p_win, share, dwp, depth) also carries n."""
+    missing = []
+    if isinstance(node, dict):
+        if any(k in node for k in ("p50", "p_win", "dwp", "depth")) and "n" not in node:
+            missing.append(path)
+        for k, v in node.items():
+            missing += _has_n(v, f"{path}.{k}")
+    elif isinstance(node, list):
+        for i, v in enumerate(node):
+            missing += _has_n(v, f"{path}[{i}]")
+    return missing
+
+
+@pytest.mark.skipif(not HAS_MODELS, reason="var/ artefacts not built")
+def test_timeline_payload_is_under_1mb_and_every_guidance_field_carries_n(real_app):
+    app, ctx, (a, b) = real_app
+    ours, theirs = _real_comps(ctx)
+
+    status, _, body = call(
+        app,
+        "POST",
+        "/v1/match/timeline",
+        {"our_team": a, "their_team": b, "ours": ours, "theirs": theirs},
+    )
+
+    out = json.loads(body)
+    assert status == 200
+    assert len(out["frames"]) == 71
+    assert len(body) < 1_000_000
+    assert _has_n(out["frames"]) == []
+
+
+@pytest.mark.skipif(not HAS_MODELS, reason="var/ artefacts not built")
+@pytest.mark.parametrize(
+    ("path", "budget_ms"),
+    [("/v1/match/timeline", 300), ("/v1/match/prep", 1000), ("/v1/match/decision", 300)],
+)
+def test_main_endpoints_meet_their_p95_budget(real_app, path, budget_ms):
+    app, ctx, (a, b) = real_app
+    ours, theirs = _real_comps(ctx)
+    body = {"our_team": a, "their_team": b, "ours": ours, "theirs": theirs}
+    if path.endswith("decision"):
+        body["t"] = 900
+    times = []
+    for _ in range(30):
+        start = time.perf_counter()
+        status = call(app, "POST", path, body)[0]
+        times.append((time.perf_counter() - start) * 1000)
+        assert status == 200
+    p95 = statistics.quantiles(times, n=20)[18]
+    assert p95 < budget_ms, f"{path} p95 {p95:.0f} ms"
+
+
+def test_bundle_guard_refuses_raw_data_and_allows_source_modules(tmp_path):
+    from stratejaiz.deploy import _forbidden
+
+    bundle = tmp_path
+    ok = [
+        bundle / "engine/src/stratejaiz/model/silver.py",
+        bundle / "var/gold/matchups.parquet",
+        bundle / "var/models/m1.pkl",
+    ]
+    bad = [
+        bundle / "var/silver/games.parquet",
+        bundle / "var/bronze/events/1.parquet",
+        bundle / "x/events_1_grid.jsonl.zst",
+        bundle / ".env",
+        bundle / "meta/games.csv",
+    ]
+
+    assert not any(_forbidden(bundle, p) for p in ok)
+    assert all(_forbidden(bundle, p) for p in bad)
