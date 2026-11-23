@@ -24,7 +24,7 @@ by **Jan 11**. Rules summary: [`docs/05-rules-and-judging.md`](docs/05-rules-and
 
 ## Next step
 
-**Next (2026-11-23, owner):** further owner-led refinements (the owner plans to revisit the score computation), then PA (Turnaround). AWS deploy waits on the owner's profile and `.env` secrets; JetBrains evidence still needs real Junie / AI Assistant tasks (D-99). Work through D-115 is pushed; Work through D-117 is pushed; D-118 (fight if/then cards, Baron beat) is built locally, not yet committed. Next from the audit: player benchmarks, stage/recency filter; then PA.
+**Next (2026-11-23, owner):** further owner-led refinements (the owner plans to revisit the score computation), then PA (Turnaround). AWS deploy waits on the owner's profile and `.env` secrets; JetBrains evidence still needs real Junie / AI Assistant tasks (D-99). Work through D-115 is pushed; All work through D-118 is pushed. Next from the audit: player benchmarks, stage/recency filter; then PA.
 
 **2026-11-23 Fight if/then cards and Baron beat (D-118).** Their own after-a-fight and after-an-ace cards lead the if/then section; Play stops at their usual Baron. 147 tests, e2e 34/34.
 
