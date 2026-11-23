@@ -7,7 +7,7 @@ import { DraftOptions } from "../components/draft/DraftOptions";
 import { DraftSlots } from "../components/draft/DraftSlots";
 import { SeriesGrid } from "../components/draft/SeriesGrid";
 import { assignRoles, bansOf, emptyDraft, type GameDraft, isComplete, lockedBy, nextEmpty, ORDER, ownerOf,
-  picksOf, primaryRole, type Side, usedIn } from "../lib/draft";
+  picksOf, primaryRole, usedIn } from "../lib/draft";
 import { pct, ROLE_LABEL, ROLES } from "../lib/format";
 import { ApiError, api, type DraftBoard, type Meta, type Role } from "../services/api";
 
@@ -69,7 +69,6 @@ export function DraftBoardScreen({ meta, setup, onSetup, onOpenPrep }: DraftBoar
     }
   };
   const clearSlot = () => { const slots = draft.slots.slice(); slots[selected] = null; setDraft({ ...draft, slots }); };
-  const setSide = (side: Side) => onSetup({ ...setup, side, draft: { ...draft, ourSide: side } });
 
   const finishGame = () => {
     const nextSeries = [...series, { ...draft, slots: draft.slots.map((s, i) =>
@@ -98,17 +97,6 @@ export function DraftBoardScreen({ meta, setup, onSetup, onOpenPrep }: DraftBoar
 
   return (
     <>
-      <section className="panel db-setup" aria-label="Series setup">
-        <label className="db-team">Series
-          <select value={setup.bestOf} onChange={(e) => onSetup({ ...setup, bestOf: Number(e.target.value) as 3 | 5 })}>
-            <option value={5}>Best of 5</option><option value={3}>Best of 3</option>
-          </select></label>
-        <label className="db-team">Side in game {setup.gameNumber}
-          <select value={draft.ourSide} onChange={(e) => setSide(e.target.value as Side)}>
-            <option value="blue">We are blue</option><option value="red">We are red</option>
-          </select></label>
-        <span className="meta">Hard Fearless: champions picked in earlier games are locked for both teams.</span>
-      </section>
       {error && <div className="error" role="alert">{error}</div>}
       <SeriesGrid series={series} bestOf={setup.bestOf} gameNumber={setup.gameNumber} ourName={ourName} theirName={theirName} onResult={setResult} onRemoveLast={reopenLast} />
       {seriesOver ? <section className="panel"><p className="meta">All {setup.bestOf} games of the series are drafted. Reopen the last game to edit it.</p></section> : (

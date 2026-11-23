@@ -4,7 +4,8 @@
 > built U1–U6 in one pass instead of the Junie split below (D-99). Deviations from the mock: darker
 > light-theme accents for AA contrast, a "Threat zones" map toggle (no objectives layer in the API), no
 > option "why" text until P9, and `Cache-Control: no-cache` on HTML. Added afterwards: Champions
-> screen (D-100) and team-by-champion records (D-101). Phone widths are untested in a real browser.
+> screen (D-100), team-by-champion records (D-101) and a cleanup pass (D-102). The app is desktop and
+> laptop only (D-102), so U6's phone checks no longer apply.
 
 **Dates:** after the P8 click-through, before P10 (target Jan 2–7, in parallel with P9) ·
 **Depends on:** P7 API, P8 screens (Match Prep, Draft Board D-96, Counters, Scouting) ·

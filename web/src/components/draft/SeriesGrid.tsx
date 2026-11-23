@@ -51,7 +51,7 @@ export function SeriesGrid({ series, bestOf, gameNumber, ourName, theirName, onR
         ))}
         {series.length < bestOf && (
           <div className="db-game"><div><span className="g">Game {gameNumber}</span><span className="lbl">Drafting now</span></div>
-            <span className="meta">Below</span><span /></div>
+            <span className="meta">Being drafted below</span><span /></div>
         )}
         {open.map((g) => (
           <div className="db-game open" key={g}><div><span className="g">Game {g}</span><span className="lbl">Open</span></div>

@@ -24,7 +24,9 @@ by **Jan 11**. Rules summary: [`docs/05-rules-and-judging.md`](docs/05-rules-and
 
 ## Next step
 
-**Next (2026-11-23, owner): interface cleanup** of the Coach Board screens, then PA (Turnaround). AWS deploy waits on the owner's profile and secrets. JetBrains evidence: PU was built by Claude (D-99), so Junie / AI Assistant work must be logged on other tasks before submission.
+**2026-11-23 Interface cleanup done (D-102).** Desktop only; map/habits layout, clustered timeline markers (0 overlaps, was 20), draft series/side controls in the lineup drawer, Champions row fix. Regression in Chrome (draft flow, scrub with no timeline requests, marker jump) and gates green: 120 tests, e2e 22/22.
+
+**Next (2026-11-23, owner):** PA (Turnaround), after interface cleanup (done, see above). AWS deploy waits on the owner's profile and secrets. JetBrains evidence: PU was built by Claude (D-99), so Junie / AI Assistant work must be logged on other tasks before submission.
 
 **2026-11-23 Team records (D-101).** Who picks each champion and how well: ban cards show the opponent's record (e.g. Gen.G 16/19 on Galio, 71% vs 47% avg), Scouting has Signature picks, Champions rows expand to every team. 120 tests, e2e 22/22.
 

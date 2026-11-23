@@ -160,7 +160,8 @@ export function MatchPrepScreen({ meta, setup }: { meta: Meta; setup: SetupState
                 <span>Gold dash: deaths mostly happen past this line</span><span>Map: Riot Data Dragon; positions from match events</span>
               </div>
             </section>
-            <section className="panel movesp">
+            <div className="side-stack movesp">
+            <section className="panel">
               <NowCard frame={frame} markers={markers}>
                 <div className="state">
                   <label className="lbl" htmlFor="override">State from {clock(overrideT ?? t)}</label>
@@ -171,6 +172,11 @@ export function MatchPrepScreen({ meta, setup }: { meta: Meta; setup: SetupState
               </NowCard>
               <BestMoves decision={decision} t={decisionT} now={t} loading={decisionLoading} error={decisionError} />
             </section>
+            <section className="panel">
+              <div className="ph"><h2>Their habits</h2><span className="lbl">What to expect</span></div>
+              <HabitList frame={frame} expectations={timeline.enemy_expectations as unknown as Expectation[]} />
+            </section>
+            </div>
           </div>
           {prep && (
             <section className="panel">
@@ -180,16 +186,10 @@ export function MatchPrepScreen({ meta, setup }: { meta: Meta; setup: SetupState
                 .map((w) => `${w.from}–${w.to} min`).join(", ") || "none"}.</div>
             </section>
           )}
-          <div className="cols">
-            <section className="panel">
-              <div className="ph"><h2>Our players · <span className="num">{clock(t)}</span></h2><span className="lbl">Tap a row for detail</span></div>
-              <PlayerRows frame={frame} />
-            </section>
-            <section className="panel">
-              <div className="ph"><h2>Their habits</h2><span className="lbl">What to expect</span></div>
-              <HabitList frame={frame} expectations={timeline.enemy_expectations as unknown as Expectation[]} />
-            </section>
-          </div>
+          <section className="panel">
+            <div className="ph"><h2>Our players · <span className="num">{clock(t)}</span></h2><span className="lbl">Tap a row for detail</span></div>
+            <PlayerRows frame={frame} />
+          </section>
           <TimelineTrack markers={markers} index={index} playing={playing} onIndex={setIndex} onPlay={() => setPlaying(!playing)} />
         </div>
       )}

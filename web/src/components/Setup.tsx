@@ -78,9 +78,19 @@ export function Setup({ meta, value, onChange }: SetupProps) {
         <div className="slots">
           <span className="slot">
             <b>SIDE</b>
-            <select aria-label="Our side" value={value.side} onChange={(e) => onChange({ ...value, side: e.target.value as "blue" | "red" })}>
+            <select aria-label="Our side" value={value.side} onChange={(e) => {
+              const side = e.target.value as "blue" | "red";
+              onChange({ ...value, side, draft: { ...value.draft, ourSide: side } }); // the game being drafted follows
+            }}>
               <option value="blue">We are blue</option>
               <option value="red">We are red</option>
+            </select>
+          </span>
+          <span className="slot">
+            <b>SERIES</b>
+            <select aria-label="Series length" value={value.bestOf} onChange={(e) => onChange({ ...value, bestOf: Number(e.target.value) as 3 | 5 })}>
+              <option value={5}>Best of 5</option>
+              <option value={3}>Best of 3</option>
             </select>
           </span>
           <span className="slot">

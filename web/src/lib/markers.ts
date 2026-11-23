@@ -56,3 +56,23 @@ export function nearestMarker(markers: Marker[], t: number, window = 30): Marker
   }
   return best;
 }
+
+/** Share of the track one marker button needs (22 px on a ~1,100 px track) before neighbours overlap. */
+export const MARKER_GAP = 0.024;
+
+/** Markers close enough to share one button; `first` sets its position and icon. */
+export interface MarkerCluster { first: Marker; members: Marker[] }
+
+/**
+ * Groups markers (in time order) whose buttons would overlap: a marker joins the current cluster
+ * while it sits less than `gap` of the track after the cluster's first marker.
+ */
+export function clusterMarkers(markers: Marker[], gap = MARKER_GAP): MarkerCluster[] {
+  const out: MarkerCluster[] = [];
+  for (const m of [...markers].sort((a, b) => a.t - b.t)) {
+    const last = out[out.length - 1];
+    if (last && (m.t - last.first.t) / END_S < gap) last.members.push(m);
+    else out.push({ first: m, members: [m] });
+  }
+  return out;
+}

@@ -1,6 +1,4 @@
 /* Draft Board (D-96 behaviour) in the Coach Board look (D-97). */
-.db-setup { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
-.db-team { display: flex; gap: 6px; align-items: center; font: 600 12px var(--f-display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
 .db-series { display: grid; gap: 10px; overflow-x: auto; }
 .db-game { display: grid; grid-template-columns: 96px 1fr 1fr; gap: 12px; align-items: start; min-width: 860px; border-top: 1px solid var(--line); padding-top: 10px; }
 .db-game:first-child { border-top: 0; padding-top: 0; }
@@ -68,4 +66,3 @@
 .pp .c .chip-img { width: 24px; height: 24px; border-width: 1px; border-radius: 50%; }
 button.link { font-size: 11px; background: none; border: 0; color: var(--us); padding: 0; text-decoration: underline; }
 @media (max-width: 1180px) { .db-live, .db-opts { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 640px) { .pool { grid-template-columns: minmax(0, 1fr); } .db-opt { grid-template-columns: 22px 36px minmax(0, 1fr) auto; } }

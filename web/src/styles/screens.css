@@ -19,10 +19,6 @@
   text-align: center; color: var(--muted); }
 .drop svg.i { width: 40px; height: 40px; color: var(--us); }
 .drop b { color: var(--fg); font-size: 16px; }
-@media (max-width: 860px) {
-  .ctr { grid-template-columns: 24px 40px minmax(0, 1fr) 70px; }
-  .ctr .bar { display: none; }
-}
 
 /* Champions */
 .champ-filters { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
@@ -40,10 +36,6 @@
 .champ-pick .meter i { background: var(--us); }
 .num.win { color: var(--good); }
 .num.loss { color: var(--bad); }
-@media (max-width: 860px) {
-  .champ-row { grid-template-columns: 28px 40px minmax(0, 1fr) 90px 56px 64px; }
-  .champ-row > :nth-child(5), .champ-row > :nth-child(6) { display: none; }
-}
 
 /* Team records (D-101) */
 .trec { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
@@ -56,9 +48,8 @@
 .sig b svg.i { width: 13px; height: 13px; color: var(--muted); }
 .ban .trec { justify-content: center; }
 .champ-row.open { background: var(--us-soft); }
-.champ-row { cursor: pointer; border: 0; width: 100%; text-align: left; color: inherit; font: inherit; }
+.champ-row { cursor: pointer; border: 0; background: none; width: 100%; text-align: left; color: inherit; font: inherit; }
 .champ-teams { padding: 6px 8px 14px 98px; display: grid; gap: 4px; border-bottom: 1px solid var(--line); }
 .tteam { display: grid; grid-template-columns: minmax(140px, 220px) minmax(0, 1fr) 140px; gap: 12px; align-items: center; padding: 4px 0; }
 .tteam .tug { background: var(--line); position: relative; }
 .tteam .tug i { background: var(--them); }
-@media (max-width: 860px) { .champ-teams { padding-left: 8px; } .tteam { grid-template-columns: minmax(0, 1fr); gap: 4px; } }
