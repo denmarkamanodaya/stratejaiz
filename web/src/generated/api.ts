@@ -208,6 +208,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/match/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Match Plan */
+        post: operations["match_plan_v1_match_plan_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/match/prep": {
         parameters: {
             query?: never;
@@ -558,6 +575,17 @@ export interface components {
             /** Wr */
             wr: number;
         };
+        /** CoreBuild */
+        CoreBuild: {
+            /** Items */
+            items: string[];
+            /** Low Data */
+            low_data: boolean;
+            /** N */
+            n: number;
+            /** Win Rate */
+            win_rate: number;
+        };
         /** CounterRequest */
         CounterRequest: {
             /** Enemy */
@@ -629,6 +657,13 @@ export interface components {
             ours?: components["schemas"]["Pick"][];
             /** Theirs */
             theirs?: components["schemas"]["Pick"][];
+        };
+        /** Danger */
+        Danger: {
+            first_gank: components["schemas"]["GankPeak"] | null;
+            jungler: components["schemas"]["JunglerSpot"] | null;
+            /** Their Spikes */
+            their_spikes: components["schemas"]["SpikeAt"][];
         };
         /** DecisionOut */
         DecisionOut: {
@@ -794,10 +829,112 @@ export interface components {
             theirs: components["schemas"]["TheirCard"][];
             wp: components["schemas"]["WinPoint"];
         };
+        /** GamePlanOut */
+        GamePlanOut: {
+            conditions: components["schemas"]["WinConditions"];
+            estimate: components["schemas"]["PlanEstimate"];
+            /** If Then */
+            if_then: components["schemas"]["IfThen"][];
+            /** Lanes */
+            lanes: components["schemas"]["LanePlan"][];
+            /** Notes */
+            notes: string[];
+            our_team: components["schemas"]["TeamRef"];
+            /** Phases */
+            phases: components["schemas"]["PhasePlan"][];
+            /** Scenario */
+            scenario: string;
+            /** Scenarios */
+            scenarios: components["schemas"]["ScenarioRef"][];
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "blue" | "red";
+            /** Spike Curve */
+            spike_curve: components["schemas"]["SpikeCount"][];
+            /** Story */
+            story: components["schemas"]["StoryBeat"][];
+            their_team: components["schemas"]["TeamRef"];
+        };
+        /**
+         * GamePlanRequest
+         * @description Match inputs plus the what-if scenario key (`plan` = the game goes to plan).
+         */
+        GamePlanRequest: {
+            /**
+             * Game Number
+             * @default 1
+             */
+            game_number: number;
+            /** Our Team */
+            our_team: string;
+            /** Ours */
+            ours: components["schemas"]["Pick"][];
+            /**
+             * Scenario
+             * @default plan
+             */
+            scenario: string;
+            /** Series Picks */
+            series_picks?: string[][];
+            /**
+             * Side
+             * @default blue
+             * @enum {string}
+             */
+            side: "blue" | "red";
+            /** Their Team */
+            their_team: string;
+            /** Theirs */
+            theirs: components["schemas"]["Pick"][];
+        };
+        /** GankPeak */
+        GankPeak: {
+            /** Lane */
+            lane: string;
+            /** Low Data */
+            low_data: boolean;
+            /** N */
+            n: number;
+            /** P */
+            p: number;
+            /** T */
+            t: number;
+        };
+        /** GoldTarget */
+        GoldTarget: {
+            /** Champion */
+            champion: string;
+            /** Gold P50 */
+            gold_p50: number;
+            /** Low Data */
+            low_data: boolean;
+            /** N */
+            n: number;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "top" | "jungle" | "mid" | "bot" | "support";
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** IfThen */
+        IfThen: {
+            /** Dwp Mean */
+            dwp_mean: number;
+            /** Low Data */
+            low_data: boolean;
+            /** N */
+            n: number;
+            /** Next */
+            next: components["schemas"]["NextShare"][];
+            /** Trigger */
+            trigger: string;
         };
         /** Inventory */
         Inventory: {
@@ -842,6 +979,60 @@ export interface components {
             zones: {
                 [key: string]: unknown;
             }[];
+        };
+        /** JunglerSpot */
+        JunglerSpot: {
+            /** Label */
+            label: string;
+            /** Low Data */
+            low_data: boolean;
+            /** N */
+            n: number;
+            /** P */
+            p: number;
+            /** Scope */
+            scope: string;
+            /** T */
+            t: number;
+            /** Zone */
+            zone: string;
+        };
+        /** LanePlan */
+        LanePlan: {
+            /** Basis Games */
+            basis_games: number;
+            core: components["schemas"]["CoreBuild"] | null;
+            /** Counted */
+            counted: boolean;
+            gank_peak: components["schemas"]["GankPeak"] | null;
+            /** Gd15 */
+            gd15: number | null;
+            jungler: components["schemas"]["JunglerSpot"] | null;
+            /** Lane Death Rate */
+            lane_death_rate: number | null;
+            /** Lane Kill Rate */
+            lane_kill_rate: number | null;
+            /** N */
+            n: number;
+            /** Ours */
+            ours: string;
+            /** P Lane */
+            p_lane: number;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "top" | "jungle" | "mid" | "bot" | "support";
+            /** Situational */
+            situational: components["schemas"]["PlanItem"][];
+            /**
+             * Style
+             * @enum {string}
+             */
+            style: "push" | "even" | "survive";
+            their_laner: components["schemas"]["TheirLaner"] | null;
+            /** Theirs */
+            theirs: string;
         };
         /** LaneReport */
         LaneReport: {
@@ -1058,6 +1249,13 @@ export interface components {
             /** Zones */
             zones: string[];
         };
+        /** MinuteWindow */
+        MinuteWindow: {
+            /** From */
+            from: number;
+            /** To */
+            to: number;
+        };
         /** NextItem */
         NextItem: {
             /** Item */
@@ -1070,6 +1268,26 @@ export interface components {
             share: number;
             /** Typical S */
             typical_s: number | null;
+        };
+        /** NextShare */
+        NextShare: {
+            /** Action */
+            action: string;
+            /** Share */
+            share: number;
+        };
+        /** ObjectiveHabit */
+        ObjectiveHabit: {
+            /** Low Data */
+            low_data: boolean;
+            /** N */
+            n: number;
+            /** Objective */
+            objective: string;
+            /** T */
+            t: number | null;
+            /** Their First Rate */
+            their_first_rate: number;
         };
         /** OptionOut */
         OptionOut: {
@@ -1249,6 +1467,44 @@ export interface components {
             /** Wins */
             wins: number;
         };
+        /** PhasePlan */
+        PhasePlan: {
+            /** Caveat */
+            caveat: string;
+            danger: components["schemas"]["Danger"];
+            /** Decision S */
+            decision_s: number;
+            /** From S */
+            from_s: number;
+            /** Gold */
+            gold: components["schemas"]["GoldTarget"][];
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "laning" | "mid" | "late";
+            line: components["schemas"]["LineOut"];
+            /** Name */
+            name: string;
+            /** Options */
+            options: components["schemas"]["OptionOut"][];
+            /** Scenario Applied */
+            scenario_applied: boolean;
+            /** Start Wp */
+            start_wp: number;
+            /** Timings */
+            timings: components["schemas"]["Timing"][];
+            /** To S */
+            to_s: number;
+            windows: components["schemas"]["PhaseWindows"];
+        };
+        /** PhaseWindows */
+        PhaseWindows: {
+            /** Ours */
+            ours: components["schemas"]["MinuteWindow"][];
+            /** Theirs */
+            theirs: components["schemas"]["MinuteWindow"][];
+        };
         /**
          * Pick
          * @description One champion in a comp.
@@ -1285,6 +1541,26 @@ export interface components {
             /** Vs */
             vs: string | null;
         };
+        /** PlanEstimate */
+        PlanEstimate: {
+            /** Lane Edge */
+            lane_edge: number;
+            /** Lanes Counted */
+            lanes_counted: number;
+            /** Start Wp */
+            start_wp: number;
+            /** Wp */
+            wp: number;
+        };
+        /** PlanItem */
+        PlanItem: {
+            /** Item */
+            item: string;
+            /** N */
+            n: number;
+            /** Why */
+            why: string;
+        };
         /** PlanTimelineRequest */
         PlanTimelineRequest: {
             /** Our Team */
@@ -1299,6 +1575,13 @@ export interface components {
             side: "blue" | "red";
             /** Their Team */
             their_team: string;
+        };
+        /** PlanWindows */
+        PlanWindows: {
+            /** Ours */
+            ours: components["schemas"]["SpikeWindow"][];
+            /** Theirs */
+            theirs: components["schemas"]["SpikeWindow"][];
         };
         /**
          * Play
@@ -1446,6 +1729,13 @@ export interface components {
             /** Theirs Role Games */
             theirs_role_games: number | null;
         };
+        /** RunnerUp */
+        RunnerUp: {
+            /** Action */
+            action: string;
+            /** Dwp */
+            dwp: number;
+        };
         /** SafeLine */
         SafeLine: {
             /** Depth */
@@ -1456,6 +1746,19 @@ export interface components {
             n: number;
             /** Share Of Deaths Past Line */
             share_of_deaths_past_line: number;
+        };
+        /** ScenarioRef */
+        ScenarioRef: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Overrides */
+            overrides: {
+                [key: string]: number;
+            };
+            /** T */
+            t: number | null;
         };
         /** ScorePart */
         ScorePart: {
@@ -1500,6 +1803,35 @@ export interface components {
             target_s: number | null;
             /** Why */
             why: string;
+        };
+        /** Snowball */
+        Snowball: {
+            /** Comeback Rate */
+            comeback_rate: number;
+            /** Lead Conversion */
+            lead_conversion: number;
+            /** Low Data */
+            low_data: boolean;
+            /** N */
+            n: number;
+        };
+        /** SpikeAt */
+        SpikeAt: {
+            /** Champion */
+            champion: string;
+            /** Spike */
+            spike: string;
+            /** T */
+            t: number;
+        };
+        /** SpikeCount */
+        SpikeCount: {
+            /** Minute */
+            minute: number;
+            /** Ours */
+            ours: number;
+            /** Theirs */
+            theirs: number;
         };
         /** SpikeWindow */
         SpikeWindow: {
@@ -1559,6 +1891,63 @@ export interface components {
             t: number;
             /** Wp After */
             wp_after: number;
+        };
+        /**
+         * StoryBeat
+         * @description One Play beat (D-111); fields beyond t/kind/phase depend on the kind.
+         */
+        StoryBeat: {
+            /** Action */
+            action?: string | null;
+            /** Champion */
+            champion?: string | null;
+            /** Dwp */
+            dwp?: number | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "phase" | "decision" | "line" | "objective" | "gank" | "spike";
+            /** Lane */
+            lane?: string | null;
+            /** Low Data */
+            low_data?: boolean | null;
+            /** N */
+            n?: number | null;
+            /** Objective */
+            objective?: string | null;
+            /** P */
+            p?: number | null;
+            /**
+             * Phase
+             * @enum {string}
+             */
+            phase: "laning" | "mid" | "late";
+            reply?: components["schemas"]["StoryReply"] | null;
+            /** Role */
+            role?: ("top" | "jungle" | "mid" | "bot" | "support") | null;
+            runner_up?: components["schemas"]["RunnerUp"] | null;
+            /** Spike */
+            spike?: string | null;
+            /** T */
+            t: number;
+            /** Team */
+            team?: ("ours" | "theirs") | null;
+            /** Their First Rate */
+            their_first_rate?: number | null;
+            /** Wp After */
+            wp_after?: number | null;
+        };
+        /** StoryReply */
+        StoryReply: {
+            /** Low Data */
+            low_data: boolean;
+            /** N */
+            n: number;
+            /** P */
+            p: number;
+            /** Reply */
+            reply: string;
         };
         /**
          * TeamChampionRow
@@ -1622,6 +2011,46 @@ export interface components {
             picks: number;
             /** Wins */
             wins: number;
+        };
+        /** TheirComfortPick */
+        TheirComfortPick: {
+            /** Champion */
+            champion: string;
+            /** Edge */
+            edge: number;
+            /** Games */
+            games: number;
+            /** N */
+            n: number;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "top" | "jungle" | "mid" | "bot" | "support";
+            /** Wins */
+            wins: number;
+        };
+        /** TheirLaner */
+        TheirLaner: {
+            /** Champion */
+            champion: string;
+            /** Early Kills Per Game */
+            early_kills_per_game: number | null;
+            /** First R S */
+            first_r_s: number | null;
+            /** First Roam S */
+            first_roam_s: number | null;
+            /** Player Id */
+            player_id: string | null;
+            /** Player N */
+            player_n: number;
+            /** R N */
+            r_n: number;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "top" | "jungle" | "mid" | "bot" | "support";
         };
         /** TimelineOut */
         TimelineOut: {
@@ -1690,6 +2119,28 @@ export interface components {
             their_team: string;
             /** Theirs */
             theirs: components["schemas"]["Pick"][];
+        };
+        /** Timing */
+        Timing: {
+            /** Champion */
+            champion?: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "objective" | "spike";
+            /** N */
+            n: number | null;
+            /** Objective */
+            objective?: string | null;
+            /** Spike */
+            spike?: string | null;
+            /** T */
+            t: number;
+            /** Team */
+            team?: ("ours" | "theirs") | null;
+            /** Their First Rate */
+            their_first_rate?: number | null;
         };
         /** UsageRow */
         UsageRow: {
@@ -1783,6 +2234,20 @@ export interface components {
             lanes_counted: number;
             /** Start Wp */
             start_wp: number;
+        };
+        /** WinConditions */
+        WinConditions: {
+            /** Edges */
+            edges: components["schemas"]["LaneReport"][];
+            /** Lanes Counted */
+            lanes_counted: number;
+            objective: components["schemas"]["ObjectiveHabit"] | null;
+            snowball: components["schemas"]["Snowball"] | null;
+            /** Their Comfort */
+            their_comfort: components["schemas"]["TheirComfortPick"][];
+            /** Weak */
+            weak: components["schemas"]["LaneReport"][];
+            windows: components["schemas"]["PlanWindows"];
         };
         /** WinPoint */
         WinPoint: {
@@ -2195,6 +2660,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DecisionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    match_plan_v1_match_plan_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GamePlanRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GamePlanOut"];
                 };
             };
             /** @description Validation Error */

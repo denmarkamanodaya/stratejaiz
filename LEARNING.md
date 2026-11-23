@@ -2,6 +2,15 @@
 
 Gotchas found while working with the data, newest first. Add a dated entry whenever something costs time.
 
+## 2026-11-23: game plan
+
+| Finding | Detail | Consequence |
+|---|---|---|
+| A what-if that starts mid-phase changed nothing | "Lose first dragon" at 7:00 left the 6:00 laning decision untouched | The phase's decision moves to the scenario clock (`decision_for`) |
+| A browser tab against an old server crashed the SPA | New web build read `plan.story` from a server started before the engine change (`undefined.map`) | Restart `stratejaiz serve` after any engine change before checking the UI |
+| Hash navigation does not reload | Navigating to the same URL with `#prep` kept the old JS and state | Use `location.reload()` when checking a fresh build |
+| Situational items repeated the core | Black Cleaver was both core and "lift vs Pantheon" | Situational list skips core items |
+
 ## 2026-11-23: lane estimates
 
 | Finding | Detail | Consequence |

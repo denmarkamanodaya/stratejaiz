@@ -36,6 +36,7 @@ from stratejaiz.advise import (
     usage,
 )
 from stratejaiz.advise.context import ROLES, AdviceError, Context
+from stratejaiz.advise.game_plan import game_plan
 from stratejaiz.advise.match import check_match_inputs, match_prep
 from stratejaiz.advise.timeline import timeline_frames
 from stratejaiz.api import auth, exports
@@ -50,6 +51,8 @@ from stratejaiz.api.schemas import (
     DraftRequest,
     DraftScoreOut,
     DraftScoreRequest,
+    GamePlanOut,
+    GamePlanRequest,
     ItemClockRequest,
     LineupOut,
     MatchPrepOut,
@@ -339,6 +342,20 @@ def create_app(
             body.side,
             body.game_number,
             body.series_picks,
+        )
+
+    @app.post("/v1/match/plan", response_model=GamePlanOut)
+    def match_plan(body: GamePlanRequest) -> dict[str, Any]:
+        return game_plan(
+            ctx,
+            body.our_team,
+            body.their_team,
+            _picks(body.ours),
+            _picks(body.theirs),
+            body.side,
+            body.game_number,
+            body.series_picks,
+            body.scenario,
         )
 
     @app.post("/v1/match/timeline", response_model=TimelineOut)

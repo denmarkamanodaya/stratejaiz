@@ -793,3 +793,79 @@ def test_thin_matchups_use_player_form_and_coverage_judges_our_actual_pick(real_
     )
     assert score["coverage"]["covered"] == favoured < score["coverage"]["n"]
     assert score["roles"][0]["their_comfort"]["picks"] >= 10
+
+
+def test_game_plan_scenarios_move_the_decision_and_only_apply_from_their_clock():
+    from stratejaiz.advise.game_plan import PHASES, SCENARIOS, decision_for
+
+    laning, mid, late = PHASES
+    assert decision_for(laning, SCENARIOS["plan"]) == (360, {})
+    # A scenario inside the laning phase moves that decision to its clock and applies there.
+    assert decision_for(laning, SCENARIOS["dragon_lost"]) == (420, {"dragons_enemy": 1})
+    # One that starts later leaves laning alone and applies from its phase on.
+    assert decision_for(laning, SCENARIOS["behind"]) == (360, {})
+    assert decision_for(mid, SCENARIOS["behind"]) == (900, {"gold_diff": -1500})
+    assert decision_for(late, SCENARIOS["first_blood_them"]) == (1560, {"kills_diff": -1})
+
+
+def test_game_plan_lane_style_and_zone_words():
+    from stratejaiz.advise.game_plan import lane_style, zone_label
+
+    assert lane_style(0.58, True) == "push"
+    assert lane_style(0.45, True) == "survive"
+    assert lane_style(0.51, True) == "even"
+    assert lane_style(0.70, False) == "even"  # no basis: never a push call
+    assert zone_label("own_jungle_bot") == "their bot-side jungle"
+    assert zone_label("enemy_jungle_top") == "our top-side jungle"
+    assert zone_label("bot_river") == "bot river"
+
+
+def test_game_plan_has_three_phases_with_n_and_matches_the_prep_estimate(real_app):
+    app, ctx, (a, b) = real_app
+    ours, theirs = _real_comps(ctx)
+    body = {"our_team": a, "their_team": b, "ours": ours, "theirs": theirs}
+    status, _, raw = call(app, "POST", "/v1/match/plan", body)
+    assert status == 200
+    plan = json.loads(raw)
+    prep = json.loads(call(app, "POST", "/v1/match/prep", body)[2])
+    verdict = prep["verdict"]
+    assert plan["estimate"]["wp"] == round(verdict["start_wp"] + verdict["lane_edge"], 4)
+    assert [p["key"] for p in plan["phases"]] == ["laning", "mid", "late"]
+    for phase in plan["phases"]:
+        assert not phase["scenario_applied"]
+        assert phase["options"] and all(o["n"] >= 0 for o in phase["options"])
+        assert all(g["n"] > 0 for g in phase["gold"])
+    assert len(plan["lanes"]) == 5 and all(
+        ln["style"] in {"push", "even", "survive"} for ln in plan["lanes"]
+    )
+    for lane in plan["lanes"]:
+        if lane["core"]:
+            assert not {s["item"] for s in lane["situational"]} & set(lane["core"]["items"])
+    assert plan["if_then"] and all(c["n"] > 0 for c in plan["if_then"])
+
+    behind = json.loads(call(app, "POST", "/v1/match/plan", {**body, "scenario": "behind"})[2])
+    applied = [p["scenario_applied"] for p in behind["phases"]]
+    assert applied == [False, True, True]
+    assert behind["phases"][0]["options"] == plan["phases"][0]["options"]
+
+    status, _, raw = call(app, "POST", "/v1/match/plan", {**body, "scenario": "nope"})
+    assert status == 422 and json.loads(raw)["error"]["code"] == "UNKNOWN_SCENARIO"
+
+
+def test_play_story_is_in_clock_order_inside_its_phase_and_carries_n(real_app):
+    app, ctx, (a, b) = real_app
+    ours, theirs = _real_comps(ctx)
+    body = {"our_team": a, "their_team": b, "ours": ours, "theirs": theirs}
+    plan = json.loads(call(app, "POST", "/v1/match/plan", body)[2])
+    beats, phases = plan["story"], {p["key"]: p for p in plan["phases"]}
+    assert [x["t"] for x in beats] == sorted(x["t"] for x in beats)
+    assert [x["phase"] for x in beats if x["kind"] == "phase"] == ["laning", "mid", "late"]
+    for x in beats:
+        ph = phases[x["phase"]]
+        assert ph["from_s"] <= x["t"] <= ph["to_s"]
+        if x["kind"] in {"decision", "line", "objective", "gank"}:
+            assert x["n"] is not None
+    decisions = [x for x in beats if x["kind"] == "decision"]
+    assert [d["t"] for d in decisions] == [p["decision_s"] for p in plan["phases"] if p["options"]]
+    assert all(d["action"] == phases[d["phase"]]["options"][0]["action"] for d in decisions)
+    assert len(plan["spike_curve"]) > 30

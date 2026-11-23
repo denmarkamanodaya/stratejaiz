@@ -1,0 +1,515 @@
+"""`game_plan`: Match Prep as a coach's game sheet (D-110, docs/design/game-plan-mock.html).
+
+Win conditions, three phase columns (the planner's best option at each phase's decision point,
+key timings, danger, gold check), lane-by-lane facts with builds, if/then cards from the M4
+triggers, and what-if scenarios that re-run the planner from a changed state.
+
+Pure over the context. Every number carries n. The web fills fixed sentence templates from these
+fields (hard rule 3), and every option is shown as "what pros did", never an order (rule 11).
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+import polars as pl
+
+from stratejaiz.advise.context import AdviceError, Context
+from stratejaiz.advise.draft_analysis import THEIR_COMFORT_EDGE
+from stratejaiz.advise.match import match_prep
+from stratejaiz.advise.planning import options_at
+from stratejaiz.advise.scout import roster
+from stratejaiz.advise.team_champions import team_records
+from stratejaiz.advise.timeline import (
+    _enemy_expectations,
+    _enemy_jungle,
+    _gank_risk,
+    _objective_markers,
+)
+
+LOW_DATA_N = 10
+PUSH_AT = 0.53  # lane estimate at or above this: play forward
+SURVIVE_AT = 0.47  # at or below this: play for even farm
+JUNGLE_LOOK_S = 180  # their jungler's usual zone at 3:00 (first clear done)
+GANK_UNTIL_S = 840
+TIMINGS_PER_PHASE = 6
+LANE_OF = {"top": "top", "mid": "mid", "bot": "bot", "support": "bot"}
+
+PHASES: tuple[dict[str, Any], ...] = (
+    {"key": "laning", "name": "Laning", "from_s": 0, "to_s": 840, "decision_s": 360},
+    {"key": "mid", "name": "Mid game", "from_s": 840, "to_s": 1560, "decision_s": 900},
+    {"key": "late", "name": "Late", "from_s": 1560, "to_s": 2100, "decision_s": 1560},
+)
+
+# What-if states. `t` is when the state starts; phases decided at or after it use the overrides.
+SCENARIOS: dict[str, dict[str, Any]] = {
+    "plan": {"label": "Game goes to plan", "t": None, "overrides": {}},
+    "dragon_lost": {"label": "We lose first dragon", "t": 420, "overrides": {"dragons_enemy": 1}},
+    "dragon_taken": {"label": "We take first dragon", "t": 420, "overrides": {"dragons_own": 1}},
+    "first_blood_them": {
+        "label": "They get first blood",
+        "t": 240,
+        "overrides": {"kills_diff": -1},
+    },
+    "behind": {
+        "label": "We're 1,500 gold behind at 15:00",
+        "t": 900,
+        "overrides": {"gold_diff": -1500},
+    },
+    "ahead": {
+        "label": "We're 1,500 gold ahead at 15:00",
+        "t": 900,
+        "overrides": {"gold_diff": 1500},
+    },
+}
+
+
+def scenario_of(key: str) -> dict[str, Any]:
+    """The what-if state for a key, or UNKNOWN_SCENARIO."""
+    if key not in SCENARIOS:
+        raise AdviceError("UNKNOWN_SCENARIO", f"unknown scenario {key}")
+    return SCENARIOS[key]
+
+
+def decision_for(phase: dict[str, Any], scen: dict[str, Any]) -> tuple[int, dict[str, float]]:
+    """The clock the planner runs at for a phase, and the state overrides it uses.
+
+    A scenario that starts inside a phase moves that phase's decision to the scenario's clock
+    (when later), so "we lose first dragon" changes the laning plan, not only later phases.
+    """
+    t, start = phase["decision_s"], scen["t"]
+    if start is None:
+        return t, {}
+    if phase["from_s"] <= start < phase["to_s"]:
+        t = max(t, start)
+    return t, (dict(scen["overrides"]) if t >= start else {})
+
+
+def zone_label(zone: str) -> str:
+    """Side-relative jungle zone (`own` = the jungler's side) in our words."""
+    side, _, rest = zone.partition("_jungle_")
+    if rest:
+        return f"{'their' if side == 'own' else 'our'} {rest}-side jungle"
+    return zone.replace("_", " ")
+
+
+def lane_style(p_lane: float, counted: bool) -> str:
+    """Push / even / survive from the lane estimate; lanes without basis read as even."""
+    if not counted:
+        return "even"
+    return "push" if p_lane >= PUSH_AT else "survive" if p_lane <= SURVIVE_AT else "even"
+
+
+def _gank_peak(ganks: dict[tuple[str, int], dict], lane: str | None) -> dict[str, Any] | None:
+    rows = [
+        {"lane": ln, "t": t, **v}
+        for (ln, t), v in ganks.items()
+        if t <= GANK_UNTIL_S and (lane is None or ln == lane)
+    ]
+    return max(rows, key=lambda r: (r["p"], -r["t"])) if rows else None
+
+
+def _jungler_at(jungle: dict[int, dict], scope: str, t: int) -> dict[str, Any] | None:
+    z = jungle.get(t)
+    if not z or not z["zones"]:
+        return None
+    top = z["zones"][0]
+    return {
+        "t": t,
+        "zone": top["zone"],
+        "label": zone_label(str(top["zone"])),
+        "p": top["p"],
+        "n": z["n"],
+        "low_data": z["low_data"],
+        "scope": scope,
+    }
+
+
+def _in(phase: dict[str, Any], t: float | None) -> bool:
+    return t is not None and phase["from_s"] <= t < phase["to_s"]
+
+
+def _windows(spikes: dict[str, Any], phase: dict[str, Any]) -> dict[str, list[dict[str, int]]]:
+    """Spike windows (minutes) that overlap the phase: ours = fight, theirs = danger."""
+    lo, hi = phase["from_s"] / 60, phase["to_s"] / 60
+    out: dict[str, list[dict[str, int]]] = {"ours": [], "theirs": []}
+    for w in spikes["windows"]:
+        if w["to"] >= lo and w["from"] < hi:
+            key = "ours" if w["kind"] == "fight" else "theirs"
+            out[key].append({"from": int(w["from"]), "to": int(w["to"])})
+    return out
+
+
+def _timings(
+    phase: dict[str, Any], objectives: list[dict], spikes: dict[str, Any]
+) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    for o in objectives:
+        t = o["their_first_take_s"] or o["typical_s"]
+        if _in(phase, t):
+            rows.append(
+                {
+                    "t": int(t),
+                    "kind": "objective",
+                    "objective": o["objective"],
+                    "their_first_rate": o["their_first_rate"],
+                    "n": o["their_n"] or o["n"],
+                }
+            )
+    for s in spikes["spikes"]:
+        if _in(phase, s["p50"]) and s["spike"] != "level_6":
+            rows.append(
+                {
+                    "t": int(s["p50"]),
+                    "kind": "spike",
+                    "team": s["team"],
+                    "champion": s["champion"],
+                    "spike": s["spike"],
+                    "n": None,
+                }
+            )
+    rows.sort(key=lambda r: r["t"])
+    return rows[:TIMINGS_PER_PHASE]
+
+
+def _gold(ctx: Context, ours: list[dict[str, str]], t: int) -> list[dict[str, Any]]:
+    gold = ctx.table("gold_curves_champion")
+    out = []
+    for p in ours:
+        row = gold.filter(
+            pl.col("champion") == p["champion"], pl.col("role") == p["role"], pl.col("t") == t
+        )
+        if row.height:
+            n = int(row["n"][0])
+            out.append(
+                {
+                    "role": p["role"],
+                    "champion": p["champion"],
+                    "gold_p50": round(float(row["p50"][0])),
+                    "n": n,
+                    "low_data": n < LOW_DATA_N,
+                }
+            )
+    return out
+
+
+def _phase(
+    ctx: Context, match: dict[str, Any], phase: dict[str, Any], scen: dict[str, Any]
+) -> dict[str, Any]:
+    t, overrides = decision_for(phase, scen)
+    opts = options_at(
+        ctx, match["our_team"], match["their_team"], match["side"], t, overrides or None
+    )
+    spikes = match["spikes"]
+    their_spikes = [
+        {"champion": s["champion"], "spike": s["spike"], "t": int(s["p50"])}
+        for s in spikes["spikes"]
+        if s["team"] == "theirs" and _in(phase, s["p50"]) and s["spike"] != "level_6"
+    ]
+    return {
+        "key": phase["key"],
+        "name": phase["name"],
+        "from_s": phase["from_s"],
+        "to_s": phase["to_s"],
+        "decision_s": t,
+        "scenario_applied": bool(overrides),
+        "windows": _windows(spikes, phase),
+        "start_wp": opts["start_wp"],
+        "options": opts["options"],
+        "line": opts["line"],
+        "caveat": opts["caveat"],
+        "timings": _timings(phase, match["objectives"], spikes),
+        "danger": {
+            "jungler": _jungler_at(match["jungle"], match["jungle_scope"], JUNGLE_LOOK_S)
+            if phase["key"] == "laning"
+            else None,
+            "first_gank": _gank_peak(match["ganks"], None) if phase["key"] == "laning" else None,
+            "their_spikes": their_spikes[:3],
+        },
+        "gold": _gold(ctx, match["ours"], phase["to_s"]),
+    }
+
+
+def _their_comfort(
+    ctx: Context, their_team: str, theirs: list[dict[str, str]]
+) -> list[dict[str, Any]]:
+    recs = team_records(ctx).filter(pl.col("team_id") == their_team)
+    by_champ = {r["champion"]: r for r in recs.to_dicts()}
+    out = []
+    for p in theirs:
+        r = by_champ.get(p["champion"])
+        if r and r["picks"] >= LOW_DATA_N and r["edge"] >= THEIR_COMFORT_EDGE:
+            out.append(
+                {
+                    "role": p["role"],
+                    "champion": p["champion"],
+                    "games": int(r["picks"]),
+                    "wins": int(r["wins"]),
+                    "edge": round(float(r["edge"]), 4),
+                    "n": int(r["picks"]),
+                }
+            )
+    return sorted(out, key=lambda r: -r["edge"])
+
+
+def _conditions(ctx: Context, prep: dict[str, Any], theirs: list[dict[str, str]]) -> dict:
+    counted = [ln for ln in prep["lanes"] if ln["counted"]]
+    identity = prep["opponent"]["identity"]
+    ident = identity[0] if identity else None
+    objectives = [o for o in prep["_objectives"] if o["their_first_rate"] is not None]
+    top_obj = max(objectives, key=lambda o: o["their_first_rate"], default=None)
+    return {
+        "edges": sorted([ln for ln in counted if ln["p_lane"] > 0.5], key=lambda ln: -ln["p_lane"]),
+        "weak": sorted([ln for ln in counted if ln["p_lane"] < 0.5], key=lambda ln: ln["p_lane"]),
+        "lanes_counted": len(counted),
+        "their_comfort": _their_comfort(ctx, prep["their_team"]["id"], theirs),
+        "windows": {
+            "ours": [w for w in prep["spikes"]["windows"] if w["kind"] == "fight"],
+            "theirs": [w for w in prep["spikes"]["windows"] if w["kind"] == "danger"],
+        },
+        "snowball": None
+        if ident is None
+        else {
+            "lead_conversion": round(float(ident["lead_conversion"]), 3),
+            "comeback_rate": round(float(ident["comeback_rate"]), 3),
+            "n": int(ident["n"]),
+            "low_data": bool(ident["low_data"]),
+        },
+        "objective": None
+        if top_obj is None
+        else {
+            "objective": top_obj["objective"],
+            "their_first_rate": top_obj["their_first_rate"],
+            "t": top_obj["their_first_take_s"],
+            "n": top_obj["their_n"],
+            "low_data": top_obj["their_n"] < LOW_DATA_N,
+        },
+    }
+
+
+def _lanes(prep: dict[str, Any], match: dict[str, Any]) -> list[dict[str, Any]]:
+    builds = {b["role"]: b for b in prep["builds"]}
+    expect = {e["role"]: e for e in match["expectations"]}
+    out = []
+    for ln in prep["lanes"]:
+        role = ln["role"]
+        b = builds.get(role, {"core": [], "situational": []})
+        core = b["core"][0] if b["core"] else None
+        lane = LANE_OF.get(role)
+        out.append(
+            {
+                "role": role,
+                "ours": ln["ours"],
+                "theirs": ln["theirs"],
+                "p_lane": ln["p_lane"],
+                "counted": ln["counted"],
+                "basis_games": ln["basis_games"],
+                "n": ln["n"],
+                "style": lane_style(ln["p_lane"], ln["counted"]),
+                "gd15": ln.get("gd15"),
+                "lane_kill_rate": ln.get("lane_kill_rate"),
+                "lane_death_rate": ln.get("lane_death_rate"),
+                "gank_peak": _gank_peak(match["ganks"], lane) if lane else None,
+                "jungler": _jungler_at(match["jungle"], match["jungle_scope"], JUNGLE_LOOK_S)
+                if role == "jungle"
+                else None,
+                "their_laner": expect.get(role),
+                "core": None
+                if core is None
+                else {
+                    "items": core["path"].split(" > "),
+                    "n": core["n"],
+                    "win_rate": round(core["wr"], 3),
+                    "low_data": core["low_data"],
+                },
+                "situational": [
+                    {"item": s["item"], "why": s["why"], "n": s["n"]}
+                    for s in b["situational"]
+                    if core is None or s["item"] not in core["path"].split(" > ")
+                ][:2],
+            }
+        )
+    return out
+
+
+def _if_then(ctx: Context) -> list[dict[str, Any]]:
+    out = []
+    for r in ctx.triggers.sort("n", descending=True).to_dicts():
+        shares = sorted(
+            ((k.removeprefix("share_"), v) for k, v in r.items() if k.startswith("share_")),
+            key=lambda kv: -kv[1],
+        )
+        out.append(
+            {
+                "trigger": r["trigger"],
+                "n": int(r["n"]),
+                "dwp_mean": round(float(r["dwp_mean"]), 4),
+                "low_data": bool(r["low_data"]),
+                "next": [{"action": a, "share": round(s, 3)} for a, s in shares[:3] if s > 0],
+            }
+        )
+    return out
+
+
+STORY_ITEM_SPIKES = 3  # per team: the item spikes with the biggest win-chance bump
+KIND_ORDER = {"phase": 0, "decision": 1, "line": 2, "objective": 3, "gank": 4, "spike": 5}
+
+
+def _reply(step: dict[str, Any] | None) -> dict[str, Any] | None:
+    replies = (step or {}).get("replies") or []
+    if not replies:
+        return None
+    r = replies[0]
+    return {
+        "reply": r["reply"],
+        "p": r["p"],
+        "n": r["n"],
+        "low_data": r["fallback"] or r["n"] < LOW_DATA_N,
+    }
+
+
+def _spike_beats(spikes: dict[str, Any]) -> list[dict[str, Any]]:
+    out = []
+    for team in ("ours", "theirs"):
+        mine = [s for s in spikes["spikes"] if s["team"] == team]
+        sixes = [s for s in mine if s["spike"] == "level_6"]
+        items = sorted(
+            (s for s in mine if s["spike"] != "level_6"), key=lambda s: -abs(s["wp_bump"])
+        )[:STORY_ITEM_SPIKES]
+        picks = items + ([min(sixes, key=lambda s: s["p50"])] if sixes else [])
+        out += [
+            {
+                "t": int(s["p50"]),
+                "kind": "spike",
+                "team": team,
+                "champion": s["champion"],
+                "role": s["role"],
+                "spike": s["spike"],
+            }
+            for s in picks
+        ]
+    return out
+
+
+def _phase_beats(phase: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = [{"t": phase["from_s"], "kind": "phase", "phase": phase["key"]}]
+    opts, steps = phase["options"], phase["line"]["steps"]
+    if opts:
+        first = steps[0] if steps and steps[0]["action"] == opts[0]["action"] else None
+        out.append(
+            {
+                "t": phase["decision_s"],
+                "kind": "decision",
+                "phase": phase["key"],
+                "action": opts[0]["action"],
+                "dwp": opts[0]["dwp"],
+                "n": opts[0]["n"],
+                "wp_after": opts[0]["wp_after"],
+                "runner_up": {"action": opts[1]["action"], "dwp": opts[1]["dwp"]}
+                if len(opts) > 1
+                else None,
+                "reply": _reply(first),
+            }
+        )
+    for s in steps[1:]:
+        if phase["decision_s"] < s["t"] < phase["to_s"]:
+            out.append(
+                {
+                    "t": s["t"],
+                    "kind": "line",
+                    "phase": phase["key"],
+                    "action": s["action"],
+                    "dwp": s["dwp"],
+                    "n": s["n"],
+                    "wp_after": s["wp_after"],
+                    "reply": _reply(s),
+                }
+            )
+    for tm in phase["timings"]:
+        if tm["kind"] == "objective":
+            out.append(
+                {
+                    "t": tm["t"],
+                    "kind": "objective",
+                    "phase": phase["key"],
+                    "objective": tm["objective"],
+                    "their_first_rate": tm["their_first_rate"],
+                    "n": tm["n"],
+                }
+            )
+    gank = phase["danger"]["first_gank"]
+    if gank:
+        out.append({"t": gank["t"], "kind": "gank", "phase": phase["key"], **gank})
+    return out
+
+
+def story(phases: list[dict[str, Any]], spikes: dict[str, Any]) -> list[dict[str, Any]]:
+    """Story beats for Play (D-111): phase starts, decisions and the pros' line, objective
+    windows, their first gank and the biggest power spikes, in clock order. Numbers only."""
+    beats = [b for p in phases for b in _phase_beats(p)] + _spike_beats(spikes)
+    beats = [b for b in beats if 0 <= b["t"] <= phases[-1]["to_s"]]
+    for b in beats:
+        b.setdefault(
+            "phase", next(p["key"] for p in phases if b["t"] < p["to_s"] or p is phases[-1])
+        )
+    beats.sort(key=lambda b: (b["t"], KIND_ORDER[b["kind"]]))
+    return beats
+
+
+def game_plan(
+    ctx: Context,
+    our_team: str,
+    their_team: str,
+    ours: list[dict[str, str]],
+    theirs: list[dict[str, str]],
+    side: str,
+    game_number: int = 1,
+    series_picks: list[list[str]] | None = None,
+    scenario: str = "plan",
+) -> dict[str, Any]:
+    """The whole game sheet for one matchup under one what-if scenario."""
+    scen = scenario_of(scenario)
+    prep = match_prep(ctx, our_team, their_team, ours, theirs, side, game_number, series_picks)
+    their_roster = {r: p["player_id"] for r, p in roster(ctx, their_team).items() if p}
+    jungler = their_roster.get("jungle")
+    jungle, scope = _enemy_jungle(ctx, their_team, jungler)
+    match = {
+        "our_team": our_team,
+        "their_team": their_team,
+        "side": side,
+        "ours": ours,
+        "spikes": prep["spikes"],
+        "objectives": _objective_markers(ctx, their_team),
+        "ganks": _gank_risk(ctx, their_team),
+        "jungle": jungle,
+        "jungle_scope": scope,
+        "expectations": _enemy_expectations(ctx, theirs, their_roster),
+    }
+    verdict = prep["verdict"]
+    return {
+        "our_team": prep["our_team"],
+        "their_team": prep["their_team"],
+        "side": side,
+        "scenario": scenario,
+        "scenarios": [
+            {"key": k, "label": v["label"], "t": v["t"], "overrides": v["overrides"]}
+            for k, v in SCENARIOS.items()
+        ],
+        "estimate": {
+            "start_wp": verdict["start_wp"],
+            "lane_edge": verdict["lane_edge"],
+            "lanes_counted": verdict["lanes_counted"],
+            "wp": round(verdict["start_wp"] + verdict["lane_edge"], 4),
+        },
+        "conditions": _conditions(ctx, {**prep, "_objectives": match["objectives"]}, theirs),
+        "phases": (phases := [_phase(ctx, match, p, scen) for p in PHASES]),
+        "story": story(phases, prep["spikes"]),
+        "spike_curve": prep["spikes"]["curve"],
+        "lanes": _lanes(prep, match),
+        "if_then": _if_then(ctx),
+        "notes": [
+            "Options are what pro teams did in similar states and how often it worked; "
+            "objective moves assume the take succeeds.",
+            "Lane estimates count only lanes with 10+ games of basis (matchup plus player form).",
+        ],
+    }

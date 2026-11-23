@@ -1,0 +1,440 @@
+<title>stratejaiz Game Plan</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: fluid coach's game sheet. Main column (win conditions, phase plan, lanes, if/then) beside a sticky right rail (what-if toggles + the phase map). Fills any width; phase and lane grids reflow. Same tokens as the app (Coach Board). */
+:root {
+  --bg: #0d1218; --panel: #141b24; --panel-2: #1a2330; --line: #243041; --fg: #e6edf5; --muted: #8696a9;
+  --us: #2fa8e6; --them: #e5534b; --gold: #d8b25a; --good: #3ecf8e; --warn: #f0a83a; --bad: #ef5d5d;
+  --us-soft: rgba(47,168,230,.14); --them-soft: rgba(229,83,75,.14); --gold-soft: rgba(216,178,90,.14); --good-soft: rgba(62,207,142,.12);
+  --f-display: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
+  --f-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) {
+  --bg: #eef2f6; --panel: #ffffff; --panel-2: #f4f7fa; --line: #d8e0e9; --fg: #15202c; --muted: #56647a;
+  --us: #0f6fa6; --them: #c9342c; --gold: #8a6408; --good: #11784b; --warn: #8f5a05; --bad: #c73a3a;
+  --us-soft: rgba(22,131,194,.10); --them-soft: rgba(201,52,44,.09); --gold-soft: rgba(169,123,18,.10); --good-soft: rgba(23,151,95,.10); color-scheme: light; } }
+:root[data-theme="light"] {
+  --bg: #eef2f6; --panel: #ffffff; --panel-2: #f4f7fa; --line: #d8e0e9; --fg: #15202c; --muted: #56647a;
+  --us: #0f6fa6; --them: #c9342c; --gold: #8a6408; --good: #11784b; --warn: #8f5a05; --bad: #c73a3a;
+  --us-soft: rgba(22,131,194,.10); --them-soft: rgba(201,52,44,.09); --gold-soft: rgba(169,123,18,.10); --good-soft: rgba(23,151,95,.10); color-scheme: light; }
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font: 14px/1.5 var(--f-body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 20px 48px; }
+.wrap { width: 100%; display: grid; gap: 16px; }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) clamp(360px, 27vw, 620px); gap: 16px; align-items: start; }
+.main { display: grid; gap: 16px; min-width: 0; }
+.rail { position: sticky; top: 16px; display: grid; gap: 16px; min-width: 0; }
+h1 { font: 700 26px/1 var(--f-display); letter-spacing: .02em; margin: 0; }
+h2 { font: 700 15px/1 var(--f-display); letter-spacing: .07em; text-transform: uppercase; margin: 0; }
+.lbl { font: 600 11px/1 var(--f-display); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.meta { font-size: 12px; color: var(--muted); }
+.num { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+.n { font: 500 10px/1 var(--f-mono); color: var(--muted); padding: 2px 5px; border-radius: 4px; background: var(--panel-2); border: 1px solid var(--line); white-space: nowrap; }
+.n.low { border-style: dashed; color: var(--warn); }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; min-width: 0; }
+.ph { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.banner { justify-self: start; font: 600 11px var(--f-display); letter-spacing: .08em; text-transform: uppercase; color: var(--gold); border: 1px dashed var(--gold); border-radius: 99px; padding: 4px 10px; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.match { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ports { display: flex; gap: 4px; }
+.port { width: 30px; height: 30px; border-radius: 6px; overflow: hidden; border: 2px solid var(--us); background: var(--panel-2); flex: none; display: inline-grid; place-items: center; font: 700 10px var(--f-display); }
+.port.t { border-color: var(--them); }
+.port img { width: 100%; height: 100%; object-fit: cover; transform: scale(1.1); display: block; }
+.team { font: 700 16px var(--f-display); letter-spacing: .02em; }
+.us-c { color: var(--us); } .them-c { color: var(--them); }
+
+/* Win conditions */
+.hero { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 20px; align-items: stretch; }
+.estimate { border-right: 1px solid var(--line); padding-right: 20px; display: grid; gap: 6px; align-content: start; }
+.estimate .big { font: 700 44px/1 var(--f-display); color: var(--us); }
+.conds { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; }
+.cond { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 10px; align-items: start; padding: 10px; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--line); }
+.cond .ic { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; font: 700 15px var(--f-display); }
+.cond.edge .ic { background: var(--us-soft); color: var(--us); }
+.cond.threat .ic { background: var(--them-soft); color: var(--them); }
+.cond.window .ic { background: var(--gold-soft); color: var(--gold); }
+.cond b { display: block; font-size: 14px; }
+.cond p { margin: 2px 0 0; font-size: 12.5px; color: var(--muted); }
+
+/* Scenarios */
+.scen { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.scen button { font: 600 12px var(--f-body); color: var(--muted); background: var(--panel-2); border: 1px solid var(--line); border-radius: 99px; padding: 6px 12px; cursor: pointer; }
+.scen button[aria-pressed="true"] { color: var(--fg); border-color: var(--gold); background: var(--gold-soft); }
+.scen-note { font-size: 12px; color: var(--warn); }
+
+/* Phases */
+.phases { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+.phase { cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+.phase.on { box-shadow: 0 0 0 2px var(--gold); }
+.phase { display: grid; gap: 12px; align-content: start; background: var(--panel-2); border: 1px solid var(--line); border-radius: 12px; padding: 14px; border-top: 3px solid var(--line); }
+.phase.p0 { border-top-color: var(--us); } .phase.p1 { border-top-color: var(--gold); } .phase.p2 { border-top-color: var(--them); }
+.phase-h { display: flex; justify-content: space-between; align-items: baseline; }
+.phase-h b { font: 700 18px var(--f-display); letter-spacing: .03em; }
+.goal { font-size: 15px; font-weight: 600; line-height: 1.35; }
+.blk { display: grid; gap: 6px; }
+.best { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px; border-radius: 10px; background: var(--gold-soft); border: 1px solid color-mix(in srgb, var(--gold) 50%, transparent); }
+.best .ic { width: 36px; height: 36px; border-radius: 8px; display: grid; place-items: center; background: var(--panel); border: 1px solid var(--line); font: 700 13px var(--f-display); }
+.best b { display: block; }
+.best .d { font: 700 18px var(--f-display); color: var(--good); text-align: right; }
+.best .d small { display: block; font: 500 10px var(--f-mono); color: var(--muted); }
+.timeline { display: grid; gap: 4px; }
+.tl { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 8px; align-items: center; font-size: 12.5px; }
+.tl .t { font: 600 12px var(--f-mono); color: var(--muted); }
+.danger { display: grid; gap: 4px; padding: 8px 10px; border-radius: 8px; background: var(--them-soft); border-left: 3px solid var(--them); font-size: 12.5px; }
+.gold { display: flex; gap: 8px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+.gold span { display: inline-flex; gap: 4px; align-items: center; }
+
+/* Lanes */
+.lanes { display: grid; gap: 0; }
+.lane { display: grid; grid-template-columns: 54px 170px 90px minmax(0, 1fr) minmax(200px, 0.6fr); gap: 14px; align-items: center; padding: 12px 4px; border-bottom: 1px solid var(--line); }
+.lane:last-child { border-bottom: 0; }
+.lane .role { font: 700 12px var(--f-display); letter-spacing: .08em; color: var(--muted); }
+.pair { display: flex; align-items: center; gap: 6px; }
+.pair .vs { font: 700 10px var(--f-display); color: var(--muted); }
+.style { font: 700 11px var(--f-display); letter-spacing: .08em; text-transform: uppercase; padding: 5px 9px; border-radius: 99px; text-align: center; }
+.style.push { background: var(--good-soft); color: var(--good); }
+.style.even { background: var(--gold-soft); color: var(--gold); }
+.style.survive { background: var(--them-soft); color: var(--them); }
+.instr b { font-weight: 600; }
+.instr .meta { display: block; margin-top: 2px; }
+.build { display: flex; gap: 4px; flex-wrap: wrap; }
+.item { font: 500 10.5px var(--f-body); padding: 3px 7px; border-radius: 6px; background: var(--panel-2); border: 1px solid var(--line); }
+.item.sit { border-style: dashed; border-color: var(--gold); color: var(--gold); }
+
+/* If/then */
+.ifs { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; }
+.if { padding: 12px; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--line); display: grid; gap: 6px; }
+.if .when { font: 700 13px var(--f-display); letter-spacing: .05em; text-transform: uppercase; color: var(--warn); }
+.if .then { font-size: 13px; }
+
+/* Collapsibles */
+details.panel > summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; }
+details.panel > summary::-webkit-details-marker { display: none; }
+details.panel > summary::after { content: "Show"; font: 600 11px var(--f-display); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+details.panel[open] > summary::after { content: "Hide"; }
+details.panel[open] > summary { margin-bottom: 12px; }
+.mapwrap { position: relative; aspect-ratio: 1; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); background: var(--panel-2); }
+.mapwrap img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: saturate(.35) brightness(.55); }
+.mapwrap svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.legend-row { display: flex; gap: 12px; flex-wrap: wrap; font-size: 11px; color: var(--muted); }
+.phasebtns { display: flex; gap: 6px; }
+.phasebtns button { font: 600 12px var(--f-body); color: var(--muted); background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 5px 10px; cursor: pointer; }
+.phasebtns button[aria-pressed="true"] { color: var(--fg); border-color: var(--muted); }
+
+
+/* [i] cards */
+.info { position: relative; display: inline-flex; }
+.info-btn { width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--muted); background: none; color: var(--muted); font: 700 11px/1 var(--f-mono); display: grid; place-items: center; padding: 0; cursor: pointer; }
+.info-tip { position: absolute; z-index: 40; right: 0; top: calc(100% + 6px); width: 320px; background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 10px;
+  box-shadow: 0 14px 34px rgba(0,0,0,.35); padding: 12px; font-size: 12px; opacity: 0; pointer-events: none; transition: opacity .12s; text-align: left; }
+.info:hover .info-tip, .info:focus-within .info-tip { opacity: 1; pointer-events: auto; }
+.opt { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 4px 0; border-bottom: 1px solid var(--line); }
+.opt:last-child { border-bottom: 0; }
+button:focus-visible, summary:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+footer { font-size: 11px; color: var(--muted); max-width: 100ch; }
+
+/* Floating scrubber (always visible, like today's Prep) */
+body { padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px)); }
+.scrub { position: fixed; z-index: 30; left: max(16px, env(safe-area-inset-left, 0px)); right: max(16px, env(safe-area-inset-right, 0px));
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px)); background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+  padding: 10px 16px 12px; box-shadow: 0 -8px 28px rgba(0,0,0,.35); display: grid; gap: 4px; }
+.scrub-top { display: flex; align-items: center; gap: 14px; }
+.play { width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--gold); color: #1a1406; display: grid; place-items: center; flex: none; cursor: pointer; font: 700 14px var(--f-mono); }
+.track { position: relative; flex: 1; height: 54px; min-width: 0; }
+.bands { position: absolute; left: 0; right: 0; top: 30px; height: 6px; display: flex; border-radius: 99px; overflow: hidden; }
+.bands span:nth-child(1) { background: color-mix(in srgb, var(--us) 40%, var(--line)); }
+.bands span:nth-child(2) { background: color-mix(in srgb, var(--gold) 40%, var(--line)); }
+.bands span:nth-child(3) { background: color-mix(in srgb, var(--them) 40%, var(--line)); }
+.blbl { position: absolute; top: 40px; font: 600 9px var(--f-display); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.ev { position: absolute; top: 0; transform: translateX(-50%); display: grid; justify-items: center; gap: 2px; border: 0; background: none; padding: 0; cursor: pointer; z-index: 2; }
+.ev .e { width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; background: var(--panel-2); border: 1px solid var(--line); font: 700 9px var(--f-display); color: var(--fg); }
+.ev.dec .e { transform: rotate(45deg) scale(.7); background: var(--gold); border-color: var(--gold); }
+.ev.them .e { border-color: var(--them); } .ev.us .e { border-color: var(--us); }
+.ev .stem { width: 1px; height: 6px; background: var(--line); }
+.track input[type=range] { position: absolute; left: 0; right: 0; top: 22px; width: 100%; margin: 0; height: 22px; background: transparent; -webkit-appearance: none; appearance: none; z-index: 1; }
+.track input[type=range]::-webkit-slider-runnable-track { height: 22px; background: transparent; }
+.track input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 4px; height: 22px; background: var(--fg); border-radius: 2px; }
+.track input[type=range]::-moz-range-thumb { width: 4px; height: 22px; background: var(--fg); border: 0; border-radius: 2px; }
+.bigclock { font: 700 28px/1 var(--f-display); min-width: 64px; text-align: right; }
+.tipline { font-size: 11px; color: var(--muted); min-height: 16px; }
+.now-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; margin-top: 10px; }
+.now-card { padding: 10px; border-radius: 9px; background: var(--panel-2); border: 1px solid var(--line); display: grid; gap: 3px; font-size: 12px; }
+@media (max-width: 1100px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .rail { position: static; }
+}
+@media (max-width: 980px) {
+  .hero { grid-template-columns: minmax(0, 1fr); }
+  .estimate { border-right: 0; padding-right: 0; border-bottom: 1px solid var(--line); padding-bottom: 12px; }
+  .lane { grid-template-columns: 44px minmax(0, 1fr); }
+  .lane > :nth-child(n+3) { grid-column: 1 / -1; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="wrap">
+  <div class="top">
+    <div style="display:grid;gap:6px">
+      <span class="lbl">Prep · Game plan</span>
+      <h1>How we win this game</h1>
+    </div>
+    <div class="match" id="match"></div>
+  </div>
+  <span class="banner">Mock for review · example numbers, not GRID data</span>
+
+  <div class="layout">
+  <div class="main">
+  <!-- 1. Win conditions -->
+  <section class="panel">
+    <div class="ph"><h2>Win conditions</h2><span class="meta">Read this first. Every line comes from counted pro games.</span></div>
+    <div class="hero">
+      <div class="estimate">
+        <span class="lbl">Draft win chance (estimate)</span>
+        <span class="big num" id="est">55.6%</span>
+        <span class="meta">Even start 52.5% plus our lane edge (+3.1 pts over 5 lanes). Same number as the Draft score.</span>
+      </div>
+      <div class="conds">
+        <div class="cond edge"><span class="ic">+</span><div><b>We are stronger in mid and jungle</b><p>Taliyah vs Azir 58% (n 106) · Vi vs Pantheon 53% (n 29). Play through the middle of the map.</p></div></div>
+        <div class="cond threat"><span class="ic">!</span><div><b>Their top Rumble is a comfort pick</b><p>Team B is 15/19 on Rumble, +16 pts over other teams. Top lane is even (51%), so don't feed it pressure.</p></div></div>
+        <div class="cond window"><span class="ic">⏱</span><div><b>Our window is 14–20 min</b><p>We reach our first-item spikes before them (Taliyah ~13:10, Ashe ~13:40). They scale better after 26:00.</p></div></div>
+        <div class="cond threat"><span class="ic">!</span><div><b>They snowball hard</b><p>When Team B is 2,000 gold up at 15:00 they win 100% (n 120). Keep their bot side quiet early.</p></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. Phase plan -->
+  <section class="panel">
+    <div class="ph"><h2>Phase plan</h2><span class="meta">Click a phase to show it on the map · scenario toggles on the right rewrite it</span></div>
+    <div class="phases" id="phases"></div>
+  </section>
+
+  <!-- 3. Lane instructions -->
+  <section class="panel">
+    <div class="ph"><h2>Lane by lane</h2><span class="meta">What to tell each player · lane estimate from matchup games + both players' form</span></div>
+    <div class="lanes" id="lanes"></div>
+  </section>
+
+  <!-- 4. If / then -->
+  <section class="panel">
+    <div class="ph"><h2>If they do this, pros did that</h2><span class="meta">From similar pro games · options, not orders</span></div>
+    <div class="ifs" id="ifs"></div>
+  </section>
+
+  </div>
+  <aside class="rail" aria-label="Scenario and map">
+    <section class="panel">
+      <div class="ph" style="margin-bottom:10px"><h2>What if</h2><span class="scen-note" id="scenNote"></span></div>
+      <div class="scen" role="group" aria-label="Scenario">
+        <button type="button" data-s="plan" aria-pressed="true">Game goes to plan</button>
+        <button type="button" data-s="dragon" aria-pressed="false">We lose first dragon</button>
+        <button type="button" data-s="behind" aria-pressed="false">We're 1,500 gold behind at 15:00</button>
+        <button type="button" data-s="fb" aria-pressed="false">First blood in top lane for them</button>
+      </div>
+    </section>
+    <section class="panel">
+      <div class="ph"><h2>Map: where they play</h2>
+        <div class="phasebtns" role="group" aria-label="Map phase">
+          <button type="button" data-m="0" aria-pressed="true">Laning</button>
+          <button type="button" data-m="1" aria-pressed="false">Mid game</button>
+          <button type="button" data-m="2" aria-pressed="false">Late</button>
+        </div>
+      </div>
+      <div class="mapwrap"><img id="mapimg" alt=""><svg id="map" viewBox="0 0 100 100" role="img" aria-label="Map with their jungler heat and death zones"></svg></div>
+      <div class="legend-row" style="margin-top:8px"><span><span style="color:var(--them)">●</span> their jungler, sized by how often</span><span><span style="color:var(--warn)">✕</span> where fights end in deaths</span><span><span style="color:var(--gold)">○</span> objective pits</span></div>
+      <div style="display:grid;gap:6px;margin-top:10px" id="mapnotes"></div>
+    </section>
+  </aside>
+  </div>
+
+  <!-- 6. Minute detail -->
+  <details class="panel">
+    <summary><h2>Minute-by-minute detail</h2></summary>
+    <p class="meta" style="margin:0">Frame-level detail for the minute on the scrubber below: each player's expected level, gold and gank risk (today's player rows and Now card). Moving the scrubber also highlights the phase above and switches the map.</p>
+    <div class="now-grid" id="nowgrid"></div>
+  </details>
+
+
+  <div class="scrub" role="region" aria-label="Game timeline">
+    <div class="scrub-top">
+      <button type="button" class="play" id="play" aria-label="Play timeline">▶</button>
+      <div class="track" id="track">
+        <div class="bands"><span style="width:40%"></span><span style="width:34%"></span><span style="width:26%"></span></div>
+        <span class="blbl" style="left:0">Laning 0–14</span><span class="blbl" style="left:40%">Mid game 14–26</span><span class="blbl" style="left:74%">Late 26+</span>
+        <input type="range" id="scrubber" min="0" max="70" step="1" value="6" aria-label="Game clock, 30-second steps">
+      </div>
+      <span class="bigclock num" id="clock">3:00</span>
+    </div>
+    <div class="tipline" id="tipline">Drag the clock. Gold diamonds are decision points.</div>
+  </div>
+  <footer>Mock for review only. stratejaiz isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</footer>
+</div>
+
+<script>
+const ICONS = null;
+const MAPIMG = null; // the review copy embeds the Data Dragon minimap here
+const FILES = {"Gnar":"Gnar.png","Vi":"Vi.png","Taliyah":"Taliyah.png","Ashe":"Ashe.png","Alistar":"Alistar.png","Rumble":"Rumble.png","Pantheon":"Pantheon.png","Azir":"Azir.png","Kai'Sa":"Kaisa.png","Rell":"Rell.png","Ornn":"Ornn.png","Poppy":"Poppy.png"};
+const icon = (n) => (ICONS && ICONS[n]) || `https://ddragon.leagueoflegends.com/cdn/16.17.1/img/champion/${FILES[n]}`;
+const port = (n, them) => `<span class="port${them ? " t" : ""}" title="${n}"><img src="${icon(n)}" alt="${n}"></span>`;
+const $ = (id) => document.getElementById(id);
+const OURS = ["Gnar", "Vi", "Taliyah", "Ashe", "Alistar"], THEIRS = ["Rumble", "Pantheon", "Azir", "Kai'Sa", "Rell"];
+const ROLES = ["TOP", "JG", "MID", "BOT", "SUP"];
+$("match").innerHTML = `<span class="team us-c">Team A</span><span class="ports">${OURS.map((c) => port(c)).join("")}</span><span class="lbl">vs</span><span class="ports">${THEIRS.map((c) => port(c, true)).join("")}</span><span class="team them-c">Team B</span>`;
+
+const tip = (html) => `<span class="info"><button type="button" class="info-btn" aria-label="More">i</button><span class="info-tip" role="tooltip">${html}</span></span>`;
+const optList = (rows) => `<span class="lbl">All options at this point</span>` + rows.map(([a, d, n, s], i) =>
+  `<div class="opt"><span class="num">${i + 1}</span><span>${a} <span class="meta">· ${s} of similar teams chose it</span></span><span class="num" style="color:${d.startsWith("+") ? "var(--good)" : "var(--bad)"}">${d} <span class="n">n ${n}</span></span></div>`).join("") +
+  `<p class="meta" style="margin:8px 0 0">Δ = change in win chance in similar pro games, assuming the move succeeds. Close numbers mean the choice is open.</p>`;
+
+const SCEN = {
+  plan: { note: "", est: "55.6%", phases: [
+    { name: "Laning", span: "0:00–14:00", goal: "Hold even top, push mid priority, take dragon 1 with bot priority.",
+      best: ["DR", "Take first dragon", "+8.5%", 69, "Runner-up: plates top (+2.5%)"], opts: [["Take first dragon", "+8.5%", 69, "33%"], ["Plates / tower top", "+2.5%", 62, "23%"], ["Reset and farm", "−0.7%", 84, "18%"]],
+      timeline: [["3:20", "Their first gank, usually bot (41%)", 120], ["6:30", "Dragon window opens · they take it first 47%", 120], ["9:05", "Void grubs: they take the first 32%", 120]],
+      danger: "Pantheon is most often in their bot jungle at 3:00–6:00 (36%, n 226). Ward bot river before 3:00.", gold: [["Ashe", "5.6k by 14:00", 41], ["Taliyah", "6.1k", 38]] },
+    { name: "Mid game", span: "14:00–26:00", goal: "Our spike window: force a fight for dragon 2 or 3 between 14:00 and 20:00.",
+      best: ["DR", "Contest dragon 2 at ~13:30", "+6.1%", 48, "Runner-up: take herald (+4.0%)"], opts: [["Contest dragon 2", "+6.1%", 48, "44%"], ["Take Rift Herald", "+4.0%", 37, "28%"], ["Split top with Gnar", "+0.9%", 22, "12%"]],
+      timeline: [["13:10", "Our Taliyah first item", 38], ["15:46", "Rift Herald · they take it first 42%", 120], ["17:30", "Their Azir second item", 31]],
+      danger: "Their Rell has a 61% engage success from fog after 14:00 (n 44). Group with vision, not face-checking.", gold: [["Ashe", "11.2k by 26:00", 39], ["Taliyah", "11.8k", 36]] },
+    { name: "Late", span: "26:00+", goal: "Close before their scaling: Baron with a pick, not a coin-flip 5v5.",
+      best: ["BN", "Baron after a pick", "+9.2%", 31, "Runner-up: soul dragon (+7.0%)"], opts: [["Baron after a pick", "+9.2%", 31, "38%"], ["Soul dragon", "+7.0%", 26, "34%"], ["Siege mid", "+1.1%", 18, "15%"]],
+      timeline: [["26:28", "Baron · they take it first 35%", 120], ["28:00", "Their Kai'Sa three items", 29]],
+      danger: "After 26:00 their comp wins 58% of 5v5 fights in similar games (n 54). Avoid even fights.", gold: [] },
+  ]},
+  dragon: { note: "Plan changed: lost first dragon.", est: "53.9%", patch: { 0: { goal: "Trade: take top plates and void grubs while they reset from dragon.", best: ["TW", "Plates top + grubs", "+3.4%", 41, "Runner-up: invade bot jungle (+1.2%)"] } } },
+  behind: { note: "Plan changed: 1,500 gold behind at 15:00.", est: "47.2%", patch: { 1: { goal: "Stall to our spikes: farm, protect Ashe, take only free objectives.", best: ["RS", "Reset and farm to 20:00", "+2.1%", 52, "Runner-up: give dragon 2, take herald (+1.4%)"] } } },
+  fb: { note: "Plan changed: their top got first blood.", est: "52.0%", patch: { 0: { goal: "Gnar plays safe under tower; send Vi top at 6:00 to stop the Rumble snowball.", best: ["JG", "Vi top lane cover at ~6:00", "+2.8%", 33, "Runner-up: trade dragon (+1.9%)"] } } },
+};
+
+let scen = "plan", mapPhase = 0;
+function phaseHtml(p, i) {
+  const [ic, label, d, n, runner] = p.best;
+  return `<div class="phase p${i}">
+    <div class="phase-h"><b>${p.name}</b><span class="meta num">${p.span}</span></div>
+    <div class="blk"><span class="lbl">Goal</span><span class="goal">${p.goal}</span></div>
+    <div class="blk"><span class="lbl">Best option</span>
+      <div class="best"><span class="ic">${ic}</span><div><b>${label}</b><span class="meta">${runner}</span></div>
+        <span class="d">${d}<small>n ${n}</small></span></div>
+      <span style="justify-self:end">${tip(optList(p.opts))}</span></div>
+    <div class="blk"><span class="lbl">Key timings</span><div class="timeline">${p.timeline.map(([t, txt, n]) => `<div class="tl"><span class="t">${t}</span><span>${txt}</span><span class="n">n ${n}</span></div>`).join("")}</div></div>
+    <div class="danger"><span class="lbl" style="color:var(--them)">Danger</span>${p.danger}</div>
+    ${p.gold.length ? `<div class="blk"><span class="lbl">Gold check</span><div class="gold">${p.gold.map(([c, g, n]) => `<span>${c} <b class="num">${g}</b> <span class="n">n ${n}</span></span>`).join("")}</div></div>` : ""}
+  </div>`;
+}
+function selectPhase(i) { mapPhase = i; renderMap(); }
+function renderPhases() {
+  const base = SCEN.plan.phases.map((p) => ({ ...p }));
+  const s = SCEN[scen];
+  if (s.patch) for (const [i, ch] of Object.entries(s.patch)) Object.assign(base[i], ch);
+  $("phases").innerHTML = base.map(phaseHtml).join("");
+  document.querySelectorAll(".phase").forEach((el, i) => {
+    el.classList.toggle("on", i === mapPhase);
+    el.addEventListener("click", (e) => { if (!e.target.closest(".info")) selectPhase(i); });
+  });
+  $("scenNote").textContent = s.note;
+  $("est").textContent = s.est;
+  document.querySelectorAll(".scen button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.s === scen)));
+}
+
+const LANES = [
+  ["Gnar", "Rumble", "51%", "even", "Even lane, but Rumble is their comfort pick.", "Play for even CS; their jungler ganks top first 22% at ~7:24 → ward top river by 7:00.", ["Stridebreaker", "Plated Steelcaps"], "Bramble Vest vs Rumble sustain"],
+  ["Vi", "Pantheon", "53%", "push", "You win the early skirmishes.", "Invade their top side at 3:15 when Pantheon starts bot (64%, n 120).", ["Sundered Sky", "Black Cleaver"], null],
+  ["Taliyah", "Azir", "58%", "push", "Strongest lane on the map.", "Push and roam bot after level 6; Azir's first roam is late (~11:30).", ["Malignance", "Sorcerer's Shoes"], "Zhonya's vs Pantheon dive"],
+  ["Ashe", "Kai'Sa", "48%", "survive", "Slightly losing 2v2.", "Farm safely to your first item (~13:40); don't trade before Kai'Sa's level-6 spike at ~6:30.", ["Kraken Slayer", "Berserker's Greaves"], "Mercurial if Rell chains"],
+  ["Alistar", "Rell", "55%", "even", "Even engage war.", "Hold engage for Vi's arrival; Rell roams top at 3:10 in 31% of games (n 44).", ["Celestial Opposition", "Mobility Boots"], null],
+];
+$("lanes").innerHTML = LANES.map(([o, t, p, s, head, instr, core, sit], i) => `<div class="lane">
+  <span class="role">${ROLES[i]}</span>
+  <span class="pair">${port(o)}<span class="vs">vs</span>${port(t, true)}<span class="num" style="margin-left:4px">${p}</span></span>
+  <span class="style ${s}">${s === "push" ? "Push" : s === "even" ? "Even" : "Survive"}</span>
+  <span class="instr"><b>${head}</b><span class="meta">${instr}</span></span>
+  <span class="build">${core.map((c) => `<span class="item">${c}</span>`).join("")}${sit ? `<span class="item sit" title="Situational">${sit}</span>` : ""}</span>
+</div>`).join("");
+
+const IFS = [
+  ["If they invade our top jungle at 1:30", "Pros most often reset the jungle route and trade bot side (54% of games, n 37). Win rate after: 51%."],
+  ["If they take Rift Herald", "They usually drop it mid at ~16:30 (n 40). Best reply in similar games: take dragon on the other side (+3.0%, n 26)."],
+  ["If their Kai'Sa reaches 3 items first", "Their win rate jumps to 63% (n 29). Force Baron before ~28:00 or play for picks on Kai'Sa."],
+];
+$("ifs").innerHTML = IFS.map(([w, t]) => `<div class="if"><span class="when">${w}</span><span class="then">${t}</span><span class="n" style="justify-self:start">options, not orders</span></div>`).join("");
+
+const MAPS = [
+  { jg: [[26, 72, .36], [70, 30, .18], [52, 50, .12]], deaths: [[20, 22], [78, 82], [30, 70]], notes: ["Their jungler: most often in their bot side jungle (36%, n 226).", "Deaths cluster in bot river 4:00–9:00 (n 118).", "Positions come from match events, not continuous tracking."] },
+  { jg: [[50, 50, .30], [32, 30, .22]], deaths: [[50, 52], [68, 70]], notes: ["Mid game fights mostly around mid river and dragon (n 96).", "Their jungler shadows the dragon side (30%)."] },
+  { jg: [[30, 30, .40]], deaths: [[30, 32], [52, 48]], notes: ["Late fights cluster at Baron (40% of their late appearances, n 61)."] },
+];
+function renderMap() {
+  const m = MAPS[mapPhase];
+  const base = MAPIMG ? `<circle cx="34" cy="31" r="4" fill="none" stroke="var(--gold)" stroke-width="1"/><circle cx="66" cy="69" r="4" fill="none" stroke="var(--gold)" stroke-width="1"/>` : `<rect x="0" y="0" width="100" height="100" fill="var(--panel-2)"/>
+    <path d="M8 92 L8 8 L92 8" fill="none" stroke="var(--line)" stroke-width="4"/><path d="M8 92 L92 92 L92 8" fill="none" stroke="var(--line)" stroke-width="4"/>
+    <path d="M10 90 L90 10" fill="none" stroke="var(--line)" stroke-width="4"/><path d="M14 14 L86 86" fill="none" stroke="var(--us-soft)" stroke-width="7"/>
+    <circle cx="30" cy="30" r="4" fill="none" stroke="var(--gold)" stroke-width="1"/><circle cx="70" cy="70" r="4" fill="none" stroke="var(--gold)" stroke-width="1"/>`;
+  const jg = m.jg.map(([x, y, p]) => `<circle cx="${x}" cy="${y}" r="${5 + p * 30}" fill="var(--them)" fill-opacity="${Math.min(.5, .1 + p)}"/>`).join("") +
+    `<text x="${m.jg[0][0]}" y="${m.jg[0][1] + 1.5}" text-anchor="middle" font-size="4" font-weight="700" fill="var(--fg)">${Math.round(m.jg[0][2] * 100)}%</text>`;
+  const dz = m.deaths.map(([x, y]) => `<g stroke="var(--warn)" stroke-width="1.2"><line x1="${x - 2}" y1="${y - 2}" x2="${x + 2}" y2="${y + 2}"/><line x1="${x + 2}" y1="${y - 2}" x2="${x - 2}" y2="${y + 2}"/></g>`).join("");
+  $("map").innerHTML = base + jg + dz;
+  $("mapnotes").innerHTML = `<span class="lbl">What this shows</span>` + m.notes.map((n) => `<p class="meta" style="margin:0">${n}</p>`).join("") +
+    `<p class="meta" style="margin:4px 0 0">Only observed data: no guessed player positions.</p>`;
+  document.querySelectorAll(".phase").forEach((el, i) => el.classList.toggle("on", i === mapPhase));
+  document.querySelectorAll(".phasebtns button").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.m === mapPhase)));
+}
+document.querySelectorAll(".scen button").forEach((b) => b.addEventListener("click", () => { scen = b.dataset.s; renderPhases(); }));
+document.querySelectorAll(".phasebtns button").forEach((b) => b.addEventListener("click", () => { mapPhase = +b.dataset.m; renderMap(); }));
+if (MAPIMG) $("mapimg").src = MAPIMG; else $("mapimg").hidden = true;
+renderPhases(); renderMap();
+
+/* --- floating scrubber --- */
+const END = 2100;
+const clk = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+const MARKS = [
+  { t: 200, k: "them", e: "G", label: "Their usual first gank, bot side (~3:20)" },
+  { t: 360, k: "dec", e: "", label: "Decision point: first dragon window" },
+  { t: 390, k: "us", e: "6", label: "Our Taliyah level 6 (~6:30)" },
+  { t: 545, k: "", e: "VG", label: "Void grubs: they take the first 32% (~9:05)" },
+  { t: 790, k: "us", e: "1", label: "Our Taliyah first item (~13:10)" },
+  { t: 840, k: "dec", e: "", label: "Decision point: dragon 2 / Rift Herald" },
+  { t: 946, k: "", e: "RH", label: "Rift Herald (~15:46)" },
+  { t: 1050, k: "them", e: "2", label: "Their Azir second item (~17:30)" },
+  { t: 1560, k: "dec", e: "", label: "Decision point: Baron setup" },
+  { t: 1588, k: "", e: "BN", label: "Baron (~26:28)" },
+  { t: 1680, k: "them", e: "3", label: "Their Kai'Sa three items (~28:00)" },
+];
+const track = $("track"), range = $("scrubber");
+MARKS.forEach((m) => {
+  const b = document.createElement("button");
+  b.type = "button"; b.className = `ev ${m.k}`; b.style.left = `${(m.t / END) * 100}%`; b.title = m.label;
+  b.setAttribute("aria-label", `${clk(m.t)} ${m.label}`);
+  b.innerHTML = `<span class="e">${m.e}</span><span class="stem"></span>`;
+  b.addEventListener("click", () => { range.value = Math.round(m.t / 30); onScrub(); });
+  track.insertBefore(b, range);
+});
+const phaseOf = (t) => (t < 840 ? 0 : t < 1560 ? 1 : 2);
+function onScrub() {
+  const t = +range.value * 30;
+  $("clock").textContent = clk(t);
+  const near = MARKS.filter((m) => Math.abs(m.t - t) <= 45).sort((a, b) => Math.abs(a.t - t) - Math.abs(b.t - t))[0];
+  $("tipline").textContent = near ? `${clk(near.t)} · ${near.label}` : "Drag the clock. Gold diamonds are decision points.";
+  if (phaseOf(t) !== mapPhase) selectPhase(phaseOf(t));
+  const m = t / 60;
+  $("nowgrid").innerHTML = OURS.map((c, i) => {
+    const lvl = Math.min(18, Math.max(1, Math.floor(1 + Math.sqrt(m) * [3.4, 3.1, 3.5, 3.2, 2.7][i])));
+    const gold = Math.round(500 + t * [6.4, 5.6, 6.6, 7.0, 3.6][i] / 1.5);
+    const risk = [0.22, 0.10, 0.08, 0.31, 0.24][i] * (t < 840 ? 1 : 0.6);
+    const band = risk >= 0.25 ? ["var(--bad)", "High"] : risk >= 0.15 ? ["var(--warn)", "Medium"] : ["var(--good)", "Low"];
+    return `<div class="now-card"><div style="display:flex;gap:6px;align-items:center">${port(c)}<b>${c}</b><span class="lbl">${ROLES[i]}</span></div>
+      <span class="num">Lv ${lvl} · ${(gold / 1000).toFixed(1)}k gold <span class="n">n ${30 + i * 4}</span></span>
+      <span>Gank risk next 60 s: <b style="color:${band[0]}">${band[1]}</b> <span class="num meta">${Math.round(risk * 100)}%</span></span></div>`;
+  }).join("");
+}
+range.addEventListener("input", onScrub);
+let timer = null;
+$("play").addEventListener("click", () => {
+  if (timer) { clearInterval(timer); timer = null; $("play").textContent = "▶"; return; }
+  $("play").textContent = "❚❚";
+  timer = setInterval(() => { if (+range.value >= 70) { $("play").click(); return; } range.value = +range.value + 1; onScrub(); }, 600);
+});
+onScrub();
+</script>

@@ -8,6 +8,7 @@ import { prepExportParams } from "./lib/exports";
 import { ChampionsScreen } from "./screens/Champions";
 import { CountersScreen } from "./screens/Counters";
 import { DraftBoardScreen } from "./screens/DraftBoard";
+import { PrepHeader } from "./components/plan/PrepHeader";
 import { loadSetup, MatchPrepScreen, saveSetup } from "./screens/MatchPrep";
 import { ReviewScreen } from "./screens/Review";
 import { SettingsScreen } from "./screens/Settings";
@@ -39,6 +40,7 @@ export function App() {
   const [screen, setScreen] = useState<Screen>(screenFromHash);
   const [setup, setSetup] = useState<SetupState | null>(null);
   const [showN, setShowN] = useState(readShowN);
+  const [editMatchup, setEditMatchup] = useState(false);
 
   useEffect(() => {
     const ctrl = new AbortController();
@@ -75,9 +77,11 @@ export function App() {
     <ImagesContext.Provider value={meta ? imagesFrom(meta) : EMPTY_IMAGES}>
       <div className="app">
         <Rail current={screen} />
-        <main>
+        <main className={screen === "prep" ? "wide" : undefined}>
           <div className="topline">
-            <h1>{title}</h1>
+            {screen === "prep" && meta && setup
+              ? <PrepHeader meta={meta} setup={setup} editing={editMatchup} onEdit={() => setEditMatchup(!editMatchup)} />
+              : <h1>{title}</h1>}
             <span className="grow" />
             <label className="switch" htmlFor="showN">
               <input type="checkbox" id="showN" checked={showN} onChange={(e) => setShowN(e.target.checked)} /> Show sample sizes
@@ -87,7 +91,7 @@ export function App() {
           </div>
           {error && <div className="error" role="alert">Could not reach the engine: {error}</div>}
           {!meta && !error && <div className="panel skeleton">Loading teams and champions…</div>}
-          {meta && setup && !SCREENS_WITHOUT_STRIP.has(screen) && <MatchupStrip meta={meta} setup={setup} onSetup={setSetup} />}
+          {meta && setup && !SCREENS_WITHOUT_STRIP.has(screen) && (screen !== "prep" || editMatchup) && <MatchupStrip meta={meta} setup={setup} onSetup={setSetup} />}
           {meta && setup && screen === "prep" && <MatchPrepScreen meta={meta} setup={setup} />}
           {meta && setup && screen === "draft" && (
             <DraftBoardScreen meta={meta} setup={setup} onSetup={setSetup} onOpenPrep={() => { window.location.hash = "prep"; }} />

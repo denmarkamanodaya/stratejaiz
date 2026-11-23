@@ -7,13 +7,19 @@ import { useImages } from "./Icons";
 interface Layers { jungler: boolean; safe: boolean; threat: boolean }
 interface Hex { x: number; y: number; n: number; share: number }
 
-interface MapViewProps { geometry: MapGeometry; frame: Frame; side: "blue" | "red"; layers: Layers; threats: Hex[] }
+interface MapViewProps {
+  geometry: MapGeometry; frame: Frame; side: "blue" | "red"; layers: Layers; threats: Hex[];
+  /** Draw our players' rule-placed portraits (off on the Game plan map: they are not observed data). */
+  showOurs?: boolean;
+  /** Extra SVG drawn on top, in game coordinates (story overlay, D-111). */
+  children?: React.ReactNode;
+}
 
 const LANE_OF: Record<string, "top" | "mid" | "bot"> = { top: "top", mid: "mid", bot: "bot", support: "bot" };
 const PORTRAIT_R = 520;
 
 /** Dimmed Summoner's Rift minimap with our portraits, gold safe lines, their jungler's red glow and threat zones. */
-export function MapView({ geometry: g, frame, side, layers, threats }: MapViewProps) {
+export function MapView({ geometry: g, frame, side, layers, threats, showOurs = true, children }: MapViewProps) {
   const S = g.size;
   const { minimap, champions } = useImages();
   const theirSide = side === "blue" ? "red" : "blue";
@@ -70,7 +76,7 @@ export function MapView({ geometry: g, frame, side, layers, threats }: MapViewPr
     const lane = LANE_OF[card.role];
     if (card.role === "jungle") {
       const q = g.quadrants[`jungle_${side}_top`];
-      if (q) portrait("m-jungle", laning ? centroid(q) : pointAtDepth(g.lanes.mid, 0.5, side, g.diagonal).p, card.champion);
+      if (q && showOurs) portrait("m-jungle", laning ? centroid(q) : pointAtDepth(g.lanes.mid, 0.5, side, g.diagonal).p, card.champion);
       continue;
     }
     if (!lane) continue;
@@ -87,10 +93,10 @@ export function MapView({ geometry: g, frame, side, layers, threats }: MapViewPr
     const here = laning ? pointAtDepth(g.lanes[lane], Math.max(0.05, depth - 0.06), side, g.diagonal).p
       : pointAtDepth(g.lanes[card.role === "mid" ? "mid" : lane], 0.55, side, g.diagonal).p;
     const offset: Pt = card.role === "support" ? [here[0] + 700, here[1] + 700] : here;
-    portrait(`m-${card.role}`, offset, card.champion);
+    if (showOurs) portrait(`m-${card.role}`, offset, card.champion);
   }
   return (
     <svg className="map" viewBox={`0 0 ${S} ${S}`} role="img"
-      aria-label="Summoner's Rift map with our players, safe lines and their jungler's likely location">{els}{placed}{pins}</svg>
+      aria-label="Summoner's Rift map with our players, safe lines and their jungler's likely location">{els}{placed}{pins}{children}</svg>
   );
 }

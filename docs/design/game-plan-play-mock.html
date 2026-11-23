@@ -1,0 +1,306 @@
+<title>stratejaiz Play the Plan</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: story mode for the Game plan. Big animated map with a caption card (left), chapter list + phase card (right), momentum ribbon + scrubber (bottom, floating). Same tokens as the app (Coach Board). */
+:root {
+  --bg: #0d1218; --panel: #141b24; --panel-2: #1a2330; --line: #243041; --fg: #e6edf5; --muted: #8696a9;
+  --us: #2fa8e6; --them: #e5534b; --gold: #d8b25a; --good: #3ecf8e; --warn: #f0a83a; --bad: #ef5d5d;
+  --us-soft: rgba(47,168,230,.16); --them-soft: rgba(229,83,75,.16); --gold-soft: rgba(216,178,90,.14); --scrim: rgba(0,0,0,.45);
+  --map-dim: .5;
+  --f-display: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
+  --f-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) {
+  --bg: #eef2f6; --panel: #ffffff; --panel-2: #f4f7fa; --line: #d8e0e9; --fg: #15202c; --muted: #56647a;
+  --us: #0f6fa6; --them: #c9342c; --gold: #8a6408; --good: #11784b; --warn: #8f5a05; --bad: #c73a3a;
+  --us-soft: rgba(22,131,194,.12); --them-soft: rgba(201,52,44,.1); --gold-soft: rgba(169,123,18,.12); --scrim: rgba(20,30,45,.18); --map-dim: .62; color-scheme: light; } }
+:root[data-theme="light"] {
+  --bg: #eef2f6; --panel: #ffffff; --panel-2: #f4f7fa; --line: #d8e0e9; --fg: #15202c; --muted: #56647a;
+  --us: #0f6fa6; --them: #c9342c; --gold: #8a6408; --good: #11784b; --warn: #8f5a05; --bad: #c73a3a;
+  --us-soft: rgba(22,131,194,.12); --them-soft: rgba(201,52,44,.1); --gold-soft: rgba(169,123,18,.12); --scrim: rgba(20,30,45,.18); --map-dim: .62; color-scheme: light; }
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font: 14px/1.5 var(--f-body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 20px 200px; }
+.wrap { width: 100%; display: grid; gap: 14px; }
+h1 { font: 700 26px/1 var(--f-display); letter-spacing: .02em; margin: 0; }
+h2 { font: 700 15px/1 var(--f-display); letter-spacing: .07em; text-transform: uppercase; margin: 0; }
+.lbl { font: 600 11px/1 var(--f-display); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.meta { font-size: 12px; color: var(--muted); }
+.num { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+.n { font: 500 10px/1 var(--f-mono); color: var(--muted); padding: 2px 5px; border-radius: 4px; background: var(--panel-2); border: 1px solid var(--line); white-space: nowrap; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; min-width: 0; }
+.ph { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.banner { justify-self: start; font: 600 11px var(--f-display); letter-spacing: .08em; text-transform: uppercase; color: var(--gold); border: 1px dashed var(--gold); border-radius: 99px; padding: 4px 10px; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.match { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ports { display: flex; gap: 4px; }
+.port { width: 30px; height: 30px; border-radius: 6px; overflow: hidden; border: 2px solid var(--us); background: var(--panel-2); flex: none; display: inline-grid; place-items: center; font: 700 10px var(--f-display); }
+.port.t { border-color: var(--them); }
+.port img { width: 100%; height: 100%; object-fit: cover; transform: scale(1.1); display: block; }
+.team { font: 700 16px var(--f-display); }
+.us-c { color: var(--us); } .them-c { color: var(--them); } .pos { color: var(--good); } .neg { color: var(--bad); }
+
+.stage { display: grid; grid-template-columns: minmax(0, 1fr) clamp(320px, 26vw, 520px); gap: 14px; align-items: start; }
+.mapbox { position: relative; aspect-ratio: 1; width: min(100%, 78vh); margin: 0 auto; border-radius: 12px; overflow: hidden; background: var(--panel-2); border: 1px solid var(--line); }
+.mapbox img.mm { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: saturate(.35) brightness(var(--map-dim)); }
+.mapbox svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.phasechip { position: absolute; left: 12px; top: 12px; font: 700 12px var(--f-display); letter-spacing: .08em; text-transform: uppercase; padding: 5px 10px; border-radius: 99px; background: var(--panel); border: 1px solid var(--line); }
+.clockchip { position: absolute; right: 12px; top: 12px; font: 700 26px/1 var(--f-display); padding: 6px 10px; border-radius: 10px; background: var(--panel); border: 1px solid var(--line); }
+.caption { position: absolute; left: 50%; bottom: 14px; transform: translate(-50%, 8px); width: min(92%, 560px); background: var(--panel); border: 1px solid var(--line);
+  border-left: 4px solid var(--gold); border-radius: 12px; padding: 12px 14px; box-shadow: 0 14px 34px var(--scrim); opacity: 0; transition: opacity .3s, transform .3s; }
+.caption.on { opacity: 1; transform: translate(-50%, 0); }
+.caption.k-decision { border-left-color: var(--gold); } .caption.k-them { border-left-color: var(--them); } .caption.k-us { border-left-color: var(--us); } .caption.k-phase { border-left-color: var(--fg); }
+.caption .k { font: 700 11px var(--f-display); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.caption .s { font-size: 15px; font-weight: 600; margin-top: 4px; line-height: 1.35; }
+.caption .d { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
+.badges { position: absolute; left: 12px; bottom: 12px; top: 56px; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; pointer-events: none; }
+.badge { display: flex; align-items: center; gap: 6px; font: 600 11px var(--f-body); background: var(--panel); border: 1px solid var(--line); border-radius: 99px; padding: 3px 9px 3px 3px;
+  animation: pop .45s ease-out both; }
+.badge .port { width: 24px; height: 24px; border-radius: 50%; }
+@keyframes pop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+.side { display: grid; gap: 14px; }
+.chapters { display: grid; gap: 2px; max-height: 46vh; overflow: auto; }
+.ch { display: grid; grid-template-columns: 46px 16px minmax(0, 1fr); gap: 8px; align-items: center; padding: 6px 8px; border-radius: 8px; border: 0; background: none; color: var(--fg); text-align: left; font: 13px var(--f-body); cursor: pointer; }
+.ch:hover { background: var(--panel-2); }
+.ch.done { color: var(--muted); }
+.ch.now { background: var(--gold-soft); color: var(--fg); }
+.ch .t { font: 600 12px var(--f-mono); color: var(--muted); }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--line); }
+.dot.k-decision { background: var(--gold); border-radius: 2px; transform: rotate(45deg) scale(.85); }
+.dot.k-them { background: var(--them); } .dot.k-us { background: var(--us); } .dot.k-phase { background: var(--fg); }
+.phasecard .goal { font-size: 14.5px; font-weight: 600; line-height: 1.35; }
+.best { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; margin-top: 10px; padding: 10px; border-radius: 10px; background: var(--gold-soft); border: 1px solid color-mix(in srgb, var(--gold) 50%, transparent); }
+.best .dw { font: 700 18px var(--f-display); color: var(--good); }
+.stakes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+.stake { padding: 8px 10px; border-radius: 9px; background: var(--panel-2); border: 1px solid var(--line); }
+.stake b { display: block; font: 700 22px/1.1 var(--f-display); }
+
+/* Floating player */
+.player { position: fixed; z-index: 30; left: max(16px, env(safe-area-inset-left, 0px)); right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 16px 12px; box-shadow: 0 -8px 28px var(--scrim); display: grid; gap: 6px; }
+.ribbon { width: 100%; height: 74px; display: block; }
+.ctrl { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.play { width: 42px; height: 42px; border-radius: 50%; border: 0; background: var(--gold); color: #1a1406; display: grid; place-items: center; cursor: pointer; font: 700 15px var(--f-mono); }
+.sbtn { font: 600 12px var(--f-body); color: var(--fg); background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; cursor: pointer; }
+.sbtn[aria-pressed="true"] { border-color: var(--gold); background: var(--gold-soft); }
+.grow { flex: 1; }
+.legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 11px; color: var(--muted); }
+.sw { display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 4px; }
+button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+footer { font-size: 11px; color: var(--muted); max-width: 100ch; }
+@media (max-width: 1000px) { .stage { grid-template-columns: minmax(0, 1fr); } .chapters { max-height: none; } }
+@media (prefers-reduced-motion: reduce) { .caption, .badge { transition: none; animation: none; } }
+</style>
+
+<div class="wrap">
+  <div class="top">
+    <div style="display:grid;gap:6px"><span class="lbl">Prep · Game plan · Play</span><h1>Watch the plan unfold</h1></div>
+    <div class="match" id="match"></div>
+  </div>
+  <span class="banner">Mock for review · example numbers, not GRID data</span>
+
+  <div class="stage">
+    <div class="mapbox" id="mapbox">
+      <img class="mm" id="mm" alt="">
+      <svg id="map" viewBox="0 0 100 100" role="img" aria-label="Animated map: their jungler, objective windows, planned moves"></svg>
+      <span class="phasechip" id="phasechip">Laning</span>
+      <span class="clockchip num" id="clockchip">0:00</span>
+      <div class="badges" id="badges"></div>
+      <div class="caption" id="caption" aria-live="polite"><div class="k" id="capk"></div><div class="s" id="caps"></div><div class="d" id="capd"></div></div>
+    </div>
+    <div class="side">
+      <section class="panel phasecard">
+        <div class="ph"><h2 id="pname">Laning</h2><span class="meta num" id="pspan">0:00–14:00</span></div>
+        <div class="lbl">Goal</div>
+        <div class="goal" id="pgoal"></div>
+        <div class="best"><div><span class="lbl">Best option</span><div id="pbest" style="font-weight:600"></div></div><span class="dw" id="pdw"></span></div>
+        <div class="stakes">
+          <div class="stake"><span class="lbl">Win chance on the plan</span><b class="num" id="wp">52.5%</b><span class="meta">if each move succeeds</span></div>
+          <div class="stake"><span class="lbl">Stronger right now</span><b id="who">Even</b><span class="meta" id="whod">spikes reached</span></div>
+        </div>
+      </section>
+      <section class="panel">
+        <div class="ph"><h2>Story beats</h2><span class="meta">Click to jump · space plays · ← → steps</span></div>
+        <div class="chapters" id="chapters"></div>
+      </section>
+    </div>
+  </div>
+
+  <footer>Mock for review only. Every beat comes from data the engine already has (decision options, their replies, gank peaks, objective first-take rates, power spikes). Wording is fixed templates; options, not orders. stratejaiz isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</footer>
+</div>
+
+<div class="player" role="region" aria-label="Story player">
+  <svg class="ribbon" id="ribbon" viewBox="0 0 1000 74" preserveAspectRatio="none" aria-label="Momentum: win chance on the plan and who is stronger"></svg>
+  <div class="ctrl">
+    <button type="button" class="sbtn" id="prev" aria-label="Previous beat">◀ Prev</button>
+    <button type="button" class="play" id="play" aria-label="Play the plan">▶</button>
+    <button type="button" class="sbtn" id="next" aria-label="Next beat">Next ▶</button>
+    <button type="button" class="sbtn" data-speed="1" aria-pressed="true">1×</button>
+    <button type="button" class="sbtn" data-speed="2" aria-pressed="false">2×</button>
+    <span class="grow"></span>
+    <span class="legend">
+      <span><span class="sw" style="background:var(--gold)"></span>win chance on the plan</span>
+      <span><span class="sw" style="background:var(--muted)"></span>even game</span>
+      <span><span class="sw" style="background:var(--us)"></span>we have more spikes</span>
+      <span><span class="sw" style="background:var(--them)"></span>they have more spikes</span>
+    </span>
+  </div>
+</div>
+
+<script>
+const ICONS = null;
+const MAPIMG = null; // the review copy embeds the Data Dragon minimap here
+const FILES = {"Gnar":"Gnar.png","Vi":"Vi.png","Taliyah":"Taliyah.png","Ashe":"Ashe.png","Alistar":"Alistar.png","Rumble":"Rumble.png","Pantheon":"Pantheon.png","Azir":"Azir.png","Kai'Sa":"Kaisa.png","Rell":"Rell.png"};
+const icon = (n) => (ICONS && ICONS[n]) || `https://ddragon.leagueoflegends.com/cdn/16.17.1/img/champion/${FILES[n]}`;
+const port = (n, them) => `<span class="port${them ? " t" : ""}" title="${n}"><img src="${icon(n)}" alt="${n}"></span>`;
+const $ = (id) => document.getElementById(id);
+const OURS = ["Gnar", "Vi", "Taliyah", "Ashe", "Alistar"], THEIRS = ["Rumble", "Pantheon", "Azir", "Kai'Sa", "Rell"];
+$("match").innerHTML = `<span class="team us-c">Team A</span><span class="ports">${OURS.map((c) => port(c)).join("")}</span><span class="lbl">vs</span><span class="ports">${THEIRS.map((c) => port(c, true)).join("")}</span><span class="team them-c">Team B</span>`;
+const clk = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+const END = 2100;
+
+// Map geography (0-100, blue base bottom-left). Fixed places only: pits, towers, jungle quadrants.
+const P = { dragon: [67, 70], baron: [33, 30], tower_top: [10, 28], tower_mid: [42, 58], tower_bot: [72, 90], base_us: [12, 88],
+  their_top_jg: [47, 24], their_bot_jg: [76, 53], our_top_jg: [25, 47], our_bot_jg: [53, 77], bot_river: [62, 64], top_river: [36, 36], mid: [50, 50] };
+// Their jungler: most likely zone over time (example numbers).
+const JG = [[0, "their_top_jg", .52], [120, "their_bot_jg", .44], [180, "bot_river", .55], [300, "our_bot_jg", .31], [420, "dragon", .38], [600, "their_top_jg", .29],
+  [780, "top_river", .34], [900, "mid", .27]];
+const PHASES = [
+  { name: "Laning", from: 0, to: 840, goal: "They reach more spikes at 12 min: even fights favour them; take what is free.", best: "Take dragon at 6:00", dw: "+9.4%" },
+  { name: "Mid game", from: 840, to: 1560, goal: "We spike at 19 min, they spike at 14–16 and 18 min: fight in ours, give space in theirs.", best: "Take dragon at 15:00", dw: "+5.2%" },
+  { name: "Late", from: 1560, to: END, goal: "Neither side reaches more spikes: the options decide the phase.", best: "Take dragon at 26:00", dw: "+2.9%" },
+];
+// Story beats: t, kind (decision | them | us | phase), caption, detail, map effect.
+const BEATS = [
+  { t: 0, k: "phase", head: "Laning · 0:00–14:00", s: "They reach more spikes at 12 min: even fights favour them.", d: "Win chance at the start: 52.5% (even game on blue side)." },
+  { t: 150, k: "them", head: "Their first gank", s: "Their first gank peaks in bot lane at ~2:30 (17% of games).", d: "n 120 · their jungler starts top side 52%, then paths bot.", fx: { pulse: "bot_river" } },
+  { t: 330, k: "us", head: "Power spike", s: "Our Taliyah reaches level 6 at ~5:30.", d: "Mid is our strongest lane (58%, n 106).", badge: ["Taliyah", false, "level 6"] },
+  { t: 360, k: "decision", head: "Decision · 6:00", s: "Best option: Take dragon (+9.4% win chance, n 68).", d: "Runner-up: plates top (+1.6%). Their usual reply: contest it 51% (n 68). Assumes the take succeeds.", fx: { arrow: ["mid", "dragon"], wp: .619 } },
+  { t: 394, k: "them", head: "Objective window", s: "Dragon window: they take the first one 47% of games.", d: "n 54 · usually at ~6:34.", fx: { ring: "dragon" } },
+  { t: 615, k: "them", head: "Their power spike", s: "Their Pantheon first item at ~10:15.", d: "Danger window 12 min: three of their items land.", badge: ["Pantheon", true, "first item"] },
+  { t: 720, k: "decision", head: "Decision · 12:00", s: "Pros' line continues: Take dragon again (+11.8%, n 74).", d: "Their usual reply: reset and farm 39% (n 115).", fx: { arrow: ["bot_river", "dragon"], wp: .864 } },
+  { t: 840, k: "phase", head: "Mid game · 14:00–26:00", s: "We spike at 19 min; they spike at 14–16 and 18 min.", d: "Fight in our window, give space in theirs." },
+  { t: 946, k: "them", head: "Objective window", s: "Rift Herald: they take it first 42% of games (~15:46).", d: "n 56", fx: { ring: "baron" } },
+  { t: 1140, k: "us", head: "Power spike", s: "Our Ashe second item at ~19:00: our fight window opens.", d: "Ashe 11.2k gold by 26:00 on the plan (n 39).", badge: ["Ashe", false, "second item"] },
+  { t: 1200, k: "decision", head: "Decision · 20:00", s: "Best option: Siege mid tower (+4.1%, n 44).", d: "Runner-up: Take dragon (+3.0%). Their usual reply: dragon 44%.", fx: { arrow: ["mid", "tower_mid"], wp: .88 } },
+  { t: 1560, k: "phase", head: "Late · 26:00+", s: "Neither side reaches more spikes: the options decide it.", d: "When Team B leads they win 100% (n 120): avoid feeding the lead." },
+  { t: 1588, k: "them", head: "Objective window", s: "Baron: they take it first 35% of games (~26:28).", d: "n 52", fx: { ring: "baron" } },
+  { t: 1620, k: "decision", head: "Decision · 27:00", s: "Best option: Take Baron after a pick (+9.2%, n 31).", d: "Runner-up: soul dragon (+7.0%). Options, not orders.", fx: { arrow: ["top_river", "baron"], wp: .91 } },
+];
+// Spike curve: + = we reached more spikes (example), per minute.
+const SPIKE = Array.from({ length: 36 }, (_, m) => (m === 10 || m === 19 ? 1 : m === 12 || m === 14 || m === 15 || m === 16 || m === 18 ? -1 : m > 5 && m < 9 ? .4 : 0));
+// Plan win chance: steps at decisions.
+const WP_STEPS = [[0, .525], ...BEATS.filter((b) => b.fx && b.fx.wp).map((b) => [b.t, b.fx.wp])];
+const wpAt = (t) => WP_STEPS.filter(([s]) => s <= t).pop()[1];
+
+/* ---------- ribbon ---------- */
+const X = (t) => (t / END) * 1000;
+function drawRibbon(t) {
+  const y = (p) => 70 - (p - .3) / .7 * 64;
+  let band = "";
+  SPIKE.forEach((v, m) => { if (v) band += `<rect x="${X(m * 60)}" y="${v > 0 ? 37 - v * 30 : 37}" width="${X(60) - 1}" height="${Math.abs(v) * 30}" fill="var(--${v > 0 ? "us" : "them"})" fill-opacity=".22"/>`; });
+  let path = `M0 ${y(WP_STEPS[0][1])}`;
+  WP_STEPS.slice(1).forEach(([s, p]) => { path += ` H${X(s)} V${y(p)}`; });
+  path += ` H1000`;
+  const ph = PHASES.map((p) => `<line x1="${X(p.from)}" x2="${X(p.from)}" y1="0" y2="74" stroke="var(--line)" stroke-dasharray="3 3"/><text x="${X(p.from) + 4}" y="10" font-size="9" fill="var(--muted)" font-family="Barlow Condensed">${p.name.toUpperCase()}</text>`).join("");
+  const ticks = BEATS.map((b) => `<circle cx="${X(b.t)}" cy="71" r="2.4" fill="var(--${b.k === "decision" ? "gold" : b.k === "them" ? "them" : b.k === "us" ? "us" : "fg"})"/>`).join("");
+  $("ribbon").innerHTML = `${band}${ph}<line x1="0" x2="1000" y1="${y(.525)}" y2="${y(.525)}" stroke="var(--muted)" stroke-dasharray="4 4"/>
+    <path d="${path}" fill="none" stroke="var(--gold)" stroke-width="2.2" vector-effect="non-scaling-stroke"/>${ticks}
+    <line x1="${X(t)}" x2="${X(t)}" y1="0" y2="74" stroke="var(--fg)" stroke-width="2" vector-effect="non-scaling-stroke"/>
+    <circle cx="${X(t)}" cy="${y(wpAt(t))}" r="4" fill="var(--gold)" stroke="var(--panel)" stroke-width="1.5"/>`;
+}
+$("ribbon").addEventListener("click", (e) => { const r = e.currentTarget.getBoundingClientRect(); seek(((e.clientX - r.left) / r.width) * END); });
+
+/* ---------- map ---------- */
+const lerp = (a, b, f) => a + (b - a) * f;
+function jungler(t) {
+  if (t > 900) return null;
+  let i = JG.findIndex(([s]) => s > t); if (i < 0) i = JG.length; const a = JG[Math.max(0, i - 1)], b = JG[Math.min(JG.length - 1, i)];
+  const f = b[0] === a[0] ? 0 : (t - a[0]) / (b[0] - a[0]); const e = f * f * (3 - 2 * f);
+  return { x: lerp(P[a[1]][0], P[b[1]][0], e), y: lerp(P[a[1]][1], P[b[1]][1], e), p: lerp(a[2], b[2], e) };
+}
+const THREATS = [[[60, 66], [70, 80], [48, 56]], [[52, 52], [66, 70], [40, 40]], [[34, 32], [50, 48]]];
+function drawMap(t, beat, age) {
+  const ph = phaseIdx(t);
+  let s = MAPIMG ? "" : `<rect width="100" height="100" fill="var(--panel-2)"/><path d="M8 92 L8 8 L92 8 M8 92 L92 92 L92 8 M10 90 L90 10" fill="none" stroke="var(--line)" stroke-width="4"/>`;
+  s += `<defs><marker id="ah" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="var(--gold)"/></marker></defs>`;
+  THREATS[ph].forEach(([x, y]) => { s += `<circle cx="${x}" cy="${y}" r="4.5" fill="var(--warn)" fill-opacity=".22"/>`; });
+  ["dragon", "baron"].forEach((k) => { s += `<circle cx="${P[k][0]}" cy="${P[k][1]}" r="3.6" fill="none" stroke="var(--gold)" stroke-width=".6" stroke-opacity=".8"/>`; });
+  const j = jungler(t);
+  if (j) s += `<circle cx="${j.x}" cy="${j.y}" r="${4 + j.p * 14}" fill="var(--them)" fill-opacity="${.12 + j.p * .4}"/><circle cx="${j.x}" cy="${j.y}" r="1.4" fill="var(--them)"/>
+    <text x="${j.x}" y="${j.y - 3}" text-anchor="middle" font-size="3.4" font-weight="700" fill="var(--fg)" font-family="Barlow Condensed">their JG ${Math.round(j.p * 100)}%</text>`;
+  const fx = beat && beat.fx; const life = Math.min(1, age / 0.8);
+  if (fx && fx.pulse) { const [x, y] = P[fx.pulse]; s += `<circle cx="${x}" cy="${y}" r="${3 + (age * 6 % 8)}" fill="none" stroke="var(--them)" stroke-width=".8" stroke-opacity="${1 - (age * 6 % 8) / 8}"/>`; }
+  if (fx && fx.ring) { const [x, y] = P[fx.ring]; const r = 3.6 + Math.abs(Math.sin(age * 3)) * 2.5;
+    s += `<circle cx="${x}" cy="${y}" r="${r}" fill="var(--gold)" fill-opacity=".18" stroke="var(--gold)" stroke-width=".9"/>`; }
+  if (fx && fx.arrow) { const [a, b] = fx.arrow.map((k) => P[k]); const ex = lerp(a[0], b[0], life), ey = lerp(a[1], b[1], life);
+    s += `<line x1="${a[0]}" y1="${a[1]}" x2="${ex}" y2="${ey}" stroke="var(--gold)" stroke-width="1.4" stroke-dasharray="2.5 1.5" marker-end="url(#ah)"/>
+      <circle cx="${b[0]}" cy="${b[1]}" r="${2 + life * 3}" fill="var(--gold)" fill-opacity="${.25 * life}"/>`; }
+  $("map").innerHTML = s;
+}
+
+/* ---------- side + chapters ---------- */
+const phaseIdx = (t) => (t < 840 ? 0 : t < 1560 ? 1 : 2);
+$("chapters").innerHTML = BEATS.map((b, i) => `<button type="button" class="ch" data-i="${i}"><span class="t">${clk(b.t)}</span><span class="dot k-${b.k}"></span><span>${b.head}</span></button>`).join("");
+document.querySelectorAll(".ch").forEach((el) => el.addEventListener("click", () => gotoBeat(+el.dataset.i)));
+function side(t, bi) {
+  const p = PHASES[phaseIdx(t)];
+  $("pname").textContent = p.name; $("pspan").textContent = `${clk(p.from)}–${p.to === END ? "end" : clk(p.to)}`;
+  $("pgoal").textContent = p.goal; $("pbest").textContent = p.best; $("pdw").textContent = p.dw;
+  $("phasechip").textContent = p.name; $("clockchip").textContent = clk(t);
+  $("wp").textContent = `${(wpAt(t) * 100).toFixed(1)}%`;
+  const v = SPIKE[Math.min(35, Math.floor(t / 60))];
+  $("who").textContent = v > 0 ? "Us" : v < 0 ? "Them" : "Even"; $("who").className = v > 0 ? "us-c" : v < 0 ? "them-c" : "";
+  $("whod").textContent = v ? `more spikes reached at ${Math.floor(t / 60)} min` : "same number of spikes";
+  document.querySelectorAll(".ch").forEach((el, i) => { el.classList.toggle("now", i === bi); el.classList.toggle("done", bi !== null && i < bi); });
+}
+function caption(b) {
+  const c = $("caption");
+  if (!b) { c.classList.remove("on"); return; }
+  c.className = `caption on k-${b.k}`; $("capk").textContent = `${clk(b.t)} · ${b.head}`; $("caps").textContent = b.s; $("capd").textContent = b.d;
+  if (b.badge) { const [n, them, what] = b.badge; const el = document.createElement("div"); el.className = "badge";
+    el.innerHTML = `${port(n, them)}<span class="${them ? "them-c" : "us-c"}">${them ? "Their" : "Our"} ${n}</span>&nbsp;${what}`; $("badges").appendChild(el);
+    while ($("badges").children.length > 4) $("badges").firstChild.remove(); }
+}
+
+/* ---------- player ---------- */
+const HOLD_S = 3.2, GAME_S_PER_S = 120; // 1x: 30 s of game every 0.25 s
+let t = 0, playing = false, speed = 1, beatI = null, holdLeft = 0, beatAge = 0, last = 0;
+function render() { const b = beatI !== null ? BEATS[beatI] : null; drawMap(t, b, beatAge); drawRibbon(t); side(t, beatI); }
+function enterBeat(i) { beatI = i; holdLeft = HOLD_S; beatAge = 0; t = BEATS[i].t; caption(BEATS[i]); }
+function frame(now) {
+  const dt = Math.min(.1, (now - last) / 1000); last = now;
+  beatAge += dt;
+  if (playing) {
+    if (holdLeft > 0) holdLeft -= dt * speed;
+    else {
+      const nt = Math.min(END, t + dt * GAME_S_PER_S * speed);
+      const nextI = BEATS.findIndex((b) => b.t > t && b.t <= nt);
+      if (nextI >= 0) enterBeat(nextI); else { t = nt; if (beatI !== null && t - BEATS[beatI].t > 40) caption(null); }
+      if (t >= END) setPlaying(false);
+    }
+  }
+  render(); requestAnimationFrame(frame);
+}
+function setPlaying(v) { playing = v; $("play").textContent = v ? "❚❚" : "▶"; $("play").setAttribute("aria-label", v ? "Pause" : "Play the plan"); if (v && t >= END) seek(0); }
+function gotoBeat(i) { i = Math.max(0, Math.min(BEATS.length - 1, i)); $("badges").innerHTML = ""; BEATS.slice(0, i + 1).forEach((b) => b.badge && caption(b)); enterBeat(i); }
+function seek(s) { t = Math.max(0, Math.min(END, s)); const prev = BEATS.map((b, i) => [b, i]).filter(([b]) => b.t <= t).pop(); beatI = prev ? prev[1] : null; holdLeft = 0; caption(null); }
+$("play").addEventListener("click", () => setPlaying(!playing));
+$("next").addEventListener("click", () => gotoBeat(beatI === null ? 0 : beatI + 1));
+$("prev").addEventListener("click", () => gotoBeat(beatI === null ? 0 : beatI - 1));
+document.querySelectorAll("[data-speed]").forEach((b) => b.addEventListener("click", () => { speed = +b.dataset.speed; document.querySelectorAll("[data-speed]").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); }));
+document.addEventListener("keydown", (e) => {
+  if (e.target.closest && e.target.closest("button") && e.key === " ") return;
+  if (e.key === " ") { e.preventDefault(); setPlaying(!playing); }
+  if (e.key === "ArrowRight") $("next").click();
+  if (e.key === "ArrowLeft") $("prev").click();
+});
+if (MAPIMG) $("mm").src = MAPIMG; else $("mm").hidden = true;
+gotoBeat(3); // open on a real beat so the first frame shows the story (6:00 decision)
+requestAnimationFrame((n) => { last = n; frame(n); });
+</script>

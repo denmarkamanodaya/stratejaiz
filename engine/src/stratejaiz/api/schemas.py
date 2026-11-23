@@ -749,3 +749,255 @@ class ErrorBody(BaseModel):
 
 class ErrorEnvelope(BaseModel):
     error: ErrorBody
+
+
+# --- Game plan (Match Prep as a game sheet, D-110) ---
+
+
+class GamePlanRequest(MatchRequest):
+    """Match inputs plus the what-if scenario key (`plan` = the game goes to plan)."""
+
+    scenario: str = Field(default="plan", min_length=1, max_length=30)
+
+
+class ScenarioRef(BaseModel):
+    key: str
+    label: str
+    t: int | None
+    overrides: dict[str, float]
+
+
+class PlanEstimate(BaseModel):
+    start_wp: float
+    lane_edge: float
+    lanes_counted: int
+    wp: float
+
+
+class TheirComfortPick(BaseModel):
+    role: Role
+    champion: str
+    games: int
+    wins: int
+    edge: float
+    n: int
+
+
+class MinuteWindow(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+    start: int = Field(alias="from")
+    to: int
+
+
+class PlanWindows(BaseModel):
+    ours: list[SpikeWindow]
+    theirs: list[SpikeWindow]
+
+
+class Snowball(BaseModel):
+    lead_conversion: float
+    comeback_rate: float
+    n: int
+    low_data: bool
+
+
+class ObjectiveHabit(BaseModel):
+    objective: str
+    their_first_rate: float
+    t: float | None
+    n: int
+    low_data: bool
+
+
+class WinConditions(BaseModel):
+    edges: list[LaneReport]
+    weak: list[LaneReport]
+    lanes_counted: int
+    their_comfort: list[TheirComfortPick]
+    windows: PlanWindows
+    snowball: Snowball | None
+    objective: ObjectiveHabit | None
+
+
+class JunglerSpot(BaseModel):
+    t: int
+    zone: str
+    label: str
+    p: float
+    n: int
+    low_data: bool
+    scope: str
+
+
+class GankPeak(BaseModel):
+    lane: str
+    t: int
+    p: float
+    n: int
+    low_data: bool
+
+
+class SpikeAt(BaseModel):
+    champion: str
+    spike: str
+    t: int
+
+
+class Danger(BaseModel):
+    jungler: JunglerSpot | None
+    first_gank: GankPeak | None
+    their_spikes: list[SpikeAt]
+
+
+class Timing(BaseModel):
+    t: int
+    kind: Literal["objective", "spike"]
+    objective: str | None = None
+    their_first_rate: float | None = None
+    team: Literal["ours", "theirs"] | None = None
+    champion: str | None = None
+    spike: str | None = None
+    n: int | None
+
+
+class GoldTarget(BaseModel):
+    role: Role
+    champion: str
+    gold_p50: int
+    n: int
+    low_data: bool
+
+
+class PhaseWindows(BaseModel):
+    ours: list[MinuteWindow]
+    theirs: list[MinuteWindow]
+
+
+class PhasePlan(BaseModel):
+    key: Literal["laning", "mid", "late"]
+    name: str
+    from_s: int
+    to_s: int
+    decision_s: int
+    scenario_applied: bool
+    windows: PhaseWindows
+    start_wp: float
+    options: list[OptionOut]
+    line: LineOut
+    caveat: str
+    timings: list[Timing]
+    danger: Danger
+    gold: list[GoldTarget]
+
+
+class TheirLaner(BaseModel):
+    role: Role
+    champion: str
+    player_id: str | None
+    first_r_s: float | None
+    r_n: int
+    first_roam_s: float | None
+    early_kills_per_game: float | None
+    player_n: int
+
+
+class CoreBuild(BaseModel):
+    items: list[str]
+    n: int
+    win_rate: float
+    low_data: bool
+
+
+class PlanItem(BaseModel):
+    item: str
+    why: str
+    n: int
+
+
+class LanePlan(BaseModel):
+    role: Role
+    ours: str
+    theirs: str
+    p_lane: float
+    counted: bool
+    basis_games: int
+    n: int
+    style: Literal["push", "even", "survive"]
+    gd15: float | None
+    lane_kill_rate: float | None
+    lane_death_rate: float | None
+    gank_peak: GankPeak | None
+    jungler: JunglerSpot | None
+    their_laner: TheirLaner | None
+    core: CoreBuild | None
+    situational: list[PlanItem]
+
+
+class NextShare(BaseModel):
+    action: str
+    share: float
+
+
+class IfThen(BaseModel):
+    trigger: str
+    n: int
+    dwp_mean: float
+    low_data: bool
+    next: list[NextShare]
+
+
+class StoryReply(BaseModel):
+    reply: str
+    p: float
+    n: int
+    low_data: bool
+
+
+class RunnerUp(BaseModel):
+    action: str
+    dwp: float
+
+
+class StoryBeat(BaseModel):
+    """One Play beat (D-111); fields beyond t/kind/phase depend on the kind."""
+
+    t: int
+    kind: Literal["phase", "decision", "line", "objective", "gank", "spike"]
+    phase: Literal["laning", "mid", "late"]
+    action: str | None = None
+    dwp: float | None = None
+    n: int | None = None
+    wp_after: float | None = None
+    runner_up: RunnerUp | None = None
+    reply: StoryReply | None = None
+    objective: str | None = None
+    their_first_rate: float | None = None
+    lane: str | None = None
+    p: float | None = None
+    low_data: bool | None = None
+    team: Literal["ours", "theirs"] | None = None
+    champion: str | None = None
+    role: Role | None = None
+    spike: str | None = None
+
+
+class SpikeCount(BaseModel):
+    minute: int
+    ours: float
+    theirs: float
+
+
+class GamePlanOut(BaseModel):
+    our_team: TeamRef
+    their_team: TeamRef
+    side: Side
+    scenario: str
+    scenarios: list[ScenarioRef]
+    estimate: PlanEstimate
+    conditions: WinConditions
+    phases: list[PhasePlan]
+    story: list[StoryBeat]
+    spike_curve: list[SpikeCount]
+    lanes: list[LanePlan]
+    if_then: list[IfThen]
+    notes: list[str]

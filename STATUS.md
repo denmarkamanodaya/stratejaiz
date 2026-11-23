@@ -24,7 +24,11 @@ by **Jan 11**. Rules summary: [`docs/05-rules-and-judging.md`](docs/05-rules-and
 
 ## Next step
 
-**Next (2026-11-23, owner):** further owner-led refinements (the owner plans to revisit the score computation), then PA (Turnaround). AWS deploy waits on the owner's profile and `.env` secrets; JetBrains evidence still needs real Junie / AI Assistant tasks (D-99). All work through D-109 is pushed (main at 45899d1).
+**Next (2026-11-23, owner):** further owner-led refinements (the owner plans to revisit the score computation), then PA (Turnaround). AWS deploy waits on the owner's profile and `.env` secrets; JetBrains evidence still needs real Junie / AI Assistant tasks (D-99). All work through D-111 is pushed.
+
+**2026-11-23 Play the plan (D-111).** Play on the Prep scrubber is a narrated story: beats from the engine (`story`), animated map overlay, caption card, phase card, beat list, momentum ribbon. 140 tests, e2e 30/30.
+
+**2026-11-23 Game plan (D-110).** Prep redesigned as a coach's game sheet: win conditions, phase plan, lane rows, if/then cards, what-if scenarios, sticky map rail, floating scrubber. `POST /v1/match/plan`. 139 tests, e2e 30/30.
 
 **2026-11-23 Lane estimates (D-109).** Thin matchups blend in player form; coverage judges our own pick; comfort-pick badge; Settings lane card. 136 tests, e2e 29/29.
 

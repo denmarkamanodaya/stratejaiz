@@ -3,12 +3,20 @@ import { clusterMarkers, END_S, type Marker, nearestMarker, PHASES } from "../..
 import { ChampImg } from "../Icons";
 import { ActionIcon, Icon } from "../ui/Icon";
 
-interface TrackProps { markers: Marker[]; index: number; playing: boolean; onIndex: (i: number) => void; onPlay: () => void }
+interface TrackProps {
+  markers: Marker[]; index: number; playing: boolean; onIndex: (i: number) => void; onPlay: () => void;
+  /** Drawn above the track (the Play momentum ribbon, D-111). */
+  top?: React.ReactNode;
+  /** Extra controls after the clock (Prev / Next / speed). */
+  controls?: React.ReactNode;
+  /** Replaces the marker tip line (the current story beat). */
+  tip?: React.ReactNode;
+}
 
 const STEP_S = 30;
 
 /** Sticky scrubber: phase bands, marker buttons (click to jump), play/pause and the big clock. */
-export function TimelineTrack({ markers, index, playing, onIndex, onPlay }: TrackProps) {
+export function TimelineTrack({ markers, index, playing, onIndex, onPlay, top, controls, tip }: TrackProps) {
   const t = index * STEP_S;
   const near = nearestMarker(markers, t);
   // Decision points keep their own row on the track; spikes and objectives cluster in the row above.
@@ -16,6 +24,7 @@ export function TimelineTrack({ markers, index, playing, onIndex, onPlay }: Trac
   const clusters = clusterMarkers(markers.filter((m) => m.kind !== "dec"));
   return (
     <section className="scrub" aria-label="Game timeline">
+      {top}
       <div className="scrub-top">
         <button className="play" type="button" onClick={onPlay} aria-label={playing ? "Pause timeline" : "Play timeline"}>
           <Icon name={playing ? "pause" : "play"} />
@@ -46,8 +55,9 @@ export function TimelineTrack({ markers, index, playing, onIndex, onPlay }: Trac
             aria-valuetext={clock(t)} onChange={(e) => onIndex(Number(e.target.value))} />
         </div>
         <span className="bigclock num">{clock(t)}</span>
+        {controls}
       </div>
-      <div className="tip" aria-live="polite">{near ? `${clock(near.t)} · ${near.label}` : "Drag the clock. Gold diamonds are decision points."}</div>
+      <div className="tip" aria-live="polite">{tip ?? (near ? `${clock(near.t)} · ${near.label}` : "Drag the clock. Gold diamonds are decision points.")}</div>
     </section>
   );
 }

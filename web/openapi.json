@@ -475,6 +475,37 @@
     "title": "ComfortPick",
     "type": "object"
    },
+   "CoreBuild": {
+    "properties": {
+     "items": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "low_data": {
+      "title": "Low Data",
+      "type": "boolean"
+     },
+     "n": {
+      "title": "N",
+      "type": "integer"
+     },
+     "win_rate": {
+      "title": "Win Rate",
+      "type": "number"
+     }
+    },
+    "required": [
+     "items",
+     "n",
+     "win_rate",
+     "low_data"
+    ],
+    "title": "CoreBuild",
+    "type": "object"
+   },
    "CounterRequest": {
     "additionalProperties": false,
     "properties": {
@@ -727,6 +758,44 @@
      }
     },
     "title": "CurrentDraft",
+    "type": "object"
+   },
+   "Danger": {
+    "properties": {
+     "first_gank": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/GankPeak"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "jungler": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/JunglerSpot"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "their_spikes": {
+      "items": {
+       "$ref": "#/components/schemas/SpikeAt"
+      },
+      "title": "Their Spikes",
+      "type": "array"
+     }
+    },
+    "required": [
+     "jungler",
+     "first_gank",
+     "their_spikes"
+    ],
+    "title": "Danger",
     "type": "object"
    },
    "DecisionOut": {
@@ -1247,6 +1316,251 @@
     "title": "Frame",
     "type": "object"
    },
+   "GamePlanOut": {
+    "properties": {
+     "conditions": {
+      "$ref": "#/components/schemas/WinConditions"
+     },
+     "estimate": {
+      "$ref": "#/components/schemas/PlanEstimate"
+     },
+     "if_then": {
+      "items": {
+       "$ref": "#/components/schemas/IfThen"
+      },
+      "title": "If Then",
+      "type": "array"
+     },
+     "lanes": {
+      "items": {
+       "$ref": "#/components/schemas/LanePlan"
+      },
+      "title": "Lanes",
+      "type": "array"
+     },
+     "notes": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Notes",
+      "type": "array"
+     },
+     "our_team": {
+      "$ref": "#/components/schemas/TeamRef"
+     },
+     "phases": {
+      "items": {
+       "$ref": "#/components/schemas/PhasePlan"
+      },
+      "title": "Phases",
+      "type": "array"
+     },
+     "scenario": {
+      "title": "Scenario",
+      "type": "string"
+     },
+     "scenarios": {
+      "items": {
+       "$ref": "#/components/schemas/ScenarioRef"
+      },
+      "title": "Scenarios",
+      "type": "array"
+     },
+     "side": {
+      "enum": [
+       "blue",
+       "red"
+      ],
+      "title": "Side",
+      "type": "string"
+     },
+     "spike_curve": {
+      "items": {
+       "$ref": "#/components/schemas/SpikeCount"
+      },
+      "title": "Spike Curve",
+      "type": "array"
+     },
+     "story": {
+      "items": {
+       "$ref": "#/components/schemas/StoryBeat"
+      },
+      "title": "Story",
+      "type": "array"
+     },
+     "their_team": {
+      "$ref": "#/components/schemas/TeamRef"
+     }
+    },
+    "required": [
+     "our_team",
+     "their_team",
+     "side",
+     "scenario",
+     "scenarios",
+     "estimate",
+     "conditions",
+     "phases",
+     "story",
+     "spike_curve",
+     "lanes",
+     "if_then",
+     "notes"
+    ],
+    "title": "GamePlanOut",
+    "type": "object"
+   },
+   "GamePlanRequest": {
+    "additionalProperties": false,
+    "description": "Match inputs plus the what-if scenario key (`plan` = the game goes to plan).",
+    "properties": {
+     "game_number": {
+      "default": 1,
+      "maximum": 5.0,
+      "minimum": 1.0,
+      "title": "Game Number",
+      "type": "integer"
+     },
+     "our_team": {
+      "maxLength": 20,
+      "minLength": 1,
+      "title": "Our Team",
+      "type": "string"
+     },
+     "ours": {
+      "items": {
+       "$ref": "#/components/schemas/Pick"
+      },
+      "maxItems": 5,
+      "minItems": 5,
+      "title": "Ours",
+      "type": "array"
+     },
+     "scenario": {
+      "default": "plan",
+      "maxLength": 30,
+      "minLength": 1,
+      "title": "Scenario",
+      "type": "string"
+     },
+     "series_picks": {
+      "items": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "maxItems": 4,
+      "title": "Series Picks",
+      "type": "array"
+     },
+     "side": {
+      "default": "blue",
+      "enum": [
+       "blue",
+       "red"
+      ],
+      "title": "Side",
+      "type": "string"
+     },
+     "their_team": {
+      "maxLength": 20,
+      "minLength": 1,
+      "title": "Their Team",
+      "type": "string"
+     },
+     "theirs": {
+      "items": {
+       "$ref": "#/components/schemas/Pick"
+      },
+      "maxItems": 5,
+      "minItems": 5,
+      "title": "Theirs",
+      "type": "array"
+     }
+    },
+    "required": [
+     "our_team",
+     "their_team",
+     "ours",
+     "theirs"
+    ],
+    "title": "GamePlanRequest",
+    "type": "object"
+   },
+   "GankPeak": {
+    "properties": {
+     "lane": {
+      "title": "Lane",
+      "type": "string"
+     },
+     "low_data": {
+      "title": "Low Data",
+      "type": "boolean"
+     },
+     "n": {
+      "title": "N",
+      "type": "integer"
+     },
+     "p": {
+      "title": "P",
+      "type": "number"
+     },
+     "t": {
+      "title": "T",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "lane",
+     "t",
+     "p",
+     "n",
+     "low_data"
+    ],
+    "title": "GankPeak",
+    "type": "object"
+   },
+   "GoldTarget": {
+    "properties": {
+     "champion": {
+      "title": "Champion",
+      "type": "string"
+     },
+     "gold_p50": {
+      "title": "Gold P50",
+      "type": "integer"
+     },
+     "low_data": {
+      "title": "Low Data",
+      "type": "boolean"
+     },
+     "n": {
+      "title": "N",
+      "type": "integer"
+     },
+     "role": {
+      "enum": [
+       "top",
+       "jungle",
+       "mid",
+       "bot",
+       "support"
+      ],
+      "title": "Role",
+      "type": "string"
+     }
+    },
+    "required": [
+     "role",
+     "champion",
+     "gold_p50",
+     "n",
+     "low_data"
+    ],
+    "title": "GoldTarget",
+    "type": "object"
+   },
    "HTTPValidationError": {
     "properties": {
      "detail": {
@@ -1258,6 +1572,42 @@
      }
     },
     "title": "HTTPValidationError",
+    "type": "object"
+   },
+   "IfThen": {
+    "properties": {
+     "dwp_mean": {
+      "title": "Dwp Mean",
+      "type": "number"
+     },
+     "low_data": {
+      "title": "Low Data",
+      "type": "boolean"
+     },
+     "n": {
+      "title": "N",
+      "type": "integer"
+     },
+     "next": {
+      "items": {
+       "$ref": "#/components/schemas/NextShare"
+      },
+      "title": "Next",
+      "type": "array"
+     },
+     "trigger": {
+      "title": "Trigger",
+      "type": "string"
+     }
+    },
+    "required": [
+     "trigger",
+     "n",
+     "dwp_mean",
+     "low_data",
+     "next"
+    ],
+    "title": "IfThen",
     "type": "object"
    },
    "Inventory": {
@@ -1388,6 +1738,197 @@
      "scope"
     ],
     "title": "Jungler",
+    "type": "object"
+   },
+   "JunglerSpot": {
+    "properties": {
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "low_data": {
+      "title": "Low Data",
+      "type": "boolean"
+     },
+     "n": {
+      "title": "N",
+      "type": "integer"
+     },
+     "p": {
+      "title": "P",
+      "type": "number"
+     },
+     "scope": {
+      "title": "Scope",
+      "type": "string"
+     },
+     "t": {
+      "title": "T",
+      "type": "integer"
+     },
+     "zone": {
+      "title": "Zone",
+      "type": "string"
+     }
+    },
+    "required": [
+     "t",
+     "zone",
+     "label",
+     "p",
+     "n",
+     "low_data",
+     "scope"
+    ],
+    "title": "JunglerSpot",
+    "type": "object"
+   },
+   "LanePlan": {
+    "properties": {
+     "basis_games": {
+      "title": "Basis Games",
+      "type": "integer"
+     },
+     "core": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/CoreBuild"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "counted": {
+      "title": "Counted",
+      "type": "boolean"
+     },
+     "gank_peak": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/GankPeak"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "gd15": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Gd15"
+     },
+     "jungler": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/JunglerSpot"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "lane_death_rate": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lane Death Rate"
+     },
+     "lane_kill_rate": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lane Kill Rate"
+     },
+     "n": {
+      "title": "N",
+      "type": "integer"
+     },
+     "ours": {
+      "title": "Ours",
+      "type": "string"
+     },
+     "p_lane": {
+      "title": "P Lane",
+      "type": "number"
+     },
+     "role": {
+      "enum": [
+       "top",
+       "jungle",
+       "mid",
+       "bot",
+       "support"
+      ],
+      "title": "Role",
+      "type": "string"
+     },
+     "situational": {
+      "items": {
+       "$ref": "#/components/schemas/PlanItem"
+      },
+      "title": "Situational",
+      "type": "array"
+     },
+     "style": {
+      "enum": [
+       "push",
+       "even",
+       "survive"
+      ],
+      "title": "Style",
+      "type": "string"
+     },
+     "their_laner": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/TheirLaner"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "theirs": {
+      "title": "Theirs",
+      "type": "string"
+     }
+    },
+    "required": [
+     "role",
+     "ours",
+     "theirs",
+     "p_lane",
+     "counted",
+     "basis_games",
+     "n",
+     "style",
+     "gd15",
+     "lane_kill_rate",
+     "lane_death_rate",
+     "gank_peak",
+     "jungler",
+     "their_laner",
+     "core",
+     "situational"
+    ],
+    "title": "LanePlan",
     "type": "object"
    },
    "LaneReport": {
@@ -2047,6 +2588,24 @@
     "title": "MetaOut",
     "type": "object"
    },
+   "MinuteWindow": {
+    "properties": {
+     "from": {
+      "title": "From",
+      "type": "integer"
+     },
+     "to": {
+      "title": "To",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "from",
+     "to"
+    ],
+    "title": "MinuteWindow",
+    "type": "object"
+   },
    "NextItem": {
     "properties": {
      "item": {
@@ -2085,6 +2644,64 @@
      "low_data"
     ],
     "title": "NextItem",
+    "type": "object"
+   },
+   "NextShare": {
+    "properties": {
+     "action": {
+      "title": "Action",
+      "type": "string"
+     },
+     "share": {
+      "title": "Share",
+      "type": "number"
+     }
+    },
+    "required": [
+     "action",
+     "share"
+    ],
+    "title": "NextShare",
+    "type": "object"
+   },
+   "ObjectiveHabit": {
+    "properties": {
+     "low_data": {
+      "title": "Low Data",
+      "type": "boolean"
+     },
+     "n": {
+      "title": "N",
+      "type": "integer"
+     },
+     "objective": {
+      "title": "Objective",
+      "type": "string"
+     },
+     "t": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "T"
+     },
+     "their_first_rate": {
+      "title": "Their First Rate",
+      "type": "number"
+     }
+    },
+    "required": [
+     "objective",
+     "their_first_rate",
+     "t",
+     "n",
+     "low_data"
+    ],
+    "title": "ObjectiveHabit",
     "type": "object"
    },
    "OptionOut": {
@@ -2752,6 +3369,119 @@
     "title": "PatchSplit",
     "type": "object"
    },
+   "PhasePlan": {
+    "properties": {
+     "caveat": {
+      "title": "Caveat",
+      "type": "string"
+     },
+     "danger": {
+      "$ref": "#/components/schemas/Danger"
+     },
+     "decision_s": {
+      "title": "Decision S",
+      "type": "integer"
+     },
+     "from_s": {
+      "title": "From S",
+      "type": "integer"
+     },
+     "gold": {
+      "items": {
+       "$ref": "#/components/schemas/GoldTarget"
+      },
+      "title": "Gold",
+      "type": "array"
+     },
+     "key": {
+      "enum": [
+       "laning",
+       "mid",
+       "late"
+      ],
+      "title": "Key",
+      "type": "string"
+     },
+     "line": {
+      "$ref": "#/components/schemas/LineOut"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "options": {
+      "items": {
+       "$ref": "#/components/schemas/OptionOut"
+      },
+      "title": "Options",
+      "type": "array"
+     },
+     "scenario_applied": {
+      "title": "Scenario Applied",
+      "type": "boolean"
+     },
+     "start_wp": {
+      "title": "Start Wp",
+      "type": "number"
+     },
+     "timings": {
+      "items": {
+       "$ref": "#/components/schemas/Timing"
+      },
+      "title": "Timings",
+      "type": "array"
+     },
+     "to_s": {
+      "title": "To S",
+      "type": "integer"
+     },
+     "windows": {
+      "$ref": "#/components/schemas/PhaseWindows"
+     }
+    },
+    "required": [
+     "key",
+     "name",
+     "from_s",
+     "to_s",
+     "decision_s",
+     "scenario_applied",
+     "windows",
+     "start_wp",
+     "options",
+     "line",
+     "caveat",
+     "timings",
+     "danger",
+     "gold"
+    ],
+    "title": "PhasePlan",
+    "type": "object"
+   },
+   "PhaseWindows": {
+    "properties": {
+     "ours": {
+      "items": {
+       "$ref": "#/components/schemas/MinuteWindow"
+      },
+      "title": "Ours",
+      "type": "array"
+     },
+     "theirs": {
+      "items": {
+       "$ref": "#/components/schemas/MinuteWindow"
+      },
+      "title": "Theirs",
+      "type": "array"
+     }
+    },
+    "required": [
+     "ours",
+     "theirs"
+    ],
+    "title": "PhaseWindows",
+    "type": "object"
+   },
    "Pick": {
     "additionalProperties": false,
     "description": "One champion in a comp.",
@@ -2867,6 +3597,57 @@
     "title": "PickOption",
     "type": "object"
    },
+   "PlanEstimate": {
+    "properties": {
+     "lane_edge": {
+      "title": "Lane Edge",
+      "type": "number"
+     },
+     "lanes_counted": {
+      "title": "Lanes Counted",
+      "type": "integer"
+     },
+     "start_wp": {
+      "title": "Start Wp",
+      "type": "number"
+     },
+     "wp": {
+      "title": "Wp",
+      "type": "number"
+     }
+    },
+    "required": [
+     "start_wp",
+     "lane_edge",
+     "lanes_counted",
+     "wp"
+    ],
+    "title": "PlanEstimate",
+    "type": "object"
+   },
+   "PlanItem": {
+    "properties": {
+     "item": {
+      "title": "Item",
+      "type": "string"
+     },
+     "n": {
+      "title": "N",
+      "type": "integer"
+     },
+     "why": {
+      "title": "Why",
+      "type": "string"
+     }
+    },
+    "required": [
+     "item",
+     "why",
+     "n"
+    ],
+    "title": "PlanItem",
+    "type": "object"
+   },
    "PlanTimelineRequest": {
     "additionalProperties": false,
     "properties": {
@@ -2907,6 +3688,30 @@
      "ours"
     ],
     "title": "PlanTimelineRequest",
+    "type": "object"
+   },
+   "PlanWindows": {
+    "properties": {
+     "ours": {
+      "items": {
+       "$ref": "#/components/schemas/SpikeWindow"
+      },
+      "title": "Ours",
+      "type": "array"
+     },
+     "theirs": {
+      "items": {
+       "$ref": "#/components/schemas/SpikeWindow"
+      },
+      "title": "Theirs",
+      "type": "array"
+     }
+    },
+    "required": [
+     "ours",
+     "theirs"
+    ],
+    "title": "PlanWindows",
     "type": "object"
    },
    "Play": {
@@ -3463,6 +4268,24 @@
     "title": "RoleScore",
     "type": "object"
    },
+   "RunnerUp": {
+    "properties": {
+     "action": {
+      "title": "Action",
+      "type": "string"
+     },
+     "dwp": {
+      "title": "Dwp",
+      "type": "number"
+     }
+    },
+    "required": [
+     "action",
+     "dwp"
+    ],
+    "title": "RunnerUp",
+    "type": "object"
+   },
    "SafeLine": {
     "properties": {
      "depth": {
@@ -3489,6 +4312,44 @@
      "share_of_deaths_past_line"
     ],
     "title": "SafeLine",
+    "type": "object"
+   },
+   "ScenarioRef": {
+    "properties": {
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "overrides": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "title": "Overrides",
+      "type": "object"
+     },
+     "t": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "T"
+     }
+    },
+    "required": [
+     "key",
+     "label",
+     "t",
+     "overrides"
+    ],
+    "title": "ScenarioRef",
     "type": "object"
    },
    "ScorePart": {
@@ -3640,6 +4501,80 @@
     "title": "SituationalItem",
     "type": "object"
    },
+   "Snowball": {
+    "properties": {
+     "comeback_rate": {
+      "title": "Comeback Rate",
+      "type": "number"
+     },
+     "lead_conversion": {
+      "title": "Lead Conversion",
+      "type": "number"
+     },
+     "low_data": {
+      "title": "Low Data",
+      "type": "boolean"
+     },
+     "n": {
+      "title": "N",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "lead_conversion",
+     "comeback_rate",
+     "n",
+     "low_data"
+    ],
+    "title": "Snowball",
+    "type": "object"
+   },
+   "SpikeAt": {
+    "properties": {
+     "champion": {
+      "title": "Champion",
+      "type": "string"
+     },
+     "spike": {
+      "title": "Spike",
+      "type": "string"
+     },
+     "t": {
+      "title": "T",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "champion",
+     "spike",
+     "t"
+    ],
+    "title": "SpikeAt",
+    "type": "object"
+   },
+   "SpikeCount": {
+    "properties": {
+     "minute": {
+      "title": "Minute",
+      "type": "integer"
+     },
+     "ours": {
+      "title": "Ours",
+      "type": "number"
+     },
+     "theirs": {
+      "title": "Theirs",
+      "type": "number"
+     }
+    },
+    "required": [
+     "minute",
+     "ours",
+     "theirs"
+    ],
+    "title": "SpikeCount",
+    "type": "object"
+   },
    "SpikeWindow": {
     "properties": {
      "from": {
@@ -3789,6 +4724,245 @@
      "replies"
     ],
     "title": "Step",
+    "type": "object"
+   },
+   "StoryBeat": {
+    "description": "One Play beat (D-111); fields beyond t/kind/phase depend on the kind.",
+    "properties": {
+     "action": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Action"
+     },
+     "champion": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Champion"
+     },
+     "dwp": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Dwp"
+     },
+     "kind": {
+      "enum": [
+       "phase",
+       "decision",
+       "line",
+       "objective",
+       "gank",
+       "spike"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "lane": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lane"
+     },
+     "low_data": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Low Data"
+     },
+     "n": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "N"
+     },
+     "objective": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Objective"
+     },
+     "p": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "P"
+     },
+     "phase": {
+      "enum": [
+       "laning",
+       "mid",
+       "late"
+      ],
+      "title": "Phase",
+      "type": "string"
+     },
+     "reply": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/StoryReply"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "role": {
+      "anyOf": [
+       {
+        "enum": [
+         "top",
+         "jungle",
+         "mid",
+         "bot",
+         "support"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Role"
+     },
+     "runner_up": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/RunnerUp"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "spike": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Spike"
+     },
+     "t": {
+      "title": "T",
+      "type": "integer"
+     },
+     "team": {
+      "anyOf": [
+       {
+        "enum": [
+         "ours",
+         "theirs"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Team"
+     },
+     "their_first_rate": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Their First Rate"
+     },
+     "wp_after": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Wp After"
+     }
+    },
+    "required": [
+     "t",
+     "kind",
+     "phase"
+    ],
+    "title": "StoryBeat",
+    "type": "object"
+   },
+   "StoryReply": {
+    "properties": {
+     "low_data": {
+      "title": "Low Data",
+      "type": "boolean"
+     },
+     "n": {
+      "title": "N",
+      "type": "integer"
+     },
+     "p": {
+      "title": "P",
+      "type": "number"
+     },
+     "reply": {
+      "title": "Reply",
+      "type": "string"
+     }
+    },
+    "required": [
+     "reply",
+     "p",
+     "n",
+     "low_data"
+    ],
+    "title": "StoryReply",
     "type": "object"
    },
    "TeamChampionRow": {
@@ -3951,6 +5125,134 @@
      "edge"
     ],
     "title": "TheirComfort",
+    "type": "object"
+   },
+   "TheirComfortPick": {
+    "properties": {
+     "champion": {
+      "title": "Champion",
+      "type": "string"
+     },
+     "edge": {
+      "title": "Edge",
+      "type": "number"
+     },
+     "games": {
+      "title": "Games",
+      "type": "integer"
+     },
+     "n": {
+      "title": "N",
+      "type": "integer"
+     },
+     "role": {
+      "enum": [
+       "top",
+       "jungle",
+       "mid",
+       "bot",
+       "support"
+      ],
+      "title": "Role",
+      "type": "string"
+     },
+     "wins": {
+      "title": "Wins",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "role",
+     "champion",
+     "games",
+     "wins",
+     "edge",
+     "n"
+    ],
+    "title": "TheirComfortPick",
+    "type": "object"
+   },
+   "TheirLaner": {
+    "properties": {
+     "champion": {
+      "title": "Champion",
+      "type": "string"
+     },
+     "early_kills_per_game": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Early Kills Per Game"
+     },
+     "first_r_s": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "First R S"
+     },
+     "first_roam_s": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "First Roam S"
+     },
+     "player_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Player Id"
+     },
+     "player_n": {
+      "title": "Player N",
+      "type": "integer"
+     },
+     "r_n": {
+      "title": "R N",
+      "type": "integer"
+     },
+     "role": {
+      "enum": [
+       "top",
+       "jungle",
+       "mid",
+       "bot",
+       "support"
+      ],
+      "title": "Role",
+      "type": "string"
+     }
+    },
+    "required": [
+     "role",
+     "champion",
+     "player_id",
+     "first_r_s",
+     "r_n",
+     "first_roam_s",
+     "early_kills_per_game",
+     "player_n"
+    ],
+    "title": "TheirLaner",
     "type": "object"
    },
    "TimelineOut": {
@@ -4133,6 +5435,99 @@
      "theirs"
     ],
     "title": "TimelineRequest",
+    "type": "object"
+   },
+   "Timing": {
+    "properties": {
+     "champion": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Champion"
+     },
+     "kind": {
+      "enum": [
+       "objective",
+       "spike"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "n": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "N"
+     },
+     "objective": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Objective"
+     },
+     "spike": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Spike"
+     },
+     "t": {
+      "title": "T",
+      "type": "integer"
+     },
+     "team": {
+      "anyOf": [
+       {
+        "enum": [
+         "ours",
+         "theirs"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Team"
+     },
+     "their_first_rate": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Their First Rate"
+     }
+    },
+    "required": [
+     "t",
+     "kind",
+     "n"
+    ],
+    "title": "Timing",
     "type": "object"
    },
    "UsageRow": {
@@ -4412,6 +5807,69 @@
      "lane_edge"
     ],
     "title": "Verdict",
+    "type": "object"
+   },
+   "WinConditions": {
+    "properties": {
+     "edges": {
+      "items": {
+       "$ref": "#/components/schemas/LaneReport"
+      },
+      "title": "Edges",
+      "type": "array"
+     },
+     "lanes_counted": {
+      "title": "Lanes Counted",
+      "type": "integer"
+     },
+     "objective": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ObjectiveHabit"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "snowball": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Snowball"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "their_comfort": {
+      "items": {
+       "$ref": "#/components/schemas/TheirComfortPick"
+      },
+      "title": "Their Comfort",
+      "type": "array"
+     },
+     "weak": {
+      "items": {
+       "$ref": "#/components/schemas/LaneReport"
+      },
+      "title": "Weak",
+      "type": "array"
+     },
+     "windows": {
+      "$ref": "#/components/schemas/PlanWindows"
+     }
+    },
+    "required": [
+     "edges",
+     "weak",
+     "lanes_counted",
+     "their_comfort",
+     "windows",
+     "snowball",
+     "objective"
+    ],
+    "title": "WinConditions",
     "type": "object"
    },
    "WinPoint": {
@@ -5110,6 +6568,44 @@
      }
     },
     "summary": "Decision"
+   }
+  },
+  "/v1/match/plan": {
+   "post": {
+    "operationId": "match_plan_v1_match_plan_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/GamePlanRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/GamePlanOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Match Plan"
    }
   },
   "/v1/match/prep": {

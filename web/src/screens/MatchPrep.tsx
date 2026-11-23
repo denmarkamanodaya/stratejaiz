@@ -1,28 +1,34 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { MapView } from "../components/MapView";
+import { IfThenCards } from "../components/plan/IfThenCards";
+import { LaneRows } from "../components/plan/LaneRows";
+import { PhaseColumns } from "../components/plan/PhaseColumns";
+import { PrepLegend } from "../components/plan/PrepLegend";
+import { StoryRibbon } from "../components/plan/StoryRibbon";
+import { StoryStage } from "../components/plan/StoryStage";
+import { WinConditions } from "../components/plan/WinConditions";
 import { BestMoves } from "../components/prep/BestMoves";
-import { EvalBar } from "../components/prep/EvalBar";
 import { type Expectation, HabitList } from "../components/prep/HabitList";
-import { LaneTiles } from "../components/prep/LaneTiles";
 import { NowCard } from "../components/prep/NowCard";
 import { PlayerRows } from "../components/prep/PlayerRows";
 import { TimelineTrack } from "../components/prep/TimelineTrack";
 import type { SetupState } from "../components/Setup";
-import { ApiError, api, type Decision, type MatchPrep as Prep, type Meta, type Timeline } from "../services/api";
+import { N } from "../components/ui/N";
+import { ApiError, api, type Decision, type GamePlan, type Meta, type Timeline } from "../services/api";
 import { emptyDraft } from "../lib/draft";
-import { clock } from "../lib/format";
+import { clock, pct } from "../lib/format";
 import type { MapGeometry } from "../lib/map";
-import { buildMarkers } from "../lib/markers";
+import { buildMarkers, PHASES } from "../lib/markers";
+import type { Phase, Scenario } from "../lib/plan";
+import { captionOf } from "../lib/story";
 
 const DEBOUNCE_MS = 150;
 const STORAGE_KEY = "stratejaiz.prep.v2"; // v2 adds the Draft Board series
-const OVERRIDES: Record<string, { label: string; values: Record<string, number> }> = {
-  even: { label: "Even game", values: {} },
-  ahead: { label: "We are +1,500 gold", values: { gold_diff: 1500 } },
-  behind: { label: "We are −1,500 gold", values: { gold_diff: -1500 } },
-  dragon_lost: { label: "First dragon lost", values: { dragons_enemy: 1 } },
-  dragon_taken: { label: "First dragon taken", values: { dragons_own: 1 } },
-};
+const STEP_S = 30;
+const PHASE_KEYS = ["laning", "mid", "late"] as const;
+const HOLD_MS = 3200; // Play holds each story beat this long at 1x (D-111)
+const STEP_MS = 250; // and moves 30 s of game per 250 ms between beats
+const CAPTION_S = 45; // a beat's caption stays up this long after its clock
 
 export function defaultSetup(meta: Meta): SetupState {
   const teams = [...meta.teams].sort((a, b) => Number(b.games) - Number(a.games));
@@ -57,35 +63,48 @@ function request(s: SetupState) {
 interface Hex { x: number; y: number; n: number; share: number }
 const LAYERS = [["jungler", "Their jungler", "var(--them)"], ["safe", "Safe lines", "var(--gold)"], ["threat", "Threat zones", "var(--warn)"]] as const;
 
-/** Match Prep board (Coach Board, D-97): eval bar | map | Now + options, lanes, players, habits, scrubber. */
+/** Phase key for a clock (same cut points as the scrubber bands). */
+const phaseAt = (t: number): (typeof PHASE_KEYS)[number] => PHASE_KEYS[Math.max(0, PHASES.findIndex((p) => t >= p.from && t < p.to))] ?? "late";
+
+/** Match Prep as a game sheet (D-110): win conditions, phase plan, lanes, if/then; what-if + map rail; floating scrubber. */
 export function MatchPrepScreen({ meta, setup }: { meta: Meta; setup: SetupState }) {
+  const [plan, setPlan] = useState<GamePlan | null>(null);
   const [timeline, setTimeline] = useState<Timeline | null>(null);
-  const [prep, setPrep] = useState<Prep | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [index, setIndex] = useState(6);
+  const [scenario, setScenario] = useState("plan");
+  const [index, setIndex] = useState(12);
   const [playing, setPlaying] = useState(false);
-  const [override, setOverride] = useState("even");
-  const [overrideT, setOverrideT] = useState<number | null>(null);
-  const [layers, setLayers] = useState({ jungler: true, safe: true, threat: false });
+  const [speed, setSpeed] = useState(1);
+  const [beatI, setBeatI] = useState<number | null>(null);
+  const [storyOpen, setStoryOpen] = useState(false);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const [layers, setLayers] = useState({ jungler: true, safe: true, threat: true });
   const [decision, setDecision] = useState<Decision | null>(null);
   const [decisionLoading, setDecisionLoading] = useState(false);
   const [decisionError, setDecisionError] = useState<string | null>(null);
   const decisionCache = useRef(new Map<string, Decision>());
+  const scenarios = useRef<Scenario[]>([]);
+  const scen = scenarios.current.find((s) => s.key === scenario);
+  const overrideT = scen?.t ?? null;
+  const overrides = scen?.overrides ?? {};
 
-  // Setup or override change: wait 150 ms, cancel the stale request, fetch frames (+ the report).
+  // Setup or scenario change: wait 150 ms, cancel the stale request, fetch the plan and the frames.
   useEffect(() => {
     const ctrl = new AbortController();
-    const values = OVERRIDES[override]?.values ?? {};
-    const body = { ...request(setup), override_t: override === "even" ? null : overrideT,
-      overrides: override === "even" ? {} : values };
+    const body = request(setup);
     const timer = window.setTimeout(async () => {
       setLoading(true);
       setError(null);
       try {
-        const [tl, report] = await Promise.all([api.timeline(body, ctrl.signal), api.prep(request(setup), ctrl.signal)]);
+        const [gp, tl] = await Promise.all([
+          api.plan({ ...body, scenario }, ctrl.signal),
+          api.timeline({ ...body, override_t: overrideT, overrides }, ctrl.signal),
+        ]);
+        scenarios.current = gp.scenarios;
+        setPlan(gp);
+        setBeatI(null);
         setTimeline(tl);
-        setPrep(report);
       } catch (e) {
         if (!ctrl.signal.aborted) setError(e instanceof ApiError ? `${e.code}: ${e.message}` : String(e));
       } finally {
@@ -93,30 +112,85 @@ export function MatchPrepScreen({ meta, setup }: { meta: Meta; setup: SetupState
       }
     }, DEBOUNCE_MS);
     return () => { window.clearTimeout(timer); ctrl.abort(); };
-  }, [setup, override, overrideT]);
+    // overrideT and overrides follow `scenario`; listing them would refetch on every render.
+  }, [setup, scenario]);
+
+  // Play the plan: advance 30 s per step, stop on each story beat for HOLD_MS (D-111).
+  const indexRef = useRef(index);
+  const beatRef = useRef<number | null>(null);
+  const holdRef = useRef(0);
+  indexRef.current = index;
+  beatRef.current = beatI;
+  useEffect(() => {
+    if (!playing || !plan) return;
+    const id = window.setInterval(() => {
+      if (Date.now() < holdRef.current) return;
+      const i = indexRef.current;
+      const hi = (i + 1) * STEP_S;
+      const next = plan.story.findIndex((b, j) => j > (beatRef.current ?? -1) && b.t < hi);
+      if (next >= 0) { enterBeat(next); return; }
+      if (i >= 70) { setPlaying(false); return; }
+      setIndex(i + 1);
+    }, STEP_MS / speed);
+    return () => window.clearInterval(id);
+  }, [playing, speed, plan]);
+
+  const enterBeat = (i: number) => {
+    if (!plan) return;
+    const b = plan.story[Math.max(0, Math.min(plan.story.length - 1, i))];
+    if (!b) return;
+    const j = plan.story.indexOf(b);
+    beatRef.current = j;
+    setBeatI(j);
+    setIndex(Math.min(70, Math.floor(b.t / STEP_S)));
+    holdRef.current = Date.now() + HOLD_MS / speed;
+  };
+  const openStory = () => {
+    setStoryOpen(true);
+    window.setTimeout(() => stageRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 0);
+  };
+  const togglePlay = () => {
+    if (playing) { setPlaying(false); return; }
+    openStory();
+    if (index >= 70) { setIndex(0); beatRef.current = null; setBeatI(null); }
+    setPlaying(true);
+  };
+  const stepBeat = (delta: number) => { openStory(); enterBeat(beatI === null ? 0 : beatI + delta); };
+  // Scrubbing by hand: the story resumes from the last beat at or before the new clock.
+  const scrubTo = (i: number) => {
+    setIndex(i);
+    holdRef.current = 0;
+    if (!plan) return;
+    const last = plan.story.reduce((acc, b, j) => (b.t < (i + 1) * STEP_S ? j : acc), -1);
+    beatRef.current = last >= 0 ? last : null;
+    setBeatI(last >= 0 ? last : null);
+  };
 
   useEffect(() => {
-    if (!playing) return;
-    const id = window.setInterval(() => setIndex((i) => {
-      if (i >= 70) { setPlaying(false); return i; }
-      return i + 1;
-    }), 1000);
-    return () => window.clearInterval(id);
-  }, [playing]);
+    if (!storyOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement;
+      if (el.closest("input, select, textarea, button")) return;
+      if (e.key === " ") { e.preventDefault(); togglePlay(); }
+      if (e.key === "ArrowRight") stepBeat(1);
+      if (e.key === "ArrowLeft") stepBeat(-1);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
 
-  const t = index * 30;
-  // The last decision point at or before t; before the first one, the first one ahead ("coming up").
+  const t = index * STEP_S;
   const decisionT = useMemo(() => {
     if (!timeline || timeline.decision_points.length === 0) return null;
     const past = timeline.decision_points.filter((d) => d <= t);
     return past.length ? past[past.length - 1]! : timeline.decision_points[0]!;
   }, [timeline, t]);
 
-  // Landing near a decision point: fetch its options once, then serve from the cache.
+  // Minute detail: options at the last decision point, under the scenario from its clock on.
   useEffect(() => {
     if (decisionT === null || !timeline) { setDecision(null); return; }
-    const values = override === "even" || overrideT === null || decisionT < overrideT ? {} : OVERRIDES[override]?.values ?? {};
-    const body = { ...request(setup), t: decisionT, override_t: overrideT, overrides: values };
+    const applied = overrideT !== null && decisionT >= overrideT;
+    const body = { ...request(setup), t: decisionT, override_t: overrideT, overrides: applied ? overrides : {} };
     const key = JSON.stringify(body);
     const cached = decisionCache.current.get(key);
     if (cached) { setDecision(cached); setDecisionError(null); return; }
@@ -128,70 +202,96 @@ export function MatchPrepScreen({ meta, setup }: { meta: Meta; setup: SetupState
       .catch((e) => { if (!ctrl.signal.aborted) setDecisionError(e instanceof ApiError ? e.message : String(e)); })
       .finally(() => { if (!ctrl.signal.aborted) setDecisionLoading(false); });
     return () => ctrl.abort();
-  }, [decisionT, timeline, setup, override, overrideT]);
+  }, [decisionT, timeline, setup]);
 
   const frame = timeline?.frames[index];
   const markers = useMemo(() => (timeline ? buildMarkers(timeline) : []), [timeline]);
   const threats = (timeline?.threat_zones[frame?.phase ?? "0-6"] ?? []) as unknown as Hex[];
+  const current = phaseAt(t);
+  const jumpTo = (p: Phase) => scrubTo(Math.round(p.decision_s / STEP_S));
+  const currentBeat = beatI !== null ? plan?.story[beatI] ?? null : null;
+  const showCaption = currentBeat !== null && t - currentBeat.t <= CAPTION_S && t >= Math.floor(currentBeat.t / STEP_S) * STEP_S;
 
   return (
     <>
       {error && <div className="error" role="alert">{error}</div>}
-      {loading && !timeline && <div className="panel skeleton">Computing 71 frames for this matchup…</div>}
-      {timeline && frame && (
+      {loading && !plan && <div className="panel skeleton">Building the game plan for this matchup…</div>}
+      {plan && timeline && frame && (
         <div className="stack">
-          <div className="board">
-            <EvalBar wp={frame.wp} />
-            <section className="panel">
-              <div className="ph">
-                <h2>Map · <span className="num">{clock(t)}</span>{loading && <span className="status"> · updating…</span>}</h2>
-                <div className="maptools">
+          <div ref={stageRef} className="gp-stage-anchor">
+            {storyOpen && (
+              <StoryStage plan={plan} frame={frame} t={t} beatI={beatI} showCaption={showCaption}
+                geometry={meta.map as unknown as MapGeometry} side={setup.side} threats={threats}
+                onBeat={(i) => { setPlaying(false); enterBeat(i); }} onClose={() => { setPlaying(false); setStoryOpen(false); }} />
+            )}
+          </div>
+          <div className="gp">
+            <div className="gp-main">
+              <WinConditions plan={plan} />
+              <PhaseColumns phases={plan.phases} current={current} onSelect={jumpTo} />
+              <LaneRows lanes={plan.lanes} />
+              <IfThenCards cards={plan.if_then} />
+            </div>
+            <aside className="gp-rail" aria-label="What-if and map">
+              <section className="panel">
+                <div className="ph"><h2>What if</h2>{loading && <span className="status">updating…</span>}</div>
+                <div className="gp-scen" role="group" aria-label="Scenario">
+                  {plan.scenarios.map((s) => (
+                    <button key={s.key} type="button" aria-pressed={s.key === scenario} onClick={() => setScenario(s.key)}>{s.label}</button>
+                  ))}
+                </div>
+                {scenario !== "plan" && <div className="caveat">The phase plan, options and win chance now start from this state ({clock(overrideT ?? 0)} on).</div>}
+              </section>
+              <section className="panel">
+                <div className="ph">
+                  <h2>Map · <span className="num">{clock(t)}</span></h2>
+                  <div className="maptools" role="group" aria-label="Map phase">
+                    {plan.phases.map((p) => (
+                      <button key={p.key} type="button" className="tog" aria-pressed={p.key === current} onClick={() => jumpTo(p)}>{p.name}</button>
+                    ))}
+                  </div>
+                </div>
+                <div className="mapwrap gp-map">
+                  <MapView geometry={meta.map as unknown as MapGeometry} frame={frame} side={setup.side} layers={layers} threats={threats} showOurs={false} />
+                </div>
+                <div className="maptools" style={{ marginTop: 8 }}>
                   {LAYERS.map(([k, label, colour]) => (
                     <button key={k} type="button" className="tog" aria-pressed={layers[k]} onClick={() => setLayers({ ...layers, [k]: !layers[k] })}>
                       <span className="dot" style={{ background: colour }} />{label}
                     </button>
                   ))}
                 </div>
-              </div>
-              <div className="mapwrap">
-                <MapView geometry={meta.map as unknown as MapGeometry} frame={frame} side={setup.side} layers={layers} threats={threats} />
-              </div>
-              <div className="maplegend">
-                <span>Blue ring: our player</span><span>Red glow: where their jungler is usually seen</span>
-                <span>Gold dash: deaths mostly happen past this line</span><span>Map: Riot Data Dragon; positions from match events</span>
-              </div>
-            </section>
-            <div className="side-stack movesp">
-            <section className="panel">
-              <NowCard frame={frame} markers={markers}>
-                <div className="state">
-                  <label className="lbl" htmlFor="override">State from {clock(overrideT ?? t)}</label>
-                  <select id="override" value={override} onChange={(e) => { setOverride(e.target.value); setOverrideT(t); }}>
-                    {Object.entries(OVERRIDES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
-                  </select>
+                <div className="maplegend">
+                  {frame.enemy_jungler
+                    ? <span>Red glow: where their jungler is usually seen at {clock(t)} ({frame.enemy_jungler.scope}) <N n={frame.enemy_jungler.n} lowData={frame.enemy_jungler.low_data} /></span>
+                    : <span>Their jungler's location is tracked until 15:00.</span>}
+                  <span>Amber: where fights end in deaths this phase</span><span>Gold dash: deaths mostly happen past this line</span>
+                  <span>Only observed data: no guessed player positions. Map: Riot Data Dragon.</span>
                 </div>
-              </NowCard>
-              <BestMoves decision={decision} t={decisionT} now={t} loading={decisionLoading} error={decisionError} />
-            </section>
-            <section className="panel">
-              <div className="ph"><h2>Their habits</h2><span className="lbl">What to expect</span></div>
-              <HabitList frame={frame} expectations={timeline.enemy_expectations as unknown as Expectation[]} />
-            </section>
-            </div>
+              </section>
+            </aside>
           </div>
-          {prep && (
-            <section className="panel">
-              <div className="ph"><h2>Lane matchups</h2><span className="lbl">Lane win chance, us vs them</span></div>
-              <LaneTiles lanes={prep.lanes} />
-              <div className="caveat">Fight windows (we reach more spikes): {prep.spikes.windows.filter((w) => w.kind === "fight")
-                .map((w) => `${w.from}–${w.to} min`).join(", ") || "none"}.</div>
-            </section>
-          )}
-          <section className="panel">
-            <div className="ph"><h2>Our players · <span className="num">{clock(t)}</span></h2><span className="lbl">Tap a row for detail</span></div>
+          <details className="panel gp-detail">
+            <summary><h2>Minute-by-minute detail · <span className="num">{clock(t)}</span></h2><span className="meta">Win chance {pct(frame.wp.p)} ({frame.wp.basis}{frame.wp.n ? `, n ${frame.wp.n}` : ""})</span></summary>
+            <div className="gp-detail-grid">
+              <section><NowCard frame={frame} markers={markers} /><BestMoves decision={decision} t={decisionT} now={t} loading={decisionLoading} error={decisionError} /></section>
+              <section><div className="ph"><h2>Their habits</h2><span className="lbl">What to expect</span></div>
+                <HabitList frame={frame} expectations={timeline.enemy_expectations as unknown as Expectation[]} /></section>
+            </div>
+            <div className="ph" style={{ marginTop: 14 }}><h2>Our players · <span className="num">{clock(t)}</span></h2><span className="lbl">Tap a row for detail</span></div>
             <PlayerRows frame={frame} />
-          </section>
-          <TimelineTrack markers={markers} index={index} playing={playing} onIndex={setIndex} onPlay={() => setPlaying(!playing)} />
+          </details>
+          <PrepLegend />
+          <TimelineTrack markers={markers} index={index} playing={playing} onIndex={scrubTo} onPlay={togglePlay}
+            top={<StoryRibbon plan={plan} t={t} onSeek={(s) => scrubTo(Math.max(0, Math.min(70, Math.floor(s / STEP_S))))} />}
+            tip={showCaption && currentBeat ? `${clock(currentBeat.t)} · ${captionOf(currentBeat, plan.phases).text}` : undefined}
+            controls={
+              <span className="story-ctrl">
+                <button type="button" className="tog" onClick={() => stepBeat(-1)} aria-label="Previous beat">◀ Prev</button>
+                <button type="button" className="tog" onClick={() => stepBeat(1)} aria-label="Next beat">Next ▶</button>
+                {[1, 2].map((s) => <button key={s} type="button" className="tog" aria-pressed={speed === s} onClick={() => setSpeed(s)}>{s}×</button>)}
+              </span>
+            } />
         </div>
       )}
     </>

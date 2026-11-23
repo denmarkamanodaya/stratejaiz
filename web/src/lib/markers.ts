@@ -26,7 +26,7 @@ export const LANING_END_S = PHASES[0].to;
 interface Objective { objective: string; earliest_s: number | null }
 interface Spike { team: "ours" | "theirs"; champion: string; spike: string; p50: number }
 
-const SPIKE_LABEL: Record<string, string> = { level_6: "level 6", item_1: "first item", item_2: "second item" };
+export const SPIKE_LABEL: Record<string, string> = { level_6: "level 6", item_1: "first item", item_2: "second item" };
 export const OBJ_LABEL: Record<string, string> = {
   dragon: "Dragon", void_grub: "Void grubs", herald: "Rift Herald", baron: "Baron", tower: "First tower",
 };

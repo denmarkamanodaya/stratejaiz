@@ -149,6 +149,13 @@ def run_checks(client: Client, password: str | None, auth_on: bool) -> list[Chec
         {**match, "t": 900},
         validate=lambda d: None if d["options"] else "no options",
     )
+    record(
+        "game plan (what-if)",
+        "POST",
+        "/v1/match/plan",
+        {**match, "scenario": "behind"},
+        validate=_plan_ok,
+    )
     locked = [champs["mid"][0], champs["mid"][2]]
     record(
         "counter (Fearless)",
@@ -269,6 +276,13 @@ def run_checks(client: Client, password: str | None, auth_on: bool) -> list[Chec
 
 def _override_ok(t: dict) -> str | None:
     return None if t["frames"][30]["wp"]["basis"] == "similar pro games" else "no override"
+
+
+def _plan_ok(p: dict) -> str | None:
+    applied = [ph["scenario_applied"] for ph in p["phases"]]
+    if applied != [False, True, True]:
+        return f"scenario applied {applied}"
+    return None if len(p["lanes"]) == 5 and p["if_then"] else "missing lanes or if/then"
 
 
 def _no_locked(rows: list[dict], locked: set[str]) -> str | None:
