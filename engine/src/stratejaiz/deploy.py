@@ -10,10 +10,13 @@ from __future__ import annotations
 
 import hashlib
 import json
+import secrets
 import shutil
 import subprocess
 import time
 from pathlib import Path
+
+import polars as pl
 
 ADAPTER_IMAGE = "public.ecr.aws/awsguru/aws-lambda-adapter:1.1.0"  # released 2026-09-18
 PYTHON_IMAGE = "python:3.14-slim"
@@ -78,6 +81,31 @@ def _guard(bundle: Path) -> None:
         raise RuntimeError(f"bundle refused: forbidden paths {[str(p) for p in bad[:5]]}")
 
 
+def scramble_ids(models: Path) -> dict[str, int]:
+    """Replace game and series ids in the M3 rows and M4 labels with random opaque ids (D-86).
+
+    The planner uses them only to group rows (follow a game forward, bootstrap by series), so a
+    consistent random mapping keeps every feature working. The mapping is never written down,
+    so the hosted bundle cannot be traced back to a specific match. Team ids stay: the gold
+    tables and the opponent policy (M7) are keyed by them.
+    """
+    rows = pl.read_parquet(models / "m3_rows.parquet")
+    labels = pl.read_parquet(models / "m4_labels.parquet")
+    mapping = {}
+    for col, prefix in (("game_id", "g"), ("series_id", "s")):
+        ids = sorted(
+            set(rows[col].to_list())
+            | (set(labels[col].to_list()) if col in labels.columns else set())
+        )
+        order = sorted(range(len(ids)), key=lambda _: secrets.randbits(64))
+        mapping[col] = {old: f"{prefix}{order[i]}" for i, old in enumerate(ids)}
+    rows = rows.with_columns(pl.col(c).replace_strict(mapping[c]) for c in ("game_id", "series_id"))
+    labels = labels.with_columns(pl.col("series_id").replace_strict(mapping["series_id"]))
+    rows.write_parquet(models / "m3_rows.parquet", compression="zstd")
+    labels.write_parquet(models / "m4_labels.parquet", compression="zstd")
+    return {col: len(m) for col, m in mapping.items()}
+
+
 def build_bundle(var_dir: Path, repo: Path, web_dist: Path | None) -> Path:
     """Assemble var/deploy/bundle with a Dockerfile and a manifest. Returns its path."""
     bundle = var_dir / "deploy" / "bundle"
@@ -101,6 +129,7 @@ def build_bundle(var_dir: Path, repo: Path, web_dist: Path | None) -> Path:
         shutil.copytree(web_dist, web)
     else:
         web.mkdir(parents=True)
+    scrambled = scramble_ids(bundle / "var" / "models")
     (bundle / "Dockerfile").write_text(DOCKERFILE, encoding="utf-8")
     _guard(bundle)
     files = sorted(p for p in bundle.rglob("*") if p.is_file())
@@ -108,6 +137,7 @@ def build_bundle(var_dir: Path, repo: Path, web_dist: Path | None) -> Path:
         "built_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "git_commit": _git_commit(repo),
         "contents": "app source, lockfile, SPA, gold tables, models, Data Dragon static tables",
+        "scrambled_ids": scrambled,
         "excluded": {
             "var_dirs": list(FORBIDDEN_VAR_DIRS),
             "suffixes": list(FORBIDDEN_SUFFIXES),

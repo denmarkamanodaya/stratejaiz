@@ -11,6 +11,7 @@ Gotchas found while working with the data, newest first. Add a dated entry whene
 | Low-data counters float to the top | M2 main effects rank unseen pairs high | Supported pairs first (D-90) |
 | CLI imports decide thread count | OpenMP reads its thread count when scikit-learn loads | Heavy imports inside commands; `serve` sets OMP_NUM_THREADS=1 first |
 | Real commands in CLI tests | Once `demo` worked, its test built, trained and started a server that never returned | CLI tests point at missing inputs and expect exit 1 |
+| `Secure` cookie on plain HTTP | Login returned 200 but the cookie was never sent back over http://localhost, so every API call got 401 | Secure only behind HTTPS; caught by the local end-to-end run, not by in-process tests |
 | Bundle guard by substring is too blunt | `model/silver.py` tripped a "silver" guard | Guard on `var/` folders, data suffixes and file names |
 
 ## 2026-11-23: P6 planner lessons

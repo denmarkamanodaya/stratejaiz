@@ -86,6 +86,14 @@ def _parse_comp(text: str) -> list[dict[str, str]]:
     return picks
 
 
+def _is_https(request: Request) -> bool:
+    """HTTPS as the client saw it: Lambda Function URLs terminate TLS and set X-Forwarded-Proto.
+
+    The cookie is `Secure` on HTTPS only, so the gate also works on plain-HTTP localhost.
+    """
+    return request.headers.get("x-forwarded-proto", request.url.scheme) == "https"
+
+
 def _check(ctx: Context, body: MatchRequest) -> None:
     check_match_inputs(
         ctx,
@@ -134,7 +142,7 @@ def create_app(ctx: Context, config: Config, web_dist: Path | None = None) -> Fa
         return LOGIN_PAGE
 
     @app.post("/v1/login", include_in_schema=False)
-    def login(body: LoginRequest) -> Response:
+    def login(body: LoginRequest, request: Request) -> Response:
         if not config.demo_auth:
             return JSONResponse({"status": "auth off"})
         if not auth.verify_password(body.password, config.demo_password_hash or ""):
@@ -146,7 +154,7 @@ def create_app(ctx: Context, config: Config, web_dist: Path | None = None) -> Fa
             auth.make_session(config.session_secret or ""),
             max_age=auth.SESSION_S,
             httponly=True,
-            secure=True,
+            secure=_is_https(request),
             samesite="lax",
         )
         return response

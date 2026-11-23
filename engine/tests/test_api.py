@@ -277,3 +277,40 @@ def test_bundle_guard_refuses_raw_data_and_allows_source_modules(tmp_path):
 
     assert not any(_forbidden(bundle, p) for p in ok)
     assert all(_forbidden(bundle, p) for p in bad)
+
+
+def test_scrambled_ids_keep_row_alignment_and_hide_the_originals(tmp_path):
+    import polars as pl
+
+    from stratejaiz.deploy import scramble_ids
+
+    rows = pl.DataFrame({"game_id": ["G1", "G1", "G2"], "series_id": ["S1", "S1", "S1"],
+                         "team_id": ["A", "B", "A"], "enemy_id": ["B", "A", "B"],
+                         "t": [0, 0, 0], "label": [1, 0, 1]})  # fmt: skip
+    labels = pl.DataFrame(
+        {"row": [0, 1, 2], "series_id": ["S1", "S1", "S1"], "dwp": [0.1, -0.1, 0.0]}
+    )
+    rows.write_parquet(tmp_path / "m3_rows.parquet")
+    labels.write_parquet(tmp_path / "m4_labels.parquet")
+
+    counts = scramble_ids(tmp_path)
+
+    new_rows = pl.read_parquet(tmp_path / "m3_rows.parquet")
+    new_labels = pl.read_parquet(tmp_path / "m4_labels.parquet")
+    assert counts == {"game_id": 2, "series_id": 1}
+    assert not set(new_rows["game_id"]) & {"G1", "G2"}
+    assert new_rows["game_id"][0] == new_rows["game_id"][1] != new_rows["game_id"][2]
+    assert new_labels["series_id"].to_list() == [new_rows["series_id"][0]] * 3
+    assert new_rows["team_id"].to_list() == ["A", "B", "A"]
+
+
+def test_session_cookie_is_secure_only_behind_https():
+    app = create_app(FakeContext(), _config(True))
+    body = {"password": "correct horse battery"}
+
+    plain = call(app, "POST", "/v1/login", body)[1]["set-cookie"].lower()
+    https = {"X-Forwarded-Proto": "https"}
+    proxied = call(app, "POST", "/v1/login", body, https)[1]["set-cookie"].lower()
+
+    assert "secure" not in plain
+    assert "secure" in proxied

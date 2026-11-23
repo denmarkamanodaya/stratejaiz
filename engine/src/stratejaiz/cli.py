@@ -26,6 +26,7 @@ COMMANDS: dict[str, str] = {
     "demo": "build -> train (when inputs changed) -> serve",
     "package": "deploy bundle (gold + models + app, no raw data) -> var/deploy/",
     "hash-password": "print a DEMO_PASSWORD_HASH for the hosted demo (password from stdin)",
+    "e2e": "end-to-end HTTP checks: --spawn (local server, auth on) or --base URL (running server)",
 }
 DEFAULT_WEB = Path("web") / "dist"
 
@@ -47,6 +48,12 @@ def _parser() -> argparse.ArgumentParser:
             )
         if name == "package":
             cmd.add_argument("--web", type=Path, default=DEFAULT_WEB)
+        if name == "e2e":
+            target = cmd.add_mutually_exclusive_group(required=True)
+            target.add_argument(
+                "--spawn", action="store_true", help="start a local server with auth on"
+            )
+            target.add_argument("--base", help="URL of a running server (password in E2E_PASSWORD)")
     return parser
 
 
@@ -233,11 +240,21 @@ def _hash_password() -> int:
     return 0
 
 
+def _e2e(args: argparse.Namespace) -> int:
+    from stratejaiz.e2e import check_base, report, spawn_and_check
+
+    checks = spawn_and_check() if args.spawn else check_base(args.base)
+    print(report(checks))
+    return 0 if checks and all(c.ok for c in checks) else 1
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Parse arguments, build config once, and run one command. Returns the exit code."""
     args = _parser().parse_args(argv)
     if args.command == "hash-password":
         return _hash_password()
+    if args.command == "e2e":
+        return _e2e(args)
     config = load_config()
     _ensure_var(config)
     if args.command == "build":

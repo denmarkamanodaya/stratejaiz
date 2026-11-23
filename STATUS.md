@@ -131,7 +131,26 @@ Exit criteria:
 
 Committed locally 2026-11-23 (not pushed, per the owner): `.idea` tidy + P7 feature.
 
-Next: owner decisions for the first deploy, then P8 (SPA).
+Deploy decisions taken 2026-11-23 (D-86, D-92): M3 hosted with scrambled game/series ids;
+Lambda container in us-west-2 in a new dedicated profile; owner creates the password hash and
+session secret. Scripts ready: `scripts/deploy-aws.sh`, `scripts/teardown-aws.sh` (not run yet).
+
+Owner priority (2026-11-23): run locally and test end to end before anything goes to AWS (D-93).
+- Stage 1, local server: `uv run stratejaiz e2e --spawn`: **19/19 checks pass** (auth flow, every
+  endpoint, Fearless locks, 71-frame timeline with n, exports, OpenAPI). It caught a real bug: the
+  session cookie was `Secure` on plain HTTP, so login never stuck locally; fixed and tested.
+- Stage 2, the deploy image in local Docker: `scripts/e2e-image.sh`: **19/19 checks pass** (container
+  memory 638 MB, fits the 2 GB Lambda; calls 2-158 ms).
+- Stage 3, AWS: only after stages 1-2 pass; same `stratejaiz e2e --base <url>` checks.
+
+Owner steps before the first deploy:
+1. Create the dedicated AWS profile (ECR, Lambda, IAM role permissions) and share its name.
+2. Start Docker Desktop.
+3. `uv run stratejaiz hash-password` and a session secret into `.env` (hash single-quoted).
+4. Say go: then `STRATEJAIZ_AWS_PROFILE=<name> scripts/deploy-aws.sh` and the hosted exit checks
+   (401 without cookie; timeline p95 < 500 ms on the host).
+
+Next after the deploy: P8 (SPA).
 
 ## Cut order if behind
 

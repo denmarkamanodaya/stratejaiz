@@ -1,0 +1,284 @@
+"""`stratejaiz e2e`: end-to-end checks over real HTTP against a running server (stdlib only).
+
+One script for every target: `--spawn` starts a local server with auth on and a throwaway random
+password (kept in memory only); `--base URL` checks a server that is already running (the local
+Docker image, then the AWS URL), with the demo password from the E2E_PASSWORD environment
+variable when auth is on. Prints a table of status, latency and payload per check; exit 1 on any
+failure. Real team and champion names come from /v1/meta at run time; nothing is committed.
+"""
+
+from __future__ import annotations
+
+import http.cookiejar
+import json
+import os
+import secrets
+import socket
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from dataclasses import dataclass
+from typing import Any
+
+ROLES = ("top", "jungle", "mid", "bot", "support")
+TIMEOUT_S = 60
+PAYLOAD_LIMIT = 1_000_000
+BUDGET_MS = {"timeline": 500, "prep": 1000, "decision": 500}
+DEFAULT_BUDGET_MS = 300  # over HTTP, looser than the in-process 100 ms
+
+
+@dataclass
+class Check:
+    name: str
+    ok: bool
+    status: int | None
+    ms: float
+    size: int
+    note: str = ""
+
+
+class Client:
+    """Tiny HTTP client with a cookie jar (the session cookie)."""
+
+    def __init__(self, base: str) -> None:
+        self.base = base.rstrip("/")
+        self.jar = http.cookiejar.CookieJar()
+        self.opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(self.jar))
+
+    def call(self, method: str, path: str, body: Any = None) -> tuple[int, bytes, float]:
+        data = None if body is None else json.dumps(body).encode()
+        req = urllib.request.Request(self.base + path, data=data, method=method)
+        if data is not None:
+            req.add_header("Content-Type", "application/json")
+        start = time.perf_counter()
+        try:
+            with self.opener.open(req, timeout=TIMEOUT_S) as resp:
+                payload = resp.read()
+                status = resp.status
+        except urllib.error.HTTPError as err:
+            payload, status = err.read(), err.code
+        return status, payload, (time.perf_counter() - start) * 1000
+
+
+def _missing_n(node: Any, path: str = "$") -> list[str]:
+    out = []
+    if isinstance(node, dict):
+        if any(k in node for k in ("p50", "p_win", "dwp", "depth")) and "n" not in node:
+            out.append(path)
+        for k, v in node.items():
+            out += _missing_n(v, f"{path}.{k}")
+    elif isinstance(node, list):
+        for i, v in enumerate(node):
+            out += _missing_n(v, f"{path}[{i}]")
+    return out
+
+
+def run_checks(client: Client, password: str | None, auth_on: bool) -> list[Check]:
+    """Every endpoint once, plus the auth flow when auth is on."""
+    checks: list[Check] = []
+
+    def record(
+        name: str, method: str, path: str, body: Any = None, want: int = 200, validate: Any = None
+    ) -> Any:
+        status, payload, ms = client.call(method, path, body)
+        ok, note, parsed = status == want, "", None
+        if ok and want == 200 and payload[:1] in (b"{", b"["):
+            parsed = json.loads(payload)
+            if validate:
+                note = validate(parsed) or ""
+                ok = not note
+        budget = BUDGET_MS.get(name.split()[0], DEFAULT_BUDGET_MS)
+        if ok and want == 200 and ms > budget:
+            ok, note = False, f"slow: {ms:.0f} ms > {budget} ms"
+        checks.append(Check(name, ok, status, round(ms, 1), len(payload), note))
+        return parsed
+
+    record("healthz", "GET", "/healthz")
+    if auth_on:
+        record("auth: api without cookie", "GET", "/v1/meta", want=401)
+        record(
+            "auth: wrong password",
+            "POST",
+            "/v1/login",
+            {"password": "wrong-" + secrets.token_hex(4)},
+            want=401,
+        )
+        if not password:
+            checks.append(Check("auth: login", False, None, 0, 0, "set E2E_PASSWORD"))
+            return checks
+        record("auth: login", "POST", "/v1/login", {"password": password})
+    meta = record("meta", "GET", "/v1/meta")
+    if not meta:
+        return checks
+    teams = sorted(meta["teams"], key=lambda t: t["games"], reverse=True)
+    a, b = teams[0]["team_id"], teams[1]["team_id"]
+    champs = meta["champions"]
+    ours = [{"role": r, "champion": champs[r][0]} for r in ROLES]
+    theirs = [{"role": r, "champion": champs[r][1]} for r in ROLES]
+    match = {"our_team": a, "their_team": b, "ours": ours, "theirs": theirs, "side": "blue"}
+
+    def timeline_ok(t: dict) -> str | None:
+        if len(t["frames"]) != 71:
+            return f"{len(t['frames'])} frames"
+        missing = _missing_n(t["frames"])
+        return f"fields without n: {missing[:3]}" if missing else None
+
+    record(
+        "prep",
+        "POST",
+        "/v1/match/prep",
+        match,
+        validate=lambda p: None if p["plan"]["line"]["steps"] else "empty plan",
+    )
+    record("timeline", "POST", "/v1/match/timeline", match, validate=timeline_ok)
+    record(
+        "timeline (override)",
+        "POST",
+        "/v1/match/timeline",
+        {**match, "override_t": 600, "overrides": {"gold_diff": 1500}},
+        validate=_override_ok,
+    )
+    record(
+        "decision",
+        "POST",
+        "/v1/match/decision",
+        {**match, "t": 900},
+        validate=lambda d: None if d["options"] else "no options",
+    )
+    locked = [champs["mid"][0], champs["mid"][2]]
+    record(
+        "counter (Fearless)",
+        "POST",
+        "/v1/counter",
+        {"role": "mid", "enemy": champs["mid"][1], "locked": locked},
+        validate=lambda rows: _no_locked(rows, set(locked)),
+    )
+    record(
+        "items clock",
+        "POST",
+        "/v1/items/clock",
+        {"champion": champs["mid"][0], "role": "mid", "clock_s": 600, "gold": 900},
+    )
+    record(
+        "plan timeline",
+        "POST",
+        "/v1/plan/timeline",
+        {k: match[k] for k in ("our_team", "their_team", "ours", "side")},
+    )
+    record(
+        "state advise",
+        "POST",
+        "/v1/state/advise",
+        {"our_team": a, "their_team": b, "t": 900, "overrides": {"gold_diff": 1500}},
+    )
+    record("scout", "POST", "/v1/scout", {"team": b})
+    series = [[champs["top"][0], champs["jungle"][0]], [champs["bot"][0]]]
+    lock_set = {c for g in series for c in g}
+
+    def board_ok(board: dict) -> str | None:
+        shown = {c["champion"] for p in board["their_pools"].values() for c in p["comfort"]}
+        shown |= {x["champion"] for x in board["ban_suggestions"]}
+        return "locked suggested" if shown & lock_set else None
+
+    record(
+        "draft board (Fearless)",
+        "POST",
+        "/v1/draft/board",
+        {"our_team": a, "their_team": b, "series_picks": series, "game_number": 3},
+        validate=board_ok,
+    )
+    record(
+        "prep (locked champion refused)",
+        "POST",
+        "/v1/match/prep",
+        {**match, "series_picks": [[ours[0]["champion"]]]},
+        want=422,
+    )
+    q = urllib.parse.urlencode(
+        {"our_team": a, "their_team": b, "ours": _comp(ours), "theirs": _comp(theirs)}
+    )
+    record("export prep.md", "GET", f"/v1/export/prep.md?{q}")
+    record("export scout.csv", "GET", f"/v1/export/scout.csv?team={b}")
+    record("openapi", "GET", "/openapi.json")
+    big = [c for c in checks if c.size > PAYLOAD_LIMIT]
+    for c in big:
+        c.ok, c.note = False, f"payload {c.size} bytes > 1 MB"
+    return checks
+
+
+def _override_ok(t: dict) -> str | None:
+    return None if t["frames"][30]["wp"]["basis"] == "similar pro games" else "no override"
+
+
+def _no_locked(rows: list[dict], locked: set[str]) -> str | None:
+    return "locked suggested" if {r["champion"] for r in rows} & locked else None
+
+
+def _comp(picks: list[dict[str, str]]) -> str:
+    return ",".join(f"{p['role']}:{p['champion']}" for p in picks)
+
+
+def check_base(base: str) -> list[Check]:
+    """Check a running server; auth is detected from a 401 on /v1/meta (password: E2E_PASSWORD)."""
+    client = Client(base)
+    auth_on = client.call("GET", "/v1/meta")[0] == 401
+    return run_checks(client, os.environ.get("E2E_PASSWORD"), auth_on)
+
+
+def _free_port() -> int:
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+def spawn_and_check() -> list[Check]:
+    """Start `stratejaiz serve` with auth on and a throwaway password, check it, stop it."""
+    from stratejaiz.api.auth import hash_password
+
+    password = secrets.token_urlsafe(18)
+    port = _free_port()
+    env = {
+        **os.environ,
+        "DEMO_AUTH": "on",
+        "DEMO_PASSWORD_HASH": hash_password(password),
+        "SESSION_SECRET": secrets.token_urlsafe(48),
+        "OMP_NUM_THREADS": "1",
+    }
+    proc = subprocess.Popen(
+        [sys.executable, "-m", "stratejaiz.cli", "serve", "--port", str(port)],
+        env=env,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    try:
+        base = f"http://127.0.0.1:{port}"
+        client = Client(base)
+        deadline = time.time() + 90
+        while time.time() < deadline:
+            try:
+                if client.call("GET", "/healthz")[0] == 200:
+                    break
+            except OSError:
+                time.sleep(0.5)
+        else:
+            return [Check("server start", False, None, 0, 0, "no answer within 90 s")]
+        return run_checks(client, password, auth_on=True)
+    finally:
+        proc.terminate()
+        proc.wait(timeout=20)
+
+
+def report(checks: list[Check]) -> str:
+    """Plain-text table, one row per check."""
+    lines = [f"{'check':34} {'ok':4} {'status':6} {'ms':>8} {'bytes':>9}  note"]
+    for c in checks:
+        lines.append(
+            f"{c.name:34} {'yes' if c.ok else 'NO':4} {c.status or '-'!s:6} "
+            f"{c.ms:8.1f} {c.size:9d}  {c.note}"
+        )
+    passed = sum(c.ok for c in checks)
+    lines.append(f"{passed}/{len(checks)} checks passed")
+    return "\n".join(lines)
