@@ -102,8 +102,10 @@ export function DraftBoardScreen({ meta, setup, onSetup, onOpenPrep }: DraftBoar
   const scope = setup.draftScope;
   const scopePatch = scope && scope.team === setup.theirTeam ? scope.patch : null;
   const scopeCard = (
-    <DraftScope meta={meta} team={setup.theirTeam} scope={scope ? { team: setup.theirTeam, patch: scopePatch } : null}
-      onAnalyse={(team, patch) => onSetup({ ...setup, theirTeam: team, draftScope: { team, patch } })} />
+    <DraftScope meta={meta} analysed={scope !== null}
+      current={{ ourTeam: setup.ourTeam, team: setup.theirTeam, side: draft.ourSide, bestOf: setup.bestOf, patch: scopePatch }}
+      onAnalyse={(c) => onSetup({ ...setup, ourTeam: c.ourTeam, theirTeam: c.team, side: c.side, bestOf: c.bestOf,
+        draft: { ...draft, ourSide: c.side }, draftScope: { team: c.team, patch: c.patch } })} />
   );
   if (!scope) return scopeCard;
 

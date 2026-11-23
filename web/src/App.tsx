@@ -14,8 +14,9 @@ import { OrgsScreen } from "./screens/Orgs";
 import { ApiError, api, type Meta } from "./services/api";
 
 const SHOW_N_KEY = "stratejaiz.showN";
-/** Screens that are about all pro play, not the current matchup, so they skip the matchup strip. */
-const SCREENS_WITHOUT_STRIP = new Set<Screen>(["champions", "orgs"]);
+/** Screens without the matchup strip: Champions and Orgs cover all pro play; Draft sets the
+ * matchup itself in its own first step (D-104). */
+const SCREENS_WITHOUT_STRIP = new Set<Screen>(["champions", "orgs", "draft"]);
 
 const LEGACY: Record<string, Screen> = { scout: "orgs" }; // old bookmarks keep working
 

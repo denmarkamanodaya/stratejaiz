@@ -68,7 +68,7 @@ button.link { font-size: 11px; background: none; border: 0; color: var(--us); pa
 @media (max-width: 1180px) { .db-live, .db-opts { grid-template-columns: minmax(0, 1fr); } }
 
 /* Draft analysis (D-104) */
-.scope-card .scope-pick { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 8px; }
+.scope-card .scope-pick { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 10px; }
 .scope-card p { margin: 0; max-width: 70ch; }
 .scope-line { display: flex; align-items: center; gap: 12px; }
 .scope-line b { font: 700 18px var(--f-display); letter-spacing: 0.02em; }
