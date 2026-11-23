@@ -7,7 +7,8 @@
 > screen (D-100), team-by-champion records (D-101) and a cleanup pass (D-102). The app is desktop and
 > laptop only (D-102), so U6's phone checks no longer apply. Later owner refinements: Scout became
 > Orgs (D-103), Draft gained the opponent-and-patch step, playbook and live score (D-104), and the
-> rail order is Champs, Orgs, Draft, Prep, Counter, Review.
+> rail order is Champs, Orgs, Draft, Prep, Counter, Review. Then basis-only scoring (D-105), Draft Score
+> picking with board tabs (D-106) and the Draft legend (D-107).
 
 **Dates:** after the P8 click-through, before P10 (target Jan 2–7, in parallel with P9) ·
 **Depends on:** P7 API, P8 screens (Match Prep, Draft Board D-96, Counters, Scouting) ·

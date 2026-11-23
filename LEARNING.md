@@ -8,6 +8,7 @@ Gotchas found while working with the data, newest first. Add a dated entry whene
 |---|---|---|
 | Model fallbacks looked like data | M2 gives ~52–54% for any pairing with no games; the draft score summed five such lanes into "+2.7 pts" | Only lanes with 10+ games of the pairing move the estimate; the rest show "no basis" (D-105) |
 | Automated UI tests write to the owner's browser | The test click-through filled the draft board in the owner's Chrome profile; localStorage kept it | Reset game / Reset series buttons; clean up after any browser test that writes state |
+| Browser tests change the owner's saved state | A Draft Score picker test replaced the owner's own TOP pick (Gnar) | Note the state before any browser test that writes, and restore it afterwards |
 | Greedy role assignment hides off-role picks | Champions picked with the "All" filter land in whatever role is free (Corki jungle, Aatrox support) | Off-role flag when a champion has fewer than 10 pro games in that role |
 
 ## 2026-11-23: Orgs and Draft analysis

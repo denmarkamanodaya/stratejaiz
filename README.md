@@ -27,8 +27,9 @@ It also answers single questions, recomputing on every change:
 
 - **Draft:** pick the opponent and a patch, then read their playbook (usual picks per role with core
   items, jungle and objective habits) and draft with a live score: a win-chance estimate, lane
-  matchups, your players' comfort on their picks, and how well you can answer theirs. The Fearless
-  board locks every champion already played in the series and suggests bans and picks.
+  matchups, your players' comfort on their picks, and how well you can answer theirs. Pick or change
+  champions straight from the score; only matchups with 10+ pro games count, and a legend explains
+  every badge. The Fearless board locks every champion already played in the series and suggests bans.
 - **Orgs:** any organization's record, form, roster, picks and bans for a chosen patch, and its head
   to head against every opponent.
 
