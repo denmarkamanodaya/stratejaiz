@@ -19,9 +19,11 @@ from stratejaiz.ingest.build import build_bronze
 from stratejaiz.ingest.reconcile import reconcile
 from stratejaiz.model.build import build_silver
 from stratejaiz.sources.local_feed import LocalFeedSource
+from stratejaiz.static.build import build_static
+from stratejaiz.static.ddragon import DDragon
 
 COMMANDS: dict[str, str] = {
-    "build": "data repo -> var/bronze (P1) -> var/silver (P2); gold follows in P4",
+    "build": "data repo -> var/bronze (P1) -> var/silver (P2) + Data Dragon (P3); gold in P4",
     "train": "var/gold -> var/models (P5)",
     "eval": "metrics -> docs/eval/ (P10)",
     "serve": "FastAPI on :8000 (P7)",
@@ -83,7 +85,24 @@ def _build(config: Config, workers: int, limit: int | None) -> int:
         f"Fearless repeats {len(report['fearless']['games_with_locked_repeat'])}; "
         f"report {config.var_dir / 'silver' / 'report.json'}"
     )
-    return 0
+    return _static(config)
+
+
+def _static(config: Config) -> int:
+    start = time.monotonic()
+    try:
+        report = build_static(config.var_dir, DDragon(config.var_dir / "ddragon"))
+    except OSError as exc:
+        print(f"static: Data Dragon unreachable and not cached ({exc}); run once online",
+              file=sys.stderr)  # fmt: skip
+        return 1
+    print(
+        f"static: {report['patches']} patches in {time.monotonic() - start:.1f}s; "
+        f"unmatched items {len(report['unmatched_items'])}, champions "
+        f"{len(report['unmatched_champions'])}; icons {report['icons']} "
+        f"({report['icon_version']}); report {config.var_dir / 'static' / 'report.json'}"
+    )
+    return 0 if not (report["unmatched_items"] or report["unmatched_champions"]) else 1
 
 
 def main(argv: Sequence[str] | None = None) -> int:

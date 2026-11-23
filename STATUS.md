@@ -9,8 +9,8 @@ by **Jan 11**. Rules summary: [`docs/05-rules-and-judging.md`](docs/05-rules-and
 |---|---|---|---|---|
 | P0 | Foundations | Mon Nov 23 | Done (commit `804520c`), except owner items below | [phase-0](docs/phases/phase-0-foundations.md) |
 | P1 | Ingest → bronze | Nov 24–28 | Done 2026-11-23 (commit `ad26840`), except task 5 (Riot crawler, PR) | [phase-1](docs/phases/phase-1-ingest.md) |
-| P2 | Silver tables + role inference | Nov 29–Dec 4 | Done 2026-11-23 (early), except the owner's 20-game hand check | [phase-2](docs/phases/phase-2-silver-roles.md) |
-| P3 | Static data (Data Dragon) | Dec 1–3 (parallel) | Planned (allowed by Riot policy, D-31) | [phase-3](docs/phases/phase-3-static-data.md) |
+| P2 | Silver tables + role inference | Nov 29–Dec 4 | Done 2026-11-23 (commit `f3ce82f`), except the owner's 20-game hand check | [phase-2](docs/phases/phase-2-silver-roles.md) |
+| P3 | Static data (Data Dragon) | Dec 1–3 (parallel) | Done 2026-11-23 (early; allowed by Riot policy, D-31) | [phase-3](docs/phases/phase-3-static-data.md) |
 | P4 | Stats + champion profiles + opponent intelligence | Dec 5–11 | Planned | [phase-4](docs/phases/phase-4-stats.md) |
 | P5 | Training (the brain: M1–M5, M7) | Dec 12–20 | Planned | [phase-5](docs/phases/phase-5-training.md) |
 | P6 | Planner (chess-engine search) | Dec 21–27 | Planned | [phase-6](docs/phases/phase-6-planner.md) |
@@ -57,7 +57,17 @@ bronze and silver code are unchanged). Exit criteria:
 - Unit tests: zones, role assignment, as-of frames, lock sets, plate parsing (50 tests total).
 - **Owner:** hand-check the 20 games in `var/silver/role_check.md` (exit: ≥ 19/20 fully correct).
 
-Next: P3 (Data Dragon static data) and P4 (stats, champion profiles, opponent intelligence).
+P3 done 2026-11-23. `uv run stratejaiz build` now ends with a static step: Data Dragon for all
+28 game patches (exact version for every one), cached in `var/ddragon/` (69 MB; first fetch ~5 min,
+then 0.5 s offline). Exit criteria:
+- 0 unmatched names: 211 GRID item names and 156 champion names, joined per patch.
+- Every GRID item has a class and a cost (completed 111, component 63, boots 15, consumable 7,
+  support 6, starter 6, trinket 3).
+- Unit tests on hand-written fixtures: normalisation, aliases, version choice, class rules, cache.
+- R cooldowns per rank (and Q/W/E) per champion per patch, for P4 ultimate stats; 363 icons cached.
+- D-70 accepted: the offline fallback is the cache, not a money-drop cost table.
+
+Next: P4 (stats, champion profiles, opponent intelligence).
 
 ## Cut order if behind
 

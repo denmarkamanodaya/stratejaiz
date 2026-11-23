@@ -2,6 +2,17 @@
 
 Gotchas found while working with the data, newest first. Add a dated entry whenever something costs time.
 
+## 2026-11-23: P3 Data Dragon findings
+
+| Finding | Detail | Consequence |
+|---|---|---|
+| Exact versions exist | Every game patch 15.1–16.17 has a `X.Y.1` Data Dragon version | Nearest-earlier fallback unused today |
+| Mode copies share names | One name can have 2–4 item ids: the Rift item plus Arena/other-mode copies (six-digit ids, `maps["11"]` false) with other costs | Filter to `maps["11"]`, then lowest id |
+| Quest upgrades have no link | World Atlas -> Runic Compass has no `into`/`from` in Data Dragon | Support line = 'GoldPer' + 'Vision' tags at <= 500 gold, closed over links |
+| Classes drift by patch | Crimson Lucidity is boots in one patch and completed in another | Join and classify per patch |
+| 211 GRID item names | Not the 189 the plan estimated | Exit counts the real number |
+| Fetch cost | ~3 MB per patch (item, champion, championFull); first full fetch ~5 min | Cache once; later builds are offline |
+
 ## 2026-11-23: P2 silver findings
 
 | Finding | Detail | Consequence |

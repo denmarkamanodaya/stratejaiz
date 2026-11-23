@@ -73,6 +73,9 @@ Decisions (D-N) and pointers. Newest decisions at the bottom. Never renumber.
 | D-66 | 2026-11-23 | Role inference runs 3 prior re-estimation rounds, not 2: main-role share 98.6% after 2, 99.1% after 3, flat after (99.2% at 6) | P2 measurement |
 | D-67 | 2026-11-23 | Plate counts are not comparable across seasons: patch 16 put plates on all three turret tiers (≤ 45 per team) vs outer turrets only in patch 15 (≤ 15). Stats and models normalise plates per season or use them within a season | P2 data |
 | D-68 | 2026-11-23 | `role_conf` is the margin of the team-game's best assignment over the second best (same value for the 5 players); conf < 2 for 1.8% of rows | P2 |
+| D-69 | 2026-11-23 | Icons are cached for the newest game patch in use only (16.17.1: 363 files), not per patch; icons rarely change and the UI shows one set | P3; keeps var/ small |
+| D-70 | 2026-11-23 | **Accepted by the owner 2026-11-23.** Offline fallback for Data Dragon = the write-once cache in `var/ddragon/`; the money-drop cost table and hand class list (P3 task 6) are not built. Bronze has no pre-purchase money, so the fallback would need a bronze change for a case the cache already covers | P3 |
+| D-71 | 2026-11-23 | Champion damage type = Data Dragon attack vs magic rating (equal = mixed); approximate, labelled as such where shown | GRID has no damage split |
 | D-41 | 2026-11-21 | The Match Prep mock (`docs/design/match-prep-mock.html`) is the approved design: the shipped interface must match it exactly, with real data replacing the synthetic numbers | Owner: "I wanted the same exact interface once implemented" |
 
 ## Pointers
