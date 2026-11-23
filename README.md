@@ -42,7 +42,7 @@ It also answers single questions, recomputing on every change:
   the sample size).
 - **Signature picks:** the opponent's champions where they beat everyone else's win rate, feeding the
   ban options on the draft board.
-- **Counter pick:** the best counters for your role, with lane win rate, gold lead at 10 and 15
+- **Counter pick (inside Champions):** the best counters for your role, and what a champion is strong into, with lane win rate, gold lead at 10 and 15
   minutes, and the sample size behind each number.
 - **Map zones:** where this matchup wins and loses fights in each phase of the game.
 - **Item clock:** which items by when, whether you are on track for your current gold and clock,
@@ -56,7 +56,7 @@ writes the plan in plain words from the engine's numbers. It never invents a sta
 
 ## Status
 
-Working locally: Champions, Orgs, Draft, Match Prep and Counters, in the Coach Board design
+Working locally: Champions (with counters), Orgs, Draft and Match Prep, in the Coach Board design
 (desktop and laptop). Turnaround (upload a lost game) and the hosted demo come next. See [`STATUS.md`](STATUS.md)
 and [`docs/`](docs/).
 

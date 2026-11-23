@@ -90,3 +90,26 @@ def counter_picks(
         key=lambda r: (r["low_data"], -r["p_win"])
     )  # supported counters first, low data after
     return rows[:top]
+
+
+def strong_into(
+    ctx: Context, role: str, champion: str, side: str = "blue", top: int = 10
+) -> list[dict[str, Any]]:
+    """The lane opponents `champion` does best against in `role` (counter_picks read the other way).
+
+    Candidates: champions with at least 5 games in the role. Each row is `champion`'s lane report
+    vs that opponent (`champion` field = the opponent); supported pairs first, low data after.
+    """
+    base = ctx.table("champ_role_baseline").filter(
+        pl.col("role") == role, pl.col("n") >= MIN_ROLE_GAMES
+    )
+    rows = []
+    for enemy in base["champion"].to_list():
+        if enemy == champion:
+            continue
+        report = lane_report(ctx, role, champion, enemy, side)
+        report["champion"] = enemy
+        report["core_path"] = None
+        rows.append(report)
+    rows.sort(key=lambda r: (r["low_data"], -r["p_win"]))
+    return rows[:top]

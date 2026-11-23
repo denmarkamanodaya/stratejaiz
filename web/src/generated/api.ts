@@ -55,6 +55,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/counter/into": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Counter Into */
+        post: operations["counter_into_v1_counter_into_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/draft/board": {
         parameters: {
             query?: never;
@@ -1950,6 +1967,25 @@ export interface components {
             reply: string;
         };
         /**
+         * StrongIntoRequest
+         * @description One champion in one role: which lane opponents it does best against (D-112).
+         */
+        StrongIntoRequest: {
+            /** Champion */
+            champion: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "top" | "jungle" | "mid" | "bot" | "support";
+            /**
+             * Side
+             * @default blue
+             * @enum {string}
+             */
+            side: "blue" | "red";
+        };
+        /**
          * TeamChampionRow
          * @description One team's record on one champion; `shrunk_wr` is pulled toward `base_wr` (K = 10 games).
          */
@@ -2343,6 +2379,39 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["CounterRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CounterRow"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    counter_into_v1_counter_into_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StrongIntoRequest"];
             };
         };
         responses: {

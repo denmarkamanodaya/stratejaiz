@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { ChampionTeams } from "../components/ChampionTeams";
+import { ChampionCard } from "../components/ChampionCard";
+import { ChampionsLegend } from "../components/ChampionsLegend";
 import { Portrait } from "../components/Icons";
 import { Icon } from "../components/ui/Icon";
 import { N } from "../components/ui/N";
@@ -29,6 +30,7 @@ export function ChampionsScreen({ locked }: { meta: Meta; locked: string[] }) {
   const [open, setOpen] = useState<string | null>(null);
   const [data, setData] = useState<ChampionStats | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [hideLocked, setHideLocked] = useState(false);
   const lockedSet = useMemo(() => new Set(locked), [locked]);
 
   useEffect(() => {
@@ -52,6 +54,7 @@ export function ChampionsScreen({ locked }: { meta: Meta; locked: string[] }) {
   const top = Math.max(0.0001, ...views.map((v) => v.pickRate));
 
   return (
+    <div className="stack">
     <section className="panel">
       <div className="ph">
         <h2>Champions in pro play</h2>
@@ -71,6 +74,11 @@ export function ChampionsScreen({ locked }: { meta: Meta; locked: string[] }) {
         <div className="seg" role="group" aria-label="Sort by">
           {SORTS.map(([k, label]) => <button key={k} type="button" aria-pressed={k === sort} onClick={() => setSort(k)}>{label}</button>)}
         </div>
+        {locked.length > 0 && (
+          <label className="switch" htmlFor="hide-locked">
+            <input type="checkbox" id="hide-locked" checked={hideLocked} onChange={(e) => setHideLocked(e.target.checked)} /> Hide Fearless-locked counters ({locked.length} locked)
+          </label>
+        )}
       </div>
       {error && <div className="error">{error}</div>}
       {!data && !error && <div className="skeleton">Loading…</div>}
@@ -79,12 +87,12 @@ export function ChampionsScreen({ locked }: { meta: Meta; locked: string[] }) {
           <div className="champ-row head" role="row">
             <span role="columnheader">#</span><span role="columnheader" /><span role="columnheader">Champion</span>
             <span role="columnheader">{role === "all" ? "Pick %" : `Pick % as ${ROLE_LABEL[role]}`}</span>
-            <span role="columnheader">Ban %</span><span role="columnheader">Presence</span><span role="columnheader">Win %</span><span role="columnheader">Games</span>
+            <span role="columnheader">Ban %</span><span role="columnheader">Presence</span><span role="columnheader">Win %</span><span role="columnheader">Games</span><span role="columnheader" />
           </div>
           {views.map((v, i) => (
             <div key={v.row.champion}>
             <button type="button" className={`champ-row${open === v.row.champion ? " open" : ""}`} role="row" aria-expanded={open === v.row.champion}
-              onClick={() => setOpen(open === v.row.champion ? null : v.row.champion)} title="Show the teams that pick it">
+              onClick={() => setOpen(open === v.row.champion ? null : v.row.champion)} title="Show counters, what it is strong into and the teams that pick it">
               <span className="rank" role="cell">{i + 1}</span>
               <span role="cell"><Portrait name={v.row.champion} side="none" locked={lockedSet.has(v.row.champion)} /></span>
               <span role="cell" className="champ-name">
@@ -100,8 +108,9 @@ export function ChampionsScreen({ locked }: { meta: Meta; locked: string[] }) {
               <span role="cell" className="num">{pct(v.row.presence, 1)}</span>
               <span role="cell" className={`num ${v.row.win_rate == null ? "" : v.row.win_rate >= 0.5 ? "win" : "loss"}`}>{v.row.win_rate == null ? "–" : pct(v.row.win_rate, 1)}</span>
               <span role="cell"><N n={v.picks} lowData={v.picks < 10} /></span>
+              <span role="cell" className="cc-chip">{open === v.row.champion ? "Close" : "Counters ›"}</span>
             </button>
-            {open === v.row.champion && v.row.picks > 0 && <ChampionTeams champion={v.row.champion} patch={patch} />}
+            {open === v.row.champion && <ChampionCard row={v.row} patch={patch} locked={locked} hideLocked={hideLocked} role={role} />}
             </div>
           ))}
           {views.length === 0 && <div className="meta">No champion matches.</div>}
@@ -109,9 +118,11 @@ export function ChampionsScreen({ locked }: { meta: Meta; locked: string[] }) {
       )}
       <div className="caveat">
         Counts from the GRID pro games: one pick is one game. Presence = picked or banned. Win % is for the games the champion was picked
-        and is flagged as low data under 10 games. What pros did and how often it worked, not proof of strength. Click a row to see the teams that pick it.
+        and is flagged as low data under 10 games. What pros did and how often it worked, not proof of strength. Click a row for its counters, what it is strong into and the teams that pick it (the old Counter screen, D-112).
         {data && ` ${data.rows.length} champions appear in these drafts.`}
       </div>
     </section>
+    <ChampionsLegend />
+    </div>
   );
 }

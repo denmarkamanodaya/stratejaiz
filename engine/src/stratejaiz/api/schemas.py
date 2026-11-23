@@ -59,6 +59,15 @@ class CounterRequest(BaseModel):
     side: Side = "blue"
 
 
+class StrongIntoRequest(BaseModel):
+    """One champion in one role: which lane opponents it does best against (D-112)."""
+
+    model_config = ConfigDict(extra="forbid")
+    role: Role
+    champion: str = Name
+    side: Side = "blue"
+
+
 class ItemClockRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     champion: str = Name

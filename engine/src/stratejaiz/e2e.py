@@ -165,6 +165,17 @@ def run_checks(client: Client, password: str | None, auth_on: bool) -> list[Chec
         validate=lambda rows: _no_locked(rows, set(locked)),
     )
     record(
+        "counter into",
+        "POST",
+        "/v1/counter/into",
+        {"role": "mid", "champion": champs["mid"][0]},
+        validate=lambda rows: (
+            None
+            if rows and all(r["ours"] == champs["mid"][0] for r in rows)
+            else "empty or wrong side"
+        ),
+    )
+    record(
         "items clock",
         "POST",
         "/v1/items/clock",

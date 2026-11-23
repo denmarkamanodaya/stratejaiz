@@ -5,7 +5,6 @@ export const SCREENS = [
   { key: "orgs", label: "Orgs", title: "Orgs" },
   { key: "draft", label: "Draft", title: "Draft Board" },
   { key: "prep", label: "Prep", title: "Match Prep" },
-  { key: "counters", label: "Counter", title: "Counters" },
   { key: "review", label: "Review", title: "Turnaround" },
   { key: "settings", label: "Settings", title: "Settings" },
 ] as const;

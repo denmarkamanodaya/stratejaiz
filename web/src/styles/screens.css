@@ -1,13 +1,4 @@
-/* Counters, Scouting and Review in the Coach Board look (D-97). */
-.picker { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-.picker .pick { border: 2px solid transparent; border-radius: 9px; padding: 0; width: 48px; height: 48px; overflow: hidden; background: var(--panel-2); }
-.picker .pick[aria-pressed="true"] { border-color: var(--them); }
-.ctr { display: grid; grid-template-columns: 30px 48px minmax(0, 1fr) 120px 76px; gap: 12px; align-items: center; padding: 10px; border-radius: 9px; }
-.ctr:nth-child(odd) { background: var(--panel-2); }
-.ctr .chip-img { width: 48px; height: 48px; }
-.ctr b { display: block; font-weight: 600; }
-.ctr .sub { font-size: 12px; color: var(--muted); display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
-.ctr .score { text-align: right; display: grid; gap: 4px; justify-items: end; }
+/* Scouting and Review in the Coach Board look (D-97); the Counter screen moved into Champions (D-112). */
 .tile { background: var(--panel-2); border: 1px solid var(--line); border-radius: 9px; padding: 12px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
 .tile .v { font: 700 28px/1 var(--f-display); }
 .tile .k { font-size: 12px; color: var(--muted); }
@@ -19,7 +10,7 @@
 /* Champions */
 .champ-filters { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
 .champ-table { display: grid; }
-.champ-row { display: grid; grid-template-columns: 34px 44px minmax(160px, 1fr) minmax(160px, 420px) 70px 80px 70px 70px; gap: 12px;
+.champ-row { display: grid; grid-template-columns: 34px 44px minmax(160px, 1fr) minmax(160px, 420px) 70px 80px 70px 70px 96px; gap: 12px;
   align-items: center; padding: 7px 8px; border-radius: 8px; }
 .champ-row.head { font: 600 11px/1 var(--f-display); letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); background: none; }
 .champ-row .chip-img { width: 40px; height: 40px; }
@@ -85,3 +76,25 @@
 .cell-champ .chip-img { width: 26px; height: 26px; }
 .set-prow .num { display: flex; gap: 6px; align-items: center; }
 .set-score { font-weight: 700; color: var(--gold); }
+
+/* Champion card: counters, strong into, teams (D-112, docs/design/champs-counter-mock.html) */
+.cc-chip { font: 600 11px var(--f-body); color: var(--gold); border: 1px solid color-mix(in srgb, var(--gold) 50%, transparent); border-radius: 99px; padding: 3px 8px; justify-self: start; }
+.cc { padding: 14px; background: var(--panel-2); border-bottom: 1px solid var(--line); display: grid; gap: 12px; }
+.cc-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.cc-name { display: flex; gap: 10px; align-items: center; }
+.cc-name b { display: block; font: 700 18px var(--f-display); }
+.cc-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; }
+.cc-col { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.cc-col.ctr { border-top: 3px solid var(--good); }
+.cc-col.into { border-top: 3px solid var(--them); }
+.cc-col.teams { border-top: 3px solid var(--us); }
+.cc-col .ph { margin-bottom: 4px; }
+.cc-col .champ-teams { padding: 0; border: 0; }
+.cc-col .tteam { grid-template-columns: minmax(0, 1fr) auto 90px; }
+.cc-lr { display: grid; grid-template-columns: 20px 36px minmax(0, 1fr) 90px 64px; gap: 8px; align-items: center; padding: 5px 0; border-bottom: 1px solid var(--line); }
+.cc-lr b { font-weight: 600; display: block; }
+.cc-lr .sub { font-size: 12px; color: var(--muted); display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cc-lr .rank { font: 700 14px var(--f-display); color: var(--muted); text-align: center; }
+.cc-lr .score { text-align: right; display: grid; gap: 3px; justify-items: end; }
+.cc-lr.locked { opacity: 0.55; }
+.cc-lock { font: 600 10px var(--f-display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--warn); }

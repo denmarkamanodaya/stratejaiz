@@ -24,7 +24,13 @@ by **Jan 11**. Rules summary: [`docs/05-rules-and-judging.md`](docs/05-rules-and
 
 ## Next step
 
-**Next (2026-11-23, owner):** further owner-led refinements (the owner plans to revisit the score computation), then PA (Turnaround). AWS deploy waits on the owner's profile and `.env` secrets; JetBrains evidence still needs real Junie / AI Assistant tasks (D-99). All work through D-111 is pushed.
+**Next (2026-11-23, owner):** further owner-led refinements (the owner plans to revisit the score computation), then PA (Turnaround). AWS deploy waits on the owner's profile and `.env` secrets; JetBrains evidence still needs real Junie / AI Assistant tasks (D-99). All work through D-114 is pushed. Next: owner picks features from the untapped-data audit (D-114), then PA.
+
+**2026-11-23 Team logos dropped (D-114).** No logos or crests (licence section 6; logos are not Riot assets). Untapped-data audit delivered to the owner; nothing built from it yet.
+
+**2026-11-23 Champions legend (D-113).** Explains n, low data, pick/ban/presence, lane %, GD15, team record and pts (percentage points).
+
+**2026-11-23 Counter folded into Champions (D-112).** Champion card with counters, strong into and teams; `POST /v1/counter/into`; Counter screen removed from the rail. 141 tests, e2e 31/31.
 
 **2026-11-23 Play the plan (D-111).** Play on the Prep scrubber is a narrated story: beats from the engine (`story`), animated map overlay, caption card, phase card, beat list, momentum ribbon. 140 tests, e2e 30/30.
 

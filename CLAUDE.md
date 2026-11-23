@@ -39,9 +39,9 @@ end-to-end checks green (26). Added after PU: Champions screen (D-100), team-by-
 desktop-only cleanup (D-102), Orgs screen (D-103), Draft analysis (D-104), basis-only scoring
 (D-105: lanes and counters need 10+ games of the pairing), picking from the Draft Score with board tabs
 (D-106), the Draft legend (D-107), a central usage score with a Settings screen and quick-load lineups
-(D-108), and lane estimates that blend matchup games with player form, with designed tooltip cards (D-109), Prep rebuilt as a Game plan (D-110) and Play the plan, a narrated story on the scrubber (D-111).
+(D-108), and lane estimates that blend matchup games with player form, with designed tooltip cards (D-109), Prep rebuilt as a Game plan (D-110) Play the plan, a narrated story on the scrubber (D-111), Counter folded into Champions with a legend (D-112, D-113), and no team logos (D-114).
 Tunable values live in `var/settings.json` (defaults in `engine/src/stratejaiz/settings.py`). Screens in rail order:
-Champs, Orgs, Draft, Prep, Counter, Review, Settings. Open: more interface refinements (owner-led), PA (Turnaround),
+Champs (with counters, D-112), Orgs, Draft, Prep, Review, Settings. Open: more interface refinements (owner-led), PA (Turnaround),
 AWS deploy (waits on the owner), P9, PR, P10. The phase table
 and next step are in `STATUS.md`. The plan is in `docs/`.
 
@@ -68,7 +68,7 @@ uv run stratejaiz build      # data repo → var/bronze → var/silver → var/s
 uv run stratejaiz train      # var/gold → var/models
 uv run stratejaiz eval       # metrics → docs/eval/
 uv run stratejaiz serve      # FastAPI + built SPA on :8000 (cd web && npm run build first)
-uv run stratejaiz e2e --spawn     # end-to-end HTTP checks (30) against a throwaway local server
+uv run stratejaiz e2e --spawn     # end-to-end HTTP checks (31) against a throwaway local server
 uv run stratejaiz package         # deploy bundle (gold + models + static + icons) → var/deploy/bundle
 bash scripts/e2e-image.sh         # same checks against the Docker image
 uv run stratejaiz openapi --out web/openapi.json && (cd web && npm run gen:api)   # regenerate TS types

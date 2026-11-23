@@ -69,6 +69,7 @@ from stratejaiz.api.schemas import (
     SettingsOut,
     Side,
     StateRequest,
+    StrongIntoRequest,
     TimelineOut,
     TimelineRequest,
 )
@@ -386,6 +387,11 @@ def create_app(
     def counter(body: CounterRequest) -> list[dict[str, Any]]:
         ctx.check_champion(body.enemy)
         return lanes.counter_picks(ctx, body.role, body.enemy, body.locked, body.pool, body.side)
+
+    @app.post("/v1/counter/into", response_model=list[CounterRow])
+    def counter_into(body: StrongIntoRequest) -> list[dict[str, Any]]:
+        ctx.check_champion(body.champion)
+        return lanes.strong_into(ctx, body.role, body.champion, body.side)
 
     @app.post("/v1/items/clock")
     def item_clock(body: ItemClockRequest) -> dict[str, Any]:

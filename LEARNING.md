@@ -2,6 +2,14 @@
 
 Gotchas found while working with the data, newest first. Add a dated entry whenever something costs time.
 
+## 2026-11-23: untapped data and logos
+
+| Finding | Detail | Consequence |
+|---|---|---|
+| Team logos are not Riot assets | Licence section 6 grants no right to any team logo; D-44 covers Riot assets only | No logos or crests (D-114) |
+| Control wards carry positions | `player-lost-item` "Control Ward": 123,893 events with x,y (a ward is consumed when placed) | Best unused signal: a vision map is possible |
+| Unused signals already parsed | `objectives.subtype` (drake element), Eye of the Herald use, Hand of Baron / Bloody Petals buffs, multikills, respawns, silver vision/CS/damage, assists | Audit list in D-114 |
+
 ## 2026-11-23: game plan
 
 | Finding | Detail | Consequence |

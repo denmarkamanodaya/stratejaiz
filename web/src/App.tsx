@@ -6,7 +6,6 @@ import { Rail, type Screen, SCREENS } from "./components/shell/Rail";
 import { Icon } from "./components/ui/Icon";
 import { prepExportParams } from "./lib/exports";
 import { ChampionsScreen } from "./screens/Champions";
-import { CountersScreen } from "./screens/Counters";
 import { DraftBoardScreen } from "./screens/DraftBoard";
 import { PrepHeader } from "./components/plan/PrepHeader";
 import { loadSetup, MatchPrepScreen, saveSetup } from "./screens/MatchPrep";
@@ -20,7 +19,7 @@ const SHOW_N_KEY = "stratejaiz.showN";
  * matchup itself in its own first step (D-104). */
 const SCREENS_WITHOUT_STRIP = new Set<Screen>(["champions", "orgs", "draft", "settings"]);
 
-const LEGACY: Record<string, Screen> = { scout: "orgs" }; // old bookmarks keep working
+const LEGACY: Record<string, Screen> = { scout: "orgs", counters: "champions" }; // old bookmarks keep working (D-112)
 
 /** Screen from the URL hash; the first rail icon (Champions) when there is none. */
 const screenFromHash = (): Screen => {
@@ -96,7 +95,6 @@ export function App() {
           {meta && setup && screen === "draft" && (
             <DraftBoardScreen meta={meta} setup={setup} onSetup={setSetup} onOpenPrep={() => { window.location.hash = "prep"; }} />
           )}
-          {meta && setup && screen === "counters" && <CountersScreen meta={meta} locked={setup.seriesPicks.flat()} />}
           {meta && setup && screen === "orgs" && (
             <OrgsScreen meta={meta} team={setup.orgTeam || setup.theirTeam} locked={setup.seriesPicks.flat()}
               isOpponent={setup.theirTeam === (setup.orgTeam || setup.theirTeam)}

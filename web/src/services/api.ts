@@ -96,6 +96,8 @@ export const api = {
     request<Decision>("POST", "/v1/match/decision", body, signal),
   counter: (body: S["CounterRequest"], signal?: AbortSignal) =>
     request<CounterRow[]>("POST", "/v1/counter", body, signal),
+  counterInto: (body: S["StrongIntoRequest"], signal?: AbortSignal) =>
+    request<CounterRow[]>("POST", "/v1/counter/into", body, signal),
   draftBoard: (body: S["DraftRequest"], signal?: AbortSignal) =>
     request<DraftBoard>("POST", "/v1/draft/board", body, signal),
   exportUrl: (kind: "prep" | "scout" | "draft", fmt: "md" | "csv", params: Record<string, string>) =>

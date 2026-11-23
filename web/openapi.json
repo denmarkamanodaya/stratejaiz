@@ -4965,6 +4965,44 @@
     "title": "StoryReply",
     "type": "object"
    },
+   "StrongIntoRequest": {
+    "additionalProperties": false,
+    "description": "One champion in one role: which lane opponents it does best against (D-112).",
+    "properties": {
+     "champion": {
+      "maxLength": 40,
+      "minLength": 1,
+      "title": "Champion",
+      "type": "string"
+     },
+     "role": {
+      "enum": [
+       "top",
+       "jungle",
+       "mid",
+       "bot",
+       "support"
+      ],
+      "title": "Role",
+      "type": "string"
+     },
+     "side": {
+      "default": "blue",
+      "enum": [
+       "blue",
+       "red"
+      ],
+      "title": "Side",
+      "type": "string"
+     }
+    },
+    "required": [
+     "role",
+     "champion"
+    ],
+    "title": "StrongIntoRequest",
+    "type": "object"
+   },
    "TeamChampionRow": {
     "description": "One team's record on one champion; `shrunk_wr` is pulled toward `base_wr` (K = 10 games).",
     "properties": {
@@ -6058,6 +6096,48 @@
      }
     },
     "summary": "Counter"
+   }
+  },
+  "/v1/counter/into": {
+   "post": {
+    "operationId": "counter_into_v1_counter_into_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/StrongIntoRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/CounterRow"
+         },
+         "title": "Response Counter Into V1 Counter Into Post",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Counter Into"
    }
   },
   "/v1/draft/board": {

@@ -1,0 +1,168 @@
+<title>stratejaiz Champions and Counters</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: the Champions table stays; clicking a row opens a champion card with a role switch and three columns: counters to it, what it is strong into, teams that pick it. Counter leaves the rail. Coach Board tokens. */
+:root {
+  --bg: #0d1218; --panel: #141b24; --panel-2: #1a2330; --line: #243041; --fg: #e6edf5; --muted: #8696a9;
+  --us: #2fa8e6; --them: #e5534b; --gold: #d8b25a; --good: #3ecf8e; --warn: #f0a83a; --bad: #ef5d5d;
+  --us-soft: rgba(47,168,230,.14); --them-soft: rgba(229,83,75,.14); --gold-soft: rgba(216,178,90,.14);
+  --f-display: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
+  --f-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) {
+  --bg: #eef2f6; --panel: #ffffff; --panel-2: #f4f7fa; --line: #d8e0e9; --fg: #15202c; --muted: #56647a;
+  --us: #0f6fa6; --them: #c9342c; --gold: #8a6408; --good: #11784b; --warn: #8f5a05; --bad: #c73a3a;
+  --us-soft: rgba(22,131,194,.10); --them-soft: rgba(201,52,44,.09); --gold-soft: rgba(169,123,18,.10); color-scheme: light; } }
+:root[data-theme="light"] {
+  --bg: #eef2f6; --panel: #ffffff; --panel-2: #f4f7fa; --line: #d8e0e9; --fg: #15202c; --muted: #56647a;
+  --us: #0f6fa6; --them: #c9342c; --gold: #8a6408; --good: #11784b; --warn: #8f5a05; --bad: #c73a3a;
+  --us-soft: rgba(22,131,194,.10); --them-soft: rgba(201,52,44,.09); --gold-soft: rgba(169,123,18,.10); color-scheme: light; }
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font: 14px/1.5 var(--f-body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 20px 40px; }
+.wrap { width: 100%; display: grid; gap: 14px; }
+.shell { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 14px; }
+.rail { display: flex; flex-direction: column; gap: 6px; padding: 8px 6px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; align-self: start; }
+.rail span { font: 600 10px var(--f-display); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); text-align: center; padding: 8px 2px; border-radius: 8px; }
+.rail span.on { color: var(--fg); background: var(--gold-soft); }
+.rail span.gone { text-decoration: line-through; opacity: .45; }
+h1 { font: 700 26px/1 var(--f-display); margin: 0; }
+h2 { font: 700 15px/1 var(--f-display); letter-spacing: .07em; text-transform: uppercase; margin: 0; }
+.lbl { font: 600 11px/1 var(--f-display); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.meta { font-size: 12px; color: var(--muted); }
+.num { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+.n { font: 500 10px/1 var(--f-mono); color: var(--muted); padding: 2px 5px; border-radius: 4px; background: var(--panel-2); border: 1px solid var(--line); white-space: nowrap; }
+.n.low { border-style: dashed; color: var(--warn); }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; min-width: 0; }
+.ph { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.banner { justify-self: start; font: 600 11px var(--f-display); letter-spacing: .08em; text-transform: uppercase; color: var(--gold); border: 1px dashed var(--gold); border-radius: 99px; padding: 4px 10px; }
+.filters { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { font: 600 12px var(--f-body); color: var(--muted); background: var(--panel-2); border: 0; padding: 6px 10px; cursor: pointer; }
+.seg button[aria-pressed="true"] { color: var(--fg); background: var(--gold-soft); }
+input[type=search], select { font: 13px var(--f-body); color: var(--fg); background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
+.port { width: 36px; height: 36px; border-radius: 7px; overflow: hidden; border: 2px solid var(--line); background: var(--panel-2); flex: none; display: inline-grid; place-items: center; font: 700 10px var(--f-display); }
+.port.us { border-color: var(--us); } .port.t { border-color: var(--them); }
+.port.locked { opacity: .4; filter: grayscale(1); }
+.port img { width: 100%; height: 100%; object-fit: cover; transform: scale(1.1); display: block; }
+.row { display: grid; grid-template-columns: 34px 44px minmax(160px, 1fr) minmax(160px, 380px) 70px 80px 70px 70px 96px; gap: 12px; align-items: center; padding: 8px 6px;
+  border: 0; border-bottom: 1px solid var(--line); background: none; width: 100%; text-align: left; color: inherit; font: inherit; cursor: pointer; }
+.row.head { font: 600 11px/1 var(--f-display); letter-spacing: .09em; text-transform: uppercase; color: var(--muted); cursor: default; }
+.row.open { background: var(--us-soft); }
+.row b { font-weight: 600; display: block; }
+.sub { font-size: 12px; color: var(--muted); }
+.meter { display: block; height: 6px; border-radius: 99px; background: var(--panel-2); overflow: hidden; margin-top: 4px; }
+.meter i { display: block; height: 100%; background: var(--us); }
+.win { color: var(--good); } .loss { color: var(--bad); }
+.ctr-chip { font: 600 11px var(--f-body); color: var(--gold); border: 1px solid color-mix(in srgb, var(--gold) 50%, transparent); border-radius: 99px; padding: 3px 8px; justify-self: start; }
+.card { padding: 14px; background: var(--panel-2); border-bottom: 1px solid var(--line); display: grid; gap: 12px; }
+.card-h { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.card-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+.col { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: grid; gap: 6px; align-content: start; }
+.col.ctr { border-top: 3px solid var(--good); } .col.into { border-top: 3px solid var(--them); } .col.teams { border-top: 3px solid var(--us); }
+.lr { display: grid; grid-template-columns: 20px 36px minmax(0, 1fr) 90px 64px; gap: 8px; align-items: center; padding: 5px 0; border-bottom: 1px solid var(--line); }
+.lr:last-child { border-bottom: 0; }
+.lr b { font-weight: 600; display: block; }
+.lr .rank { font: 700 14px var(--f-display); color: var(--muted); text-align: center; }
+.tug { display: block; height: 6px; border-radius: 99px; background: var(--them); overflow: hidden; }
+.tug i { display: block; height: 100%; background: var(--us); }
+.score { text-align: right; display: grid; gap: 3px; justify-items: end; }
+.tr { display: grid; grid-template-columns: minmax(0, 1fr) 110px 80px; gap: 8px; align-items: center; padding: 5px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+.tr:last-child { border-bottom: 0; }
+.lock { font: 600 10px var(--f-display); letter-spacing: .06em; text-transform: uppercase; color: var(--warn); }
+.note { font-size: 12px; color: var(--muted); border-left: 3px solid var(--gold); padding: 6px 10px; background: var(--gold-soft); border-radius: 6px; }
+button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+footer { font-size: 11px; color: var(--muted); max-width: 100ch; }
+@media (max-width: 1100px) { .row { grid-template-columns: 30px 40px minmax(0, 1fr) 70px 70px 96px; } .row > :nth-child(4), .row > :nth-child(6), .row > :nth-child(7) { display: none; } }
+</style>
+
+<div class="wrap">
+  <div style="display:grid;gap:6px"><span class="lbl">Champs · Counter folded in</span><h1>Champions and counters</h1></div>
+  <span class="banner">Mock for review · example numbers, not GRID data</span>
+  <div class="note">Proposal: the Counter screen leaves the rail. Every champion row gets a <b>Counters</b> chip; opening a row shows its counters, what it is strong into, and the teams that pick it, in the role you choose. Old <code>#counters</code> links open Champs on the same champion.</div>
+  <div class="shell">
+    <nav class="rail" aria-label="Rail (proposed)">
+      <span class="on">Champs</span><span>Orgs</span><span>Draft</span><span>Prep</span><span class="gone">Counter</span><span>Review</span><span>Settings</span>
+    </nav>
+    <section class="panel">
+      <div class="ph"><h2>Champions in pro play</h2><span class="lbl">3,214 games · 29 patches</span></div>
+      <div class="filters">
+        <div class="seg" role="group" aria-label="Role"><button type="button" aria-pressed="false">ALL</button><button type="button" aria-pressed="true">TOP</button><button type="button" aria-pressed="false">JG</button><button type="button" aria-pressed="false">MID</button><button type="button" aria-pressed="false">BOT</button><button type="button" aria-pressed="false">SUP</button></div>
+        <select aria-label="Patch"><option>All patches</option></select>
+        <input type="search" placeholder="Search champions" aria-label="Search champions">
+        <div class="seg" role="group" aria-label="Sort"><button type="button" aria-pressed="true">Pick %</button><button type="button" aria-pressed="false">Ban %</button><button type="button" aria-pressed="false">Presence %</button><button type="button" aria-pressed="false">Win %</button></div>
+        <label class="meta"><input type="checkbox" checked> Hide Fearless-locked counters (Game 3: 6 locked)</label>
+      </div>
+      <div role="table" aria-label="Champions" id="table"></div>
+    </section>
+  </div>
+  <footer>Mock for review only. Counts and lane win rates come from GRID pro games once built; every number shows n, and pairs under 10 games are flagged. What pros did and how often it worked, not proof. stratejaiz isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</footer>
+</div>
+
+<script>
+const ICONS = null;
+const FILES = {"Rumble":"Rumble.png","Gnar":"Gnar.png","K'Sante":"KSante.png","Jax":"Jax.png","Renekton":"Renekton.png","Aatrox":"Aatrox.png","Camille":"Camille.png","Sion":"Sion.png","Ornn":"Ornn.png","Ambessa":"Ambessa.png","Kennen":"Kennen.png"};
+const icon = (n) => (ICONS && ICONS[n]) || `https://ddragon.leagueoflegends.com/cdn/16.17.1/img/champion/${FILES[n]}`;
+const port = (n, cls = "") => `<span class="port ${cls}" title="${n}"><img src="${icon(n)}" alt="${n}"></span>`;
+const N = (n) => `<span class="n${n < 10 ? " low" : ""}">${n < 10 ? "⚠ " : ""}n ${n}</span>`;
+const pc = (p) => `${(p * 100).toFixed(1)}%`;
+const ROWS = [
+  ["Rumble", "TOP 96%", .182, .214, .396, .541, 412], ["K'Sante", "TOP 88%", .171, .262, .433, .497, 388], ["Gnar", "TOP 81%", .158, .118, .276, .522, 344],
+  ["Jax", "TOP 74%", .121, .095, .216, .508, 262], ["Renekton", "TOP 92%", .108, .071, .179, .489, 231], ["Aatrox", "TOP 95%", .096, .064, .160, .471, 205],
+];
+const DETAIL = {
+  Rumble: {
+    roles: [["TOP", 396], ["MID", 16]],
+    counters: [["Gnar", .574, 41, "+212", "Trinity Force › Sterak's Gage", false], ["Jax", .561, 33, "+148", "Sundered Sky › Black Cleaver", false], ["Camille", .552, 19, "+96", "Trinity Force › Ravenous Hydra", true],
+      ["Kennen", .548, 14, "+71", "Riftmaker › Zhonya's", false], ["Sion", .536, 22, "−40", "Heartsteel › Sunfire", false], ["Ornn", .529, 8, "−12", "Sunfire › Jak'Sho", false]],
+    into: [["Aatrox", .588, 27, "+254"], ["Renekton", .571, 31, "+190"], ["Ambessa", .556, 18, "+122"], ["K'Sante", .542, 44, "+88"], ["Sion", .531, 22, "+30"]],
+    teams: [["Fnatic", "15/19", "+16 pts", 19], ["Gen.G", "12/18", "+7 pts", 18], ["Cloud9 Kia", "9/16", "+2 pts", 16], ["G2 Esports", "6/14", "−5 pts", 14], ["T1", "5/7", "+4 pts", 7]],
+  },
+};
+DETAIL["K'Sante"] = { roles: [["TOP", 388]], counters: [["Rumble", .558, 44, "+120", "Liandry's › Riftmaker", false], ["Jax", .547, 29, "+80", "Sundered Sky › Black Cleaver", false], ["Gnar", .539, 37, "+66", "Trinity Force › Sterak's Gage", false]],
+  into: [["Renekton", .552, 26, "+94"], ["Aatrox", .54, 30, "+52"]], teams: [["Gen.G", "14/22", "+9 pts", 22], ["Fnatic", "8/17", "−3 pts", 17]] };
+let open = "Rumble", role = "TOP";
+
+function card(name) {
+  const d = DETAIL[name];
+  if (!d) return `<div class="card"><span class="meta">Example detail only for Rumble and K'Sante in this mock.</span></div>`;
+  const roleBtns = d.roles.map(([r, n]) => `<button type="button" aria-pressed="${r === role}" data-role="${r}">${r} <span class="num">${n}</span></button>`).join("");
+  const ctr = d.counters.map(([c, p, n, gd, core, locked], i) => `<div class="lr" title="80% interval shown on hover in the app">
+      <span class="rank">${i + 1}</span>${port(c, `us${locked ? " locked" : ""}`)}
+      <div style="min-width:0"><b>${c} ${locked ? '<span class="lock">· locked</span>' : ""}</b><span class="sub">GD15 ${gd} · core ${core}</span></div>
+      <span class="tug"><i style="width:${p * 100}%"></i></span><span class="score"><b class="num">${pc(p)}</b>${N(n)}</span></div>`).join("");
+  const into = d.into.map(([c, p, n, gd], i) => `<div class="lr"><span class="rank">${i + 1}</span>${port(c, "t")}
+      <div style="min-width:0"><b>${c}</b><span class="sub">${name} GD15 ${gd} vs ${c}</span></div>
+      <span class="tug"><i style="width:${p * 100}%"></i></span><span class="score"><b class="num">${pc(p)}</b>${N(n)}</span></div>`).join("");
+  const teams = d.teams.map(([t, r, e, n]) => `<div class="tr"><b>${t}</b><span class="num">${r} · ${e}</span>${N(n)}</div>`).join("");
+  return `<div class="card">
+    <div class="card-h">
+      <div style="display:flex;gap:10px;align-items:center">${port(name)}<div><b style="font:700 18px var(--f-display)">${name}</b><div class="meta">Lane matchups in the role below · Fearless-locked counters greyed</div></div></div>
+      <div class="seg" role="group" aria-label="Role for counters">${roleBtns}</div>
+    </div>
+    <div class="card-cols">
+      <div class="col ctr"><div class="ph" style="margin:0"><h2>Counters to ${name}</h2><span class="meta">pick these into it</span></div>${ctr}
+        <span class="meta">Lane win for the counter vs ${name} in ${role} (side advantage included).</span></div>
+      <div class="col into"><div class="ph" style="margin:0"><h2>${name} is strong into</h2><span class="meta">avoid these vs it</span></div>${into}
+        <span class="meta">Lane win for ${name} vs each champion in ${role}.</span></div>
+      <div class="col teams"><div class="ph" style="margin:0"><h2>Teams that pick it</h2><span class="meta">wins/games · vs other teams</span></div>${teams}</div>
+    </div>
+  </div>`;
+}
+function render() {
+  $t = document.getElementById("table");
+  $t.innerHTML = `<div class="row head" role="row"><span>#</span><span></span><span>Champion</span><span>Pick % as TOP</span><span>Ban %</span><span>Presence</span><span>Win %</span><span>Games</span><span></span></div>` +
+    ROWS.map(([c, main, pick, ban, pres, wr, n], i) => `<div><button type="button" class="row${open === c ? " open" : ""}" data-c="${c}" aria-expanded="${open === c}">
+      <span class="num" style="color:var(--muted)">${i + 1}</span>${port(c)}<span><b>${c}</b><span class="sub">${main}</span></span>
+      <span><span class="num">${pc(pick)}</span><span class="meter"><i style="width:${pick / .182 * 100}%"></i></span></span>
+      <span class="num">${pc(ban)}</span><span class="num">${pc(pres)}</span><span class="num ${wr >= .5 ? "win" : "loss"}">${pc(wr)}</span><span>${N(n)}</span>
+      <span class="ctr-chip">Counters ›</span></button>${open === c ? card(c) : ""}</div>`).join("");
+  $t.querySelectorAll(".row[data-c]").forEach((b) => b.addEventListener("click", () => { open = open === b.dataset.c ? null : b.dataset.c; role = "TOP"; render(); }));
+  $t.querySelectorAll("[data-role]").forEach((b) => b.addEventListener("click", (e) => { e.stopPropagation(); role = b.dataset.role; render(); }));
+}
+render();
+</script>

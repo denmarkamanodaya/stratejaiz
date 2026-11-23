@@ -869,3 +869,23 @@ def test_play_story_is_in_clock_order_inside_its_phase_and_carries_n(real_app):
     assert [d["t"] for d in decisions] == [p["decision_s"] for p in plan["phases"] if p["options"]]
     assert all(d["action"] == phases[d["phase"]]["options"][0]["action"] for d in decisions)
     assert len(plan["spike_curve"]) > 30
+
+
+def test_strong_into_reads_the_champion_side_and_lists_supported_pairs_first(real_app):
+    app, ctx, _ = real_app
+    champ = (
+        ctx.table("champ_role_baseline")
+        .filter(pl.col("role") == "top")
+        .sort("n", descending=True)["champion"][0]
+    )
+    status, _, raw = call(app, "POST", "/v1/counter/into", {"role": "top", "champion": champ})
+    assert status == 200
+    rows = json.loads(raw)
+    assert rows and all(r["ours"] == champ and r["theirs"] == r["champion"] for r in rows)
+    assert champ not in {r["champion"] for r in rows}
+    flags = [r["low_data"] for r in rows]
+    assert flags == sorted(flags)
+    supported = [r["p_win"] for r in rows if not r["low_data"]]
+    assert supported == sorted(supported, reverse=True)
+    status, _, raw = call(app, "POST", "/v1/counter/into", {"role": "top", "champion": "Nobody"})
+    assert status == 422
