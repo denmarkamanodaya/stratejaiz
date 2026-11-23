@@ -26,7 +26,7 @@ by **Jan 11**. Rules summary: [`docs/05-rules-and-judging.md`](docs/05-rules-and
 
 **Next (2026-11-23, owner):** further owner-led refinements (the owner plans to revisit the score computation), then PA (Turnaround). AWS deploy waits on the owner's profile and `.env` secrets; JetBrains evidence still needs real Junie / AI Assistant tasks (D-99). Work through D-118 is pushed; Work through D-121 is pushed; D-122 (storytelling redesign) is built locally, not yet committed. Next from the audit: stage/recency filter; then PA.
 
-**2026-11-24 Play the plan v2 (D-133), not yet committed** (D-124..D-132 pushed as v2.0.0). 171 tests, e2e 43/43.
+**2026-11-24 Play the plan v2 (D-133) pushed as v2.0.1; release notes in `CHANGELOG.md`** (D-124..D-132 in v2.0.0). 171 tests, e2e 43/43.
 
 **2026-11-24 One pick board (D-130), not yet committed.** Strip and role board merged; turn-based pick cells with the role picker.
 

@@ -23,42 +23,44 @@ stratejaiz shows:
 - **what it learned** about the opponent and about your own habits;
 - **a revised plan** for the next game. One click loads it into Match Prep, with every change highlighted.
 
+**Match V2: scout, draft, plan.** Pick both teams (and a patch, or all data) and press Analyze:
+- an overall team score, area by area, against every team with 10+ games;
+- **Quick insights** in two tabs: **Gameplay** (dragons, Herald, fights, comebacks, vision, players)
+  and **Heroes** (comfort picks, most played, best record, one-trick risk, pool depth, bans against
+  them), ranked by how big and how sure each finding is;
+- **Who they play**: the champion they pick most per role, with their best record beside it.
+
+Then **Open Match** drafts pick by pick in pro order. A draft coach ranks your options against
+their likely pick from their own games, shows how they usually answer, and flags drift from habit,
+with a live draft win chance. When the draft is done, **Open game plan** slides in.
+
+**Play the plan** tells the game visually: champion portraits glide to where their fights usually
+happen, rails show levels, gold and items filling by the clock, a power tug-of-war swings as spikes
+land, objective timers count down on the pits, and each story beat spotlights its part of the map.
+
 It also answers single questions, recomputing on every change:
 
-- **Draft:** pick the opponent and a patch, then read their playbook (usual picks per role with core
-  items, jungle and objective habits) and draft with a live score: a win-chance estimate, lane
-  matchups, your players' comfort on their picks, and how well you can answer theirs. Pick or change
-  champions straight from the score; only matchups with 10+ pro games count, and a legend explains
-  every badge. Load either team's likely lineup in one click. Thin matchups blend in both players'
-  form on their champions, and hovering [i] shows the breakdown. The Fearless board locks every
-  champion already played in the series and suggests bans.
-- **Settings:** tune how win rate and games combine into a team's usage score, and how lanes blend
-  matchup history with player form, with a live preview before saving.
-- **Orgs:** any organization's record, form, roster, picks and bans for a chosen patch, and its head
-  to head against every opponent.
-
-- **Champions:** every champion's pick, ban, presence and win rate across the pro games, by role and
-  patch, and which teams pick it and how well (win rate pulled toward the champion's average, with
-  the sample size).
-- **Signature picks:** the opponent's champions where they beat everyone else's win rate, feeding the
-  ban options on the draft board.
-- **Counter pick (inside Champions):** the best counters for your role, and what a champion is strong into, with lane win rate, gold lead at 10 and 15
-  minutes, and the sample size behind each number.
-- **Map zones:** where this matchup wins and loses fights in each phase of the game.
-- **Item clock:** which items by when, whether you are on track for your current gold and clock,
-  and how many minutes of farming close the gap.
-- **Time-bound game plan:** phase windows from real pro objective timings, with if/then branches
-  scored by a trained win-probability model.
-- **Opponent scouting:** draft priorities, bans, objective habits and player champion pools.
+- **Draft:** read the opponent's playbook and draft with a live score: win chance, lane matchups,
+  comfort and coverage. Only matchups with 10+ pro games count. The Fearless board locks champions
+  already played in the series and suggests bans.
+- **Build Lab:** a champion's build, the counter build and synergy; builds show under every
+  drafted champion.
+- **Champions:** pick, ban, presence and win rate by role and patch, which teams play it and how
+  well, plus counters and what a champion is strong into.
+- **Teams:** any organization's record, form, roster, picks and bans for a patch, and its head to
+  head against every opponent.
+- **Settings:** tune the usage score, lane blending and the story's power weights, with a live
+  preview.
 
 Everything is computed from professional match data recorded event by event by GRID. A Claude model
 writes the plan in plain words from the engine's numbers. It never invents a statistic.
 
 ## Status
 
-Working locally: Champions (with counters), Orgs, Draft and Match Prep, in the Coach Board design
-(desktop and laptop). Turnaround (upload a lost game) and the hosted demo come next. See [`STATUS.md`](STATUS.md)
-and [`docs/`](docs/).
+Version **v2.0.1** ([release notes](CHANGELOG.md)). Working locally: Match (Scout, Draft, Game plan,
+Post-game), Match V2 with Open Match and the game plan page, Play the plan v2, Build Lab,
+Champions, Teams and Settings (desktop and laptop). Turnaround (upload a lost game) and the hosted
+demo come next. See [`STATUS.md`](STATUS.md) and [`docs/`](docs/).
 
 ## Running it
 

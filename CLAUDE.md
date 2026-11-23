@@ -116,7 +116,7 @@ cd web && npm run build      # tsc --noEmit + vite build
 
 ## Read first
 
-1. `STATUS.md`: where we are.
+1. `STATUS.md`: where we are; `CHANGELOG.md`: release notes per tag.
 2. `docs/00-overview.md` → `01-data-contract.md` → `02-architecture.md` → `03-models.md` →
    `04-chess-engine.md` → `05-rules-and-judging.md` → `06-scrub-timeline.md` → `07-adhoc-ingest-and-review.md` → `08-turnaround.md`.
 3. The phase doc you are working on, in `docs/phases/`.
