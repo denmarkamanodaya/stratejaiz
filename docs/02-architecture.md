@@ -68,11 +68,11 @@ models as arguments, so they are testable with synthetic data.
 | bronze | `draft` | draft action | game_id, seq, team_id, action, champion, champion_id |
 | bronze | `final_box` | player × game | series_id, game_id, game_number, duration_s, team, side, won, player, participation, played (false = bench substitute), champion, K/D/A, total_gold, net_worth, xp, damage dealt/taken, vision_score, minion/neutral kills |
 | silver | `games` | game | game_id, series_id, patch, start, duration_s, blue/red team, winner |
-| silver | `participants` | player × game | game_id, team_id, side, player_id, champion, role, role_conf, won |
-| silver | `purchases` | purchase | game_id, player_id, clock_s, item, cost_est (undos removed) |
+| silver | `participants` | player × game | game_id, team_id, side, player_id, champion, role, role_conf (margin of the team-game's best role assignment), won, final K/D/A, gold, damage, vision |
+| silver | `purchases` | buy or sell | game_id, player_id, team_id, clock_s, item_id, item (names filled corpus-wide), kind (undos removed; costs join from Data Dragon in P3) |
 | silver | `objectives` | objective | game_id, clock_s, team_id, player_id, objective, subtype, lane |
 | silver | `kills` | kill | game_id, clock_s, killer_id, victim_id, x, y, zone |
-| silver | `frames` | player × 30 s | game_id, player_id, t, total_gold, gold, xp, level, K/D/A, x, y (last known) |
+| silver | `frames` | player × 30 s | game_id, player_id, team_id, t, total_gold, gold, xp, level, K/D/A, x, y (last known), zone |
 | silver | `team_frames` | team × 30 s | game_id, team_id, t, gold, xp, kills, towers, plates, inhibs, dragons, grubs, herald, baron_on, elder_on, won |
 | silver | `series_draft` | series × game number | series_id, game_number, picks/bans in order, fearless_locked (champions played earlier in the series) |
 | gold | `matchups` | role × champ × enemy champ × patch window | n, wr_raw, wr_shrunk, ci80, gd10, gd15, xpd15, lane_kill_rate, low_data |

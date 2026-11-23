@@ -8,8 +8,8 @@ by **Jan 11**. Rules summary: [`docs/05-rules-and-judging.md`](docs/05-rules-and
 | # | Phase | Target dates | Status | Doc |
 |---|---|---|---|---|
 | P0 | Foundations | Mon Nov 23 | Done (commit `804520c`), except owner items below | [phase-0](docs/phases/phase-0-foundations.md) |
-| P1 | Ingest → bronze | Nov 24–28 | Done 2026-11-23 (early), except task 5 (Riot crawler, PR) | [phase-1](docs/phases/phase-1-ingest.md) |
-| P2 | Silver tables + role inference | Nov 29–Dec 4 | Planned | [phase-2](docs/phases/phase-2-silver-roles.md) |
+| P1 | Ingest → bronze | Nov 24–28 | Done 2026-11-23 (commit `ad26840`), except task 5 (Riot crawler, PR) | [phase-1](docs/phases/phase-1-ingest.md) |
+| P2 | Silver tables + role inference | Nov 29–Dec 4 | Done 2026-11-23 (early), except the owner's 20-game hand check | [phase-2](docs/phases/phase-2-silver-roles.md) |
 | P3 | Static data (Data Dragon) | Dec 1–3 (parallel) | Planned (allowed by Riot policy, D-31) | [phase-3](docs/phases/phase-3-static-data.md) |
 | P4 | Stats + champion profiles + opponent intelligence | Dec 5–11 | Planned | [phase-4](docs/phases/phase-4-stats.md) |
 | P5 | Training (the brain: M1–M5, M7) | Dec 12–20 | Planned | [phase-5](docs/phases/phase-5-training.md) |
@@ -46,7 +46,18 @@ P1 done 2026-11-23 (one day early). `uv run stratejaiz build` ingests all 745 se
 
 P1 task 5 (Riot crawler, phase PR) waits for Nov 28 and a fresh key from the owner.
 
-Next: P2 (silver tables + role inference).
+P2 done 2026-11-23. `uv run stratejaiz build` now also writes 8 silver tables (~2 s; skipped when
+bronze and silver code are unchanged). Exit criteria:
+- Every team-game has 5 distinct roles (0 exceptions; 1 game excluded under D-65).
+- Main-role share 99.1% pooled (jungle 99.6, support 99.9, mid 98.9, top 98.5, bot 98.5);
+  5 of 268 players (n ≥ 5) below 95%. Baseline was ~82% for lanes. Champions per role and the
+  main roles of 28 well-known pros all check out.
+- Fearless: 568 multi-game series, 0 champions repeated from an earlier game; draft picks = the
+  champions played in 100% of games.
+- Unit tests: zones, role assignment, as-of frames, lock sets, plate parsing (50 tests total).
+- **Owner:** hand-check the 20 games in `var/silver/role_check.md` (exit: ≥ 19/20 fully correct).
+
+Next: P3 (Data Dragon static data) and P4 (stats, champion profiles, opponent intelligence).
 
 ## Cut order if behind
 

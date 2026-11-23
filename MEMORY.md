@@ -70,6 +70,9 @@ Decisions (D-N) and pointers. Newest decisions at the bottom. Never renumber.
 | D-63 | 2026-11-23 | Bronze `player_snapshots` sample the merged full state at most once per 10 s of game clock; silver resamples to the 30 s grid | P1: GRID sends full state on ~2% of events |
 | D-64 | 2026-11-23 | Undone purchases are kept in bronze with `reverted = true` (both the purchase and the undo); silver drops them. Match by `revertedEventId`, fallback latest same player + item | Lossless bronze; every undo in the corpus matched by id |
 | D-65 | 2026-11-23 | Games whose `played` players per team are not 5 and 5 are excluded from silver, listed in the build report. Today: one game (series 2782482) with 4 players under the wrong team. **Confirmed by the owner 2026-11-23** | Data error in GRID; one game of 1,739 |
+| D-66 | 2026-11-23 | Role inference runs 3 prior re-estimation rounds, not 2: main-role share 98.6% after 2, 99.1% after 3, flat after (99.2% at 6) | P2 measurement |
+| D-67 | 2026-11-23 | Plate counts are not comparable across seasons: patch 16 put plates on all three turret tiers (≤ 45 per team) vs outer turrets only in patch 15 (≤ 15). Stats and models normalise plates per season or use them within a season | P2 data |
+| D-68 | 2026-11-23 | `role_conf` is the margin of the team-game's best assignment over the second best (same value for the 5 players); conf < 2 for 1.8% of rows | P2 |
 | D-41 | 2026-11-21 | The Match Prep mock (`docs/design/match-prep-mock.html`) is the approved design: the shipped interface must match it exactly, with real data replacing the synthetic numbers | Owner: "I wanted the same exact interface once implemented" |
 
 ## Pointers

@@ -2,6 +2,19 @@
 
 Gotchas found while working with the data, newest first. Add a dated entry whenever something costs time.
 
+## 2026-11-23: P2 silver findings
+
+| Finding | Detail | Consequence |
+|---|---|---|
+| Item ids are global | Each GRID item id has exactly one name across the corpus. 904 World Atlas buys had no name inside their own series | Fill names corpus-wide in silver; 3,505 of 510k buys stay unnamed |
+| Plate naming changed with the season | Patch 15: `destroyTurretPlateTop`; patch 16: `destroyTurretPlateTop1..3` with plates on all three tiers. Median plates per team: 3 (patch 15) vs 30 (patch 16) | Parse both forms; never compare plate counts across seasons (D-67) |
+| Turret ids carry side, lane and tier | `red-turret-top-2`, `blue-turret-base-1`; inhibitors `blue-inhibitor-mid` | Tower lane comes from the id, not the position |
+| Event positions are stale | Mid plate kills land in the mid zone only 82% of the time (towers 92–99%); the misses sit near bases | Use positions as evidence, never as truth; plates outrank positions for lanes |
+| Roster slot order is noise | Inferred roles match `meta/rosters.csv` slot order only 56%, mismatching in every direction | Never use slot order, even as a tiebreak |
+| Support item coverage | A support-line item appears in 3,470 of 3,476 team-games once names are filled | Support anchor is reliable; the other 6 fall back to evidence + prior |
+| EM converges fast | Uniform prior: 84% main-role share; after 1/2/3 rounds: 96.4/98.6/99.1% | 3 rounds (D-66) |
+| `meta/games.csv` lacks a patch for 2 games | Both are the meta "unfinished" games | Patch-window filters must handle null patch |
+
 ## 2026-11-23: P1 ingest findings (all 745 LoL feeds)
 
 | Finding | Detail | Consequence |

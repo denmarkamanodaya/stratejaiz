@@ -17,10 +17,11 @@ import polars as pl
 from stratejaiz.config import Config, load_config
 from stratejaiz.ingest.build import build_bronze
 from stratejaiz.ingest.reconcile import reconcile
+from stratejaiz.model.build import build_silver
 from stratejaiz.sources.local_feed import LocalFeedSource
 
 COMMANDS: dict[str, str] = {
-    "build": "data repo -> var/bronze (P1); silver and gold follow in P2-P4",
+    "build": "data repo -> var/bronze (P1) -> var/silver (P2); gold follows in P4",
     "train": "var/gold -> var/models (P5)",
     "eval": "metrics -> docs/eval/ (P10)",
     "serve": "FastAPI on :8000 (P7)",
@@ -68,6 +69,19 @@ def _build(config: Config, workers: int, limit: int | None) -> int:
         f"{summary['kda_mismatch_count']}/{summary['kda_players_checked'] * 3}; "
         f"winner mismatches {len(summary['winner_mismatches_vs_meta'])}; "
         f"report {bronze / 'report.json'}"
+    )
+    if limit is not None:
+        return 0  # silver needs the whole corpus (role priors, Fearless series)
+    start = time.monotonic()
+    report = build_silver(config.var_dir, meta_games)
+    share = report["role_share"]
+    print(
+        f"silver: {'unchanged' if report['skipped'] else 'built'} in "
+        f"{time.monotonic() - start:.1f}s; main-role share {share['pooled_share']:.2%} "
+        f"({share['players_below_95']} of {share['players']} players below 95%); "
+        f"team-games without 5 roles {report['team_games_without_5_distinct_roles']}; "
+        f"Fearless repeats {len(report['fearless']['games_with_locked_repeat'])}; "
+        f"report {config.var_dir / 'silver' / 'report.json'}"
     )
     return 0
 
