@@ -18,6 +18,8 @@ export interface SetupState {
   bestOf: 3 | 5;
   /** Org shown on the Orgs screen; separate from the Match Prep opponent (D-103). */
   orgTeam: string;
+  /** Opponent and patch the Draft analysis was run for; null until the first "Analyse" (D-104). */
+  draftScope: { team: string; patch: string | null } | null;
 }
 
 interface SetupProps {

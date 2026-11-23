@@ -283,3 +283,22 @@ def test_org_matchups_sum_games_gold_lead_and_first_objectives_per_side():
     assert a_red["first_baron"] == 1
     assert (a_blue["kills_sum"], a_blue["deaths_sum"]) == (5, 2)
     assert rosters.filter(pl.col("team_id") == "A")["games"].to_list() == [2]
+
+
+def test_team_role_champions_count_picks_per_role():
+    games = pl.DataFrame({"game_id": ["G1", "G2"], "patch": ["16.1", "16.2"]})
+    participants = pl.DataFrame(
+        {
+            "game_id": ["G1", "G2", "G2"],
+            "team_id": ["A", "A", "A"],
+            "role": ["mid", "mid", "top"],
+            "champion": ["Azir", "Azir", "Gnar"],
+            "won": [True, False, False],
+        }
+    )
+
+    rows = meta.team_role_champions_table(games, participants)
+
+    azir = rows.filter(pl.col("champion") == "Azir")
+    assert azir["picks"].sum() == 2 and azir["wins"].sum() == 1
+    assert rows.filter(pl.col("champion") == "Gnar")["role"].to_list() == ["top"]

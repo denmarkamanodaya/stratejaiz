@@ -23,7 +23,16 @@ from fastapi.responses import (
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from stratejaiz.advise import champions, items, lanes, orgs, planning, scout, team_champions
+from stratejaiz.advise import (
+    champions,
+    draft_analysis,
+    items,
+    lanes,
+    orgs,
+    planning,
+    scout,
+    team_champions,
+)
 from stratejaiz.advise.context import ROLES, AdviceError, Context
 from stratejaiz.advise.match import check_match_inputs, match_prep
 from stratejaiz.advise.timeline import timeline_frames
@@ -37,6 +46,8 @@ from stratejaiz.api.schemas import (
     DecisionRequest,
     DraftBoardOut,
     DraftRequest,
+    DraftScoreOut,
+    DraftScoreRequest,
     ItemClockRequest,
     MatchPrepOut,
     MatchRequest,
@@ -44,6 +55,7 @@ from stratejaiz.api.schemas import (
     MetaOut,
     OrgOut,
     PlanTimelineRequest,
+    PlaybookOut,
     ScoutRequest,
     Side,
     StateRequest,
@@ -217,6 +229,25 @@ def create_app(
         champion: str, patch: str | None = Query(None, max_length=10)
     ) -> dict[str, Any]:
         return team_champions.teams_on_champion(ctx, champion, patch)
+
+    @app.get("/v1/draft/playbook", response_model=PlaybookOut)
+    def draft_playbook(
+        team: str = Query(..., max_length=20), patch: str | None = Query(None, max_length=10)
+    ) -> dict[str, Any]:
+        return draft_analysis.playbook(ctx, team, patch)
+
+    @app.post("/v1/draft/score", response_model=DraftScoreOut)
+    def draft_score(body: DraftScoreRequest) -> dict[str, Any]:
+        return draft_analysis.draft_score(
+            ctx,
+            body.our_team,
+            body.their_team,
+            body.side,
+            [p.model_dump() for p in body.ours],
+            [p.model_dump() for p in body.theirs],
+            body.series_picks,
+            body.patch,
+        )
 
     @app.get("/v1/orgs/{team_id}", response_model=OrgOut)
     def org(team_id: str, patch: str | None = Query(None, max_length=10)) -> dict[str, Any]:

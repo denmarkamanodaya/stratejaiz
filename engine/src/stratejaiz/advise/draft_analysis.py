@@ -1,0 +1,323 @@
+"""Draft analysis (D-104): the opponent's playbook for a patch window, and a live score of our
+draft (win-chance estimate, lane matchups, our players' comfort, counters to their picks). Pure.
+
+Numbers come from the gold tables and models; the web client turns `plays` into fixed sentences
+(hard rule 3). Every figure carries its n; fewer than 10 games is `low_data` (hard rule 4).
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+import polars as pl
+
+from stratejaiz.advise.context import ROLES, AdviceError, Context
+from stratejaiz.advise.lanes import counter_picks, lane_report
+from stratejaiz.advise.orgs import org_report
+from stratejaiz.advise.scout import roster
+from stratejaiz.advise.state import state_vector
+from stratejaiz.advise.team_champions import team_records
+
+LOW_DATA_N = 10
+TOP_PER_ROLE = 3
+COMFORT_FULL_GAMES = 20  # 20+ games on a champion counts as full comfort
+COVER_P_WIN = 0.52  # an answer "covers" an enemy pick at this lane win chance with 10+ games
+OBJECTIVES = ("void_grub", "dragon", "herald", "baron")
+
+
+def _window(frame: pl.DataFrame, patch: str | None) -> pl.DataFrame:
+    return frame if patch is None else frame.filter(pl.col("patch") == patch)
+
+
+def _one(ctx: Context, table: str, team_id: str) -> dict[str, Any] | None:
+    rows = ctx.table(table).filter(pl.col("team_id") == team_id).to_dicts()
+    return rows[0] if rows else None
+
+
+def _num(value: Any, digits: int = 4) -> float | None:
+    return None if value is None else round(float(value), digits)
+
+
+def _build_path(ctx: Context, champion: str, role: str) -> dict[str, Any] | None:
+    rows = ctx.table("build_paths").filter(
+        pl.col("champion") == champion, pl.col("role") == role, pl.col("rank") == 1
+    )
+    if rows.is_empty():
+        return None
+    r = rows.row(0, named=True)
+    return {"items": r["path"].split(" > "), "n": int(r["n"]), "low_data": bool(r["low_data"])}
+
+
+def _usual_picks(ctx: Context, team_id: str, patch: str | None) -> list[dict[str, Any]]:
+    """Per role: the window's main player and the team's top champions there, with items."""
+    picks = _window(ctx.table("team_role_champions").filter(pl.col("team_id") == team_id), patch)
+    picks = picks.group_by("role", "champion").agg(pl.col("picks", "wins").sum())
+    records = {
+        r["champion"]: r
+        for r in team_records(ctx, patch).filter(pl.col("team_id") == team_id).to_dicts()
+    }
+    players = _window(ctx.table("org_rosters").filter(pl.col("team_id") == team_id), patch)
+    out = []
+    for role in ROLES:
+        main = (
+            players.filter(pl.col("role") == role)
+            .group_by("player_name")
+            .agg(pl.col("games").sum())
+            .sort("games", descending=True)
+            .head(1)
+            .to_dicts()
+        )
+        champs = []
+        top = picks.filter(pl.col("role") == role).sort(["picks", "wins"], descending=True)
+        for r in top.head(TOP_PER_ROLE).to_dicts():
+            rec = records.get(r["champion"])
+            champs.append(
+                {
+                    "champion": r["champion"],
+                    "picks": int(r["picks"]),
+                    "wins": int(r["wins"]),
+                    "shrunk_wr": _num(rec["shrunk_wr"]) if rec else None,
+                    "edge": _num(rec["edge"]) if rec else None,
+                    "low_data": int(r["picks"]) < LOW_DATA_N,
+                    "build": _build_path(ctx, r["champion"], role),
+                }
+            )
+        out.append(
+            {
+                "role": role,
+                "player": main[0]["player_name"] if main else None,
+                "player_games": int(main[0]["games"]) if main else 0,
+                "champions": champs,
+            }
+        )
+    return out
+
+
+def _plays(ctx: Context, team_id: str) -> list[dict[str, Any]]:
+    """Structured facts for the "Possible game plays" list (all patches; low data flagged)."""
+    plays: list[dict[str, Any]] = []
+    jungle = _one(ctx, "jungle_paths_team", team_id)
+    if jungle:
+        top_side = jungle["own_jungle_top"] or 0.0
+        bot_side = jungle["own_jungle_bot"] or 0.0
+        plays.append(
+            {
+                "kind": "jungle_start",
+                "side": "top" if top_side >= bot_side else "bot",
+                "share": _num(max(top_side, bot_side)),
+                "path": jungle["top_path"],
+                "n": int(jungle["n"]),
+                "low_data": bool(jungle["low_data"]),
+            }
+        )
+        lanes = {lane: jungle[f"first_gank_{lane}"] or 0.0 for lane in ("top", "mid", "bot")}
+        lane = max(lanes, key=lanes.get)
+        plays.append(
+            {
+                "kind": "first_gank",
+                "lane": lane,
+                "share": _num(lanes[lane]),
+                "t": _num(jungle["first_gank_p50"], 0),
+                "n": int(jungle["n"]),
+                "low_data": bool(jungle["low_data"]),
+            }
+        )
+    for objective in OBJECTIVES:
+        w = ctx.table("objective_windows").filter(
+            pl.col("team_id") == team_id, pl.col("objective") == objective
+        )
+        if w.height:
+            r = w.row(0, named=True)
+            plays.append(
+                {
+                    "kind": "objective",
+                    "objective": objective,
+                    "t": _num(r["p50"], 0),
+                    "share": _num(r["first_rate"]),
+                    "n": int(r["n"]),
+                    "low_data": bool(r["low_data"]),
+                }
+            )
+    tend = _one(ctx, "team_tendencies", team_id)
+    if tend:
+        n = int(tend["n"])
+        plays.append(
+            {
+                "kind": "snowball",
+                "share": _num(tend["lead_conversion"]),
+                "n": n,
+                "low_data": bool(tend["low_data"]),
+            }
+        )
+        plays.append(
+            {
+                "kind": "comeback",
+                "share": _num(tend["comeback_rate"]),
+                "n": n,
+                "low_data": bool(tend["low_data"]),
+            }
+        )
+        plays.append(
+            {
+                "kind": "early_kills",
+                "value": _num(tend["early_kills_per_game"], 2),
+                "n": n,
+                "low_data": bool(tend["low_data"]),
+            }
+        )
+    return plays
+
+
+def playbook(ctx: Context, team_id: str, patch: str | None = None) -> dict[str, Any]:
+    """The opponent's playbook for the patch window: form, usual picks with items, game plays."""
+    org = org_report(ctx, team_id, patch)  # validates the team and the patch
+    return {
+        "team_id": team_id,
+        "team": org["team"],
+        "patch": patch,
+        "patches": org["patches"],
+        "form": org["record"],
+        "roles": _usual_picks(ctx, team_id, patch),
+        "plays": _plays(ctx, team_id),
+        "signature_picks": org["signature_picks"][:5],
+        "bans": org["bans"],
+    }
+
+
+def _comfort(ctx: Context, player: dict[str, Any] | None, champion: str) -> dict[str, Any]:
+    """Our player's record on the champion, with a High / Medium / Low band."""
+    games, wins = 0, 0
+    if player:
+        rows = ctx.table("player_pools").filter(
+            pl.col("player_id") == player["player_id"], pl.col("champion") == champion
+        )
+        if rows.height:
+            games, wins = int(rows["n"][0]), int(rows["wins"][0])
+    wr = wins / games if games else None
+    level = (
+        "high" if games >= LOW_DATA_N and (wr or 0) >= 0.5 else "medium" if games >= 3 else "low"
+    )
+    return {
+        "player": player["player_name"] if player else None,
+        "games": games,
+        "wins": wins,
+        "win_rate": _num(wr),
+        "level": level,
+        "low_data": games < LOW_DATA_N,
+    }
+
+
+def _answer(
+    ctx: Context, role: str, enemy: str, blocked: set[str], player: dict[str, Any] | None, side: str
+) -> dict[str, Any] | None:
+    """Our best unlocked answer to `enemy` in `role`: from the player's pool first, else anyone."""
+    pool = None
+    if player:
+        pool = (
+            ctx.table("player_pools")
+            .filter(pl.col("player_id") == player["player_id"])["champion"]
+            .to_list()
+        )
+    rows = counter_picks(ctx, role, enemy, sorted(blocked), pool or None, side, top=1)
+    in_pool = bool(rows)
+    if not rows:
+        rows = counter_picks(ctx, role, enemy, sorted(blocked), None, side, top=1)
+    if not rows:
+        return None
+    r = rows[0]
+    return {
+        "champion": r["champion"],
+        "p_win": r["p_win"],
+        "n": r["n"],
+        "low_data": r["low_data"],
+        "in_pool": in_pool,
+    }
+
+
+def draft_score(
+    ctx: Context,
+    our_team: str,
+    their_team: str,
+    side: str,
+    ours: list[dict[str, str]],
+    theirs: list[dict[str, str]],
+    series_picks: list[list[str]],
+    patch: str | None = None,
+) -> dict[str, Any]:
+    """Live score of the current (possibly partial) draft."""
+    ctx.check_team(our_team)
+    ctx.check_team(their_team)
+    for p in [*ours, *theirs]:
+        ctx.check_champion(p["champion"])
+    if patch is not None and patch not in org_report(ctx, their_team)["patches"]:
+        raise AdviceError(
+            "UNKNOWN_PATCH", f"{ctx.team_names[their_team]} played no games on patch {patch}"
+        )
+    our_by_role = {p["role"]: p["champion"] for p in ours}
+    their_by_role = {p["role"]: p["champion"] for p in theirs}
+    locked = {c for game in series_picks for c in game}
+    blocked = locked | set(our_by_role.values()) | set(their_by_role.values())
+    our_roster = roster(ctx, our_team)
+    likely = {
+        r["role"]: r["champions"][0]["champion"]
+        for r in _usual_picks(ctx, their_team, patch)
+        if r["champions"]
+    }
+
+    start_wp = float(ctx.engine.m1.predict(state_vector(0, side).reshape(1, -1))[0])
+    rows, lane_wins = [], []
+    covered = 0
+    enemy_count = 0
+    for role in ROLES:
+        ours_c, theirs_c = our_by_role.get(role), their_by_role.get(role)
+        lane = lane_report(ctx, role, ours_c, theirs_c, side) if ours_c and theirs_c else None
+        if lane:
+            lane_wins.append(lane["p_win"])
+        enemy = theirs_c or (likely.get(role) if likely.get(role) not in blocked else None)
+        answer = _answer(ctx, role, enemy, blocked, our_roster.get(role), side) if enemy else None
+        if theirs_c:
+            enemy_count += 1
+            if answer and answer["p_win"] >= COVER_P_WIN and not answer["low_data"]:
+                covered += 1
+        rows.append(
+            {
+                "role": role,
+                "ours": ours_c,
+                "theirs": theirs_c,
+                "expected_enemy": None if theirs_c else enemy,
+                "lane": {"p_win": lane["p_win"], "n": lane["n"], "low_data": lane["low_data"]}
+                if lane
+                else None,
+                "comfort": _comfort(ctx, our_roster.get(role), ours_c) if ours_c else None,
+                "answer": answer,
+            }
+        )
+    lane_edge = sum(p - 0.5 for p in lane_wins) / len(lane_wins) if lane_wins else 0.0
+    comforts = [r["comfort"] for r in rows if r["comfort"]]
+    comfort_score = (
+        sum(min(c["games"], COMFORT_FULL_GAMES) / COMFORT_FULL_GAMES for c in comforts)
+        / len(comforts)
+        if comforts
+        else None
+    )
+    return {
+        "overall": {
+            "win_chance": round(start_wp + lane_edge, 4),
+            "start_wp": round(start_wp, 4),
+            "lane_edge": round(lane_edge, 4),
+            "n_lanes": len(lane_wins),
+            "basis": "M1 at 0:00 on this side plus the mean lane edge of paired lanes"
+            " (same as Match Prep)",
+        },
+        "lanes": {
+            "mean_p_win": round(sum(lane_wins) / len(lane_wins), 4) if lane_wins else None,
+            "n": len(lane_wins),
+        },
+        "comfort": {"score": _num(comfort_score), "n": len(comforts)},
+        "coverage": {
+            "score": round(covered / enemy_count, 4) if enemy_count else None,
+            "covered": covered,
+            "n": enemy_count,
+        },
+        "roles": rows,
+    }

@@ -4,6 +4,9 @@ import { N } from "../components/ui/N";
 import type { SetupState } from "../components/Setup";
 import { ChampionPicker } from "../components/draft/ChampionPicker";
 import { DraftOptions } from "../components/draft/DraftOptions";
+import { DraftScope } from "../components/draft/DraftScope";
+import { DraftScore } from "../components/draft/DraftScore";
+import { Playbook } from "../components/draft/Playbook";
 import { DraftSlots } from "../components/draft/DraftSlots";
 import { SeriesGrid } from "../components/draft/SeriesGrid";
 import { assignRoles, bansOf, emptyDraft, type GameDraft, isComplete, lockedBy, nextEmpty, ORDER, ownerOf,
@@ -95,8 +98,21 @@ export function DraftBoardScreen({ meta, setup, onSetup, onOpenPrep }: DraftBoar
   const seriesOver = series.length >= setup.bestOf;
   const enemyKnown = theirPicks.some((p) => p.role === optRole);
 
+  // Step 1 (D-104): nothing else shows until an opponent and patch have been analysed.
+  const scope = setup.draftScope;
+  const scopePatch = scope && scope.team === setup.theirTeam ? scope.patch : null;
+  const scopeCard = (
+    <DraftScope meta={meta} team={setup.theirTeam} scope={scope ? { team: setup.theirTeam, patch: scopePatch } : null}
+      onAnalyse={(team, patch) => onSetup({ ...setup, theirTeam: team, draftScope: { team, patch } })} />
+  );
+  if (!scope) return scopeCard;
+
   return (
     <>
+      {scopeCard}
+      <Playbook team={setup.theirTeam} patch={scopePatch} />
+      <DraftScore ourTeam={setup.ourTeam} theirTeam={setup.theirTeam} patch={scopePatch} draft={draft}
+        seriesPicks={setup.seriesPicks} byRole={byRole} />
       {error && <div className="error" role="alert">{error}</div>}
       <SeriesGrid series={series} bestOf={setup.bestOf} gameNumber={setup.gameNumber} ourName={ourName} theirName={theirName} onResult={setResult} onRemoveLast={reopenLast} />
       {seriesOver ? <section className="panel"><p className="meta">All {setup.bestOf} games of the series are drafted. Reopen the last game to edit it.</p></section> : (

@@ -66,3 +66,37 @@
 .pp .c .chip-img { width: 24px; height: 24px; border-width: 1px; border-radius: 50%; }
 button.link { font-size: 11px; background: none; border: 0; color: var(--us); padding: 0; text-decoration: underline; }
 @media (max-width: 1180px) { .db-live, .db-opts { grid-template-columns: minmax(0, 1fr); } }
+
+/* Draft analysis (D-104) */
+.scope-card .scope-pick { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 8px; }
+.scope-card p { margin: 0; max-width: 70ch; }
+.scope-line { display: flex; align-items: center; gap: 12px; }
+.scope-line b { font: 700 18px var(--f-display); letter-spacing: 0.02em; }
+.pb-form { margin-bottom: 14px; }
+.pb-cols { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 20px; }
+.pb-role { display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: 10px; align-items: start; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.pb-role .rl { font: 700 12px var(--f-display); letter-spacing: 0.08em; color: var(--muted); display: grid; gap: 2px; }
+.pb-role .rl small { font: 500 12px var(--f-body); letter-spacing: 0; color: var(--fg); }
+.pb-champs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.pb-champ { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 6px; border-radius: 8px; background: var(--panel-2); border: 1px solid var(--line); }
+.pb-champ b { display: block; font-weight: 600; font-size: 13px; }
+.pb-champ .meta { display: block; }
+.pb-items { display: flex; gap: 3px; margin-top: 3px; }
+.pb-items .it { width: 20px; height: 20px; }
+.pb-plays { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 8px; font-size: 13px; }
+.ds-top { display: grid; grid-template-columns: minmax(260px, 1.3fr) repeat(3, minmax(0, 1fr)); gap: 14px; align-items: stretch; margin-bottom: 12px; }
+.ds-overall, .ds-meter { background: var(--panel-2); border: 1px solid var(--line); border-radius: 9px; padding: 12px; display: grid; gap: 6px; align-content: start; }
+.ds-overall .big { font: 700 40px/1 var(--f-display); }
+.ds-meter .v { font: 700 24px/1 var(--f-display); }
+.ds-meter .meter i { background: var(--us); }
+.ds-row { display: grid; grid-template-columns: 70px repeat(3, minmax(0, 1fr)); gap: 12px; align-items: center; padding: 7px 4px; border-bottom: 1px solid var(--line); }
+.ds-row.head { font: 600 11px/1 var(--f-display); letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); }
+.ds-row .rl { font: 700 12px var(--f-display); letter-spacing: 0.08em; color: var(--muted); }
+.ds-cell { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.ds-cell .chip-img { width: 30px; height: 30px; }
+.ds-cell .num.win { color: var(--good); }
+.ds-cell .num.loss { color: var(--bad); }
+.chip-level { font: 600 10px/1 var(--f-mono); padding: 3px 6px; border-radius: 99px; border: 1px solid var(--line); background: var(--panel-2); }
+.chip-level.high { color: var(--good); border-color: color-mix(in srgb, var(--good) 45%, transparent); }
+.chip-level.medium { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 45%, transparent); }
+.chip-level.low { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 45%, transparent); }

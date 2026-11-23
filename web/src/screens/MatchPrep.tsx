@@ -31,7 +31,7 @@ export function defaultSetup(meta: Meta): SetupState {
   }));
   return { ourTeam: String(teams[0]?.team_id ?? ""), theirTeam: String(teams[1]?.team_id ?? ""), side: "blue",
     gameNumber: 1, ours: pick(0), theirs: pick(1), seriesPicks: [], series: [], draft: emptyDraft("blue"), bestOf: 5,
-    orgTeam: String(teams[1]?.team_id ?? "") };
+    orgTeam: String(teams[1]?.team_id ?? ""), draftScope: null };
 }
 
 function loadSetup(meta: Meta): SetupState {

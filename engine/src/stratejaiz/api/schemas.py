@@ -505,6 +505,127 @@ class MatchupDetailOut(BaseModel):
     their_champions: list[MatchupChampion]
 
 
+class BuildPath(BaseModel):
+    items: list[str]
+    n: int
+    low_data: bool
+
+
+class UsualPick(BaseModel):
+    champion: str
+    picks: int
+    wins: int
+    shrunk_wr: float | None
+    edge: float | None
+    low_data: bool
+    build: BuildPath | None
+
+
+class RolePicks(BaseModel):
+    role: str
+    player: str | None
+    player_games: int
+    champions: list[UsualPick]
+
+
+class Play(BaseModel):
+    """One fact for "Possible game plays"; the client renders it as a fixed sentence by `kind`."""
+
+    kind: str
+    n: int
+    low_data: bool
+    side: str | None = None
+    lane: str | None = None
+    objective: str | None = None
+    path: str | None = None
+    share: float | None = None
+    t: float | None = None
+    value: float | None = None
+
+
+class PlaybookOut(BaseModel):
+    team_id: str
+    team: str
+    patch: str | None
+    patches: list[str]
+    form: OrgSummary
+    roles: list[RolePicks]
+    plays: list[Play]
+    signature_picks: list[TeamChampionRow]
+    bans: list[OrgChampion]
+
+
+class DraftScoreRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    our_team: str = Field(min_length=1, max_length=20)
+    their_team: str = Field(min_length=1, max_length=20)
+    side: Side = "blue"
+    ours: list[Pick] = Field(default_factory=list, max_length=5)
+    theirs: list[Pick] = Field(default_factory=list, max_length=5)
+    series_picks: list[list[str]] = Field(default_factory=list, max_length=4)
+    patch: str | None = Field(default=None, max_length=10)
+
+
+class LaneScore(BaseModel):
+    p_win: float
+    n: int
+    low_data: bool
+
+
+class Comfort(BaseModel):
+    player: str | None
+    games: int
+    wins: int
+    win_rate: float | None
+    level: Literal["high", "medium", "low"]
+    low_data: bool
+
+
+class Answer(BaseModel):
+    champion: str
+    p_win: float
+    n: int
+    low_data: bool
+    in_pool: bool
+
+
+class RoleScore(BaseModel):
+    role: str
+    ours: str | None
+    theirs: str | None
+    expected_enemy: str | None
+    lane: LaneScore | None
+    comfort: Comfort | None
+    answer: Answer | None
+
+
+class OverallScore(BaseModel):
+    win_chance: float
+    start_wp: float
+    lane_edge: float
+    n_lanes: int
+    basis: str
+
+
+class ScorePart(BaseModel):
+    score: float | None
+    n: int
+    covered: int | None = None
+
+
+class LanesPart(BaseModel):
+    mean_p_win: float | None
+    n: int
+
+
+class DraftScoreOut(BaseModel):
+    overall: OverallScore
+    lanes: LanesPart
+    comfort: ScorePart
+    coverage: ScorePart
+    roles: list[RoleScore]
+
+
 class ChampionStatsOut(BaseModel):
     games: int
     patch: str | None

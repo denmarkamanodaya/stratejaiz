@@ -24,6 +24,8 @@ by **Jan 11**. Rules summary: [`docs/05-rules-and-judging.md`](docs/05-rules-and
 
 ## Next step
 
+**2026-11-23 Draft analysis (D-104).** Draft now starts with opponent + patch, then playbook (usual picks with items, game plays), live draft score (win-chance estimate, lanes, comfort, counter coverage) and the existing board. 126 tests, e2e 26/26.
+
 **2026-11-23 Orgs (D-103).** Scout → Orgs: org-first dossier with W-L, patch filter, roster, form and full head-to-head (aggregates); Champs is now the first screen. 123 tests, e2e 24/24.
 
 **2026-11-23 Interface cleanup done (D-102).** Desktop only; map/habits layout, clustered timeline markers (0 overlaps, was 20), draft series/side controls in the lineup drawer, Champions row fix. Regression in Chrome (draft flow, scrub with no timeline requests, marker jump) and gates green: 120 tests, e2e 22/22.

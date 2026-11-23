@@ -556,3 +556,87 @@ def test_matchup_detail_champions_never_exceed_the_matchup_games(real_app):
     assert all(
         c["picks"] <= opp["games"] for c in detail["our_champions"] + detail["their_champions"]
     )
+
+
+@pytest.mark.skipif(not HAS_MODELS, reason="var/ artefacts not built")
+def test_draft_playbook_has_usual_picks_with_items_and_every_play_carries_n(real_app):
+    app, _, (_, b) = real_app
+
+    status, _, raw = call(app, "GET", f"/v1/draft/playbook?team={b}")
+    pb = json.loads(raw)
+    patch = pb["patches"][0]
+    one = json.loads(call(app, "GET", f"/v1/draft/playbook?team={b}&patch={patch}")[2])
+
+    assert status == 200
+    assert [r["role"] for r in pb["roles"]] == ["top", "jungle", "mid", "bot", "support"]
+    assert all(
+        len(r["champions"]) <= 3 and all("picks" in c for c in r["champions"]) for r in pb["roles"]
+    )
+    assert all("n" in p and "low_data" in p for p in pb["plays"])
+    assert one["form"]["games"] < pb["form"]["games"]
+
+
+@pytest.mark.skipif(not HAS_MODELS, reason="var/ artefacts not built")
+def test_draft_score_matches_match_prep_and_never_answers_with_locked_champions(real_app):
+    app, ctx, (a, b) = real_app
+    ours, theirs = _real_comps(ctx)
+    locked_answer = json.loads(
+        call(
+            app,
+            "POST",
+            "/v1/draft/score",
+            {"our_team": a, "their_team": b, "ours": ours[:2], "theirs": theirs[:2]},
+        )[2]
+    )["roles"][0]["answer"]["champion"]
+
+    full = json.loads(
+        call(
+            app,
+            "POST",
+            "/v1/draft/score",
+            {"our_team": a, "their_team": b, "ours": ours, "theirs": theirs},
+        )[2]
+    )
+    prep = json.loads(
+        call(
+            app,
+            "POST",
+            "/v1/match/prep",
+            {"our_team": a, "their_team": b, "ours": ours, "theirs": theirs},
+        )[2]
+    )
+    empty = json.loads(call(app, "POST", "/v1/draft/score", {"our_team": a, "their_team": b})[2])
+    locked = json.loads(
+        call(
+            app,
+            "POST",
+            "/v1/draft/score",
+            {
+                "our_team": a,
+                "their_team": b,
+                "ours": ours[:2],
+                "theirs": theirs[:2],
+                "series_picks": [[locked_answer]],
+            },
+        )[2]
+    )
+
+    verdict = prep["verdict"]
+    assert full["overall"]["win_chance"] == pytest.approx(
+        verdict["start_wp"] + verdict["lane_edge"], abs=1e-3
+    )
+    assert empty["overall"]["n_lanes"] == 0 and empty["coverage"]["n"] == 0
+    assert empty["overall"]["win_chance"] == empty["overall"]["start_wp"]
+    answers = {r["answer"]["champion"] for r in locked["roles"] if r["answer"]}
+    assert locked_answer not in answers
+    for r in full["roles"]:
+        c = r["comfort"]
+        if c:
+            band = (
+                "high"
+                if c["games"] >= 10 and (c["win_rate"] or 0) >= 0.5
+                else "medium"
+                if c["games"] >= 3
+                else "low"
+            )
+            assert c["level"] == band

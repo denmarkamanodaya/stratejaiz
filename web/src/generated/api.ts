@@ -72,6 +72,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/draft/playbook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Draft Playbook */
+        get: operations["draft_playbook_v1_draft_playbook_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/draft/score": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Draft Score */
+        post: operations["draft_score_v1_draft_score_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/export/draft.{fmt}": {
         parameters: {
             query?: never;
@@ -297,6 +331,19 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** Answer */
+        Answer: {
+            /** Champion */
+            champion: string;
+            /** In Pool */
+            in_pool: boolean;
+            /** Low Data */
+            low_data: boolean;
+            /** N */
+            n: number;
+            /** P Win */
+            p_win: number;
+        };
         /** BanOption */
         BanOption: {
             /** Base Wr */
@@ -353,6 +400,15 @@ export interface components {
             /** Situational */
             situational: components["schemas"]["SituationalItem"][];
         };
+        /** BuildPath */
+        BuildPath: {
+            /** Items */
+            items: string[];
+            /** Low Data */
+            low_data: boolean;
+            /** N */
+            n: number;
+        };
         /** ChampionRow */
         ChampionRow: {
             /** Ban Rate */
@@ -403,6 +459,24 @@ export interface components {
             patch: string | null;
             /** Rows */
             rows: components["schemas"]["TeamChampionRow"][];
+        };
+        /** Comfort */
+        Comfort: {
+            /** Games */
+            games: number;
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "high" | "medium" | "low";
+            /** Low Data */
+            low_data: boolean;
+            /** Player */
+            player: string | null;
+            /** Win Rate */
+            win_rate: number | null;
+            /** Wins */
+            wins: number;
         };
         /** ComfortPick */
         ComfortPick: {
@@ -584,6 +658,36 @@ export interface components {
             /** Their Team */
             their_team: string;
         };
+        /** DraftScoreOut */
+        DraftScoreOut: {
+            comfort: components["schemas"]["ScorePart"];
+            coverage: components["schemas"]["ScorePart"];
+            lanes: components["schemas"]["LanesPart"];
+            overall: components["schemas"]["OverallScore"];
+            /** Roles */
+            roles: components["schemas"]["RoleScore"][];
+        };
+        /** DraftScoreRequest */
+        DraftScoreRequest: {
+            /** Our Team */
+            our_team: string;
+            /** Ours */
+            ours?: components["schemas"]["Pick"][];
+            /** Patch */
+            patch?: string | null;
+            /** Series Picks */
+            series_picks?: string[][];
+            /**
+             * Side
+             * @default blue
+             * @enum {string}
+             */
+            side: "blue" | "red";
+            /** Their Team */
+            their_team: string;
+            /** Theirs */
+            theirs?: components["schemas"]["Pick"][];
+        };
         /** Frame */
         Frame: {
             enemy_jungler: components["schemas"]["Jungler"] | null;
@@ -673,6 +777,22 @@ export interface components {
             source: string;
             /** Theirs */
             theirs: string;
+        };
+        /** LaneScore */
+        LaneScore: {
+            /** Low Data */
+            low_data: boolean;
+            /** N */
+            n: number;
+            /** P Win */
+            p_win: number;
+        };
+        /** LanesPart */
+        LanesPart: {
+            /** Mean P Win */
+            mean_p_win: number | null;
+            /** N */
+            n: number;
         };
         /** LineOut */
         LineOut: {
@@ -970,6 +1090,19 @@ export interface components {
             role: "top" | "jungle" | "mid" | "bot" | "support";
             safe_line: components["schemas"]["SafeLine"] | null;
         };
+        /** OverallScore */
+        OverallScore: {
+            /** Basis */
+            basis: string;
+            /** Lane Edge */
+            lane_edge: number;
+            /** N Lanes */
+            n_lanes: number;
+            /** Start Wp */
+            start_wp: number;
+            /** Win Chance */
+            win_chance: number;
+        };
         /** PatchSplit */
         PatchSplit: {
             /** Games */
@@ -1030,6 +1163,52 @@ export interface components {
             /** Their Team */
             their_team: string;
         };
+        /**
+         * Play
+         * @description One fact for "Possible game plays"; the client renders it as a fixed sentence by `kind`.
+         */
+        Play: {
+            /** Kind */
+            kind: string;
+            /** Lane */
+            lane?: string | null;
+            /** Low Data */
+            low_data: boolean;
+            /** N */
+            n: number;
+            /** Objective */
+            objective?: string | null;
+            /** Path */
+            path?: string | null;
+            /** Share */
+            share?: number | null;
+            /** Side */
+            side?: string | null;
+            /** T */
+            t?: number | null;
+            /** Value */
+            value?: number | null;
+        };
+        /** PlaybookOut */
+        PlaybookOut: {
+            /** Bans */
+            bans: components["schemas"]["OrgChampion"][];
+            form: components["schemas"]["OrgSummary"];
+            /** Patch */
+            patch: string | null;
+            /** Patches */
+            patches: string[];
+            /** Plays */
+            plays: components["schemas"]["Play"][];
+            /** Roles */
+            roles: components["schemas"]["RolePicks"][];
+            /** Signature Picks */
+            signature_picks: components["schemas"]["TeamChampionRow"][];
+            /** Team */
+            team: string;
+            /** Team Id */
+            team_id: string;
+        };
         /** PlayerComfort */
         PlayerComfort: {
             /** Comfort */
@@ -1081,6 +1260,31 @@ export interface components {
             /** P */
             p: number;
         };
+        /** RolePicks */
+        RolePicks: {
+            /** Champions */
+            champions: components["schemas"]["UsualPick"][];
+            /** Player */
+            player: string | null;
+            /** Player Games */
+            player_games: number;
+            /** Role */
+            role: string;
+        };
+        /** RoleScore */
+        RoleScore: {
+            answer: components["schemas"]["Answer"] | null;
+            comfort: components["schemas"]["Comfort"] | null;
+            /** Expected Enemy */
+            expected_enemy: string | null;
+            lane: components["schemas"]["LaneScore"] | null;
+            /** Ours */
+            ours: string | null;
+            /** Role */
+            role: string;
+            /** Theirs */
+            theirs: string | null;
+        };
         /** SafeLine */
         SafeLine: {
             /** Depth */
@@ -1091,6 +1295,15 @@ export interface components {
             n: number;
             /** Share Of Deaths Past Line */
             share_of_deaths_past_line: number;
+        };
+        /** ScorePart */
+        ScorePart: {
+            /** Covered */
+            covered?: number | null;
+            /** N */
+            n: number;
+            /** Score */
+            score: number | null;
         };
         /** ScoutRequest */
         ScoutRequest: {
@@ -1296,6 +1509,22 @@ export interface components {
             /** Theirs */
             theirs: components["schemas"]["Pick"][];
         };
+        /** UsualPick */
+        UsualPick: {
+            build: components["schemas"]["BuildPath"] | null;
+            /** Champion */
+            champion: string;
+            /** Edge */
+            edge: number | null;
+            /** Low Data */
+            low_data: boolean;
+            /** Picks */
+            picks: number;
+            /** Shrunk Wr */
+            shrunk_wr: number | null;
+            /** Wins */
+            wins: number;
+        };
         /** ValidationError */
         ValidationError: {
             /** Context */
@@ -1455,6 +1684,71 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DraftBoardOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    draft_playbook_v1_draft_playbook_get: {
+        parameters: {
+            query: {
+                team: string;
+                patch?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlaybookOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    draft_score_v1_draft_score_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DraftScoreRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftScoreOut"];
                 };
             };
             /** @description Validation Error */

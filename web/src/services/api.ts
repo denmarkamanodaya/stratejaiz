@@ -15,6 +15,8 @@ export type Role = Pick["role"];
 
 export type ChampionStats = S["ChampionStatsOut"];
 export type Org = S["OrgOut"];
+export type Playbook = S["PlaybookOut"];
+export type DraftScore = S["DraftScoreOut"];
 export type MatchupDetail = S["MatchupDetailOut"];
 export type ChampionRow = S["ChampionRow"];
 export type ChampionTeams = S["ChampionTeamsOut"];
@@ -60,6 +62,9 @@ async function request<T>(method: "GET" | "POST", path: string, body?: unknown, 
 
 export const api = {
   meta: (signal?: AbortSignal) => request<Meta>("GET", "/v1/meta", undefined, signal),
+  playbook: (team: string, patch: string | null, signal?: AbortSignal) =>
+    request<Playbook>("GET", `/v1/draft/playbook?${new URLSearchParams(patch ? { team, patch } : { team }).toString()}`, undefined, signal),
+  draftScore: (body: S["DraftScoreRequest"], signal?: AbortSignal) => request<DraftScore>("POST", "/v1/draft/score", body, signal),
   org: (teamId: string, patch: string | null, signal?: AbortSignal) =>
     request<Org>("GET", `/v1/orgs/${encodeURIComponent(teamId)}${patch ? `?${new URLSearchParams({ patch }).toString()}` : ""}`, undefined, signal),
   orgMatchup: (teamId: string, oppId: string, patch: string | null, signal?: AbortSignal) =>

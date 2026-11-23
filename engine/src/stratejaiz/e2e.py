@@ -176,6 +176,19 @@ def run_checks(client: Client, password: str | None, auth_on: bool) -> list[Chec
         {"our_team": a, "their_team": b, "t": 900, "overrides": {"gold_diff": 1500}},
     )
     record("scout", "POST", "/v1/scout", {"team": b})
+    record(
+        "draft playbook",
+        "GET",
+        f"/v1/draft/playbook?team={b}",
+        validate=lambda p: None if len(p["roles"]) == 5 else "missing roles",
+    )
+    record(
+        "draft score",
+        "POST",
+        "/v1/draft/score",
+        {"our_team": a, "their_team": b, "ours": ours, "theirs": theirs},
+        validate=lambda s: None if s["overall"]["n_lanes"] == 5 else "lanes not paired",
+    )
     org = record(
         "orgs",
         "GET",

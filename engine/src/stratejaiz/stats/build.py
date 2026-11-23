@@ -156,6 +156,7 @@ def finalise(suff: dict[str, pl.DataFrame], s: Silver, ref_patch: str) -> dict[s
     )
     g["org_rosters"] = meta.org_rosters_table(s.games, s.participants)
     g["h2h_champions"] = meta.h2h_champions_table(s.games, s.participants)
+    g["team_role_champions"] = meta.team_role_champions_table(s.games, s.participants)
     return g
 
 

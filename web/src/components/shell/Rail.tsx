@@ -3,8 +3,8 @@ import { Icon, type IconName } from "../ui/Icon";
 export const SCREENS = [
   { key: "champions", label: "Champs", title: "Champions" },
   { key: "orgs", label: "Orgs", title: "Orgs" },
-  { key: "prep", label: "Prep", title: "Match Prep" },
   { key: "draft", label: "Draft", title: "Draft Board" },
+  { key: "prep", label: "Prep", title: "Match Prep" },
   { key: "counters", label: "Counter", title: "Counters" },
   { key: "review", label: "Review", title: "Turnaround" },
 ] as const;

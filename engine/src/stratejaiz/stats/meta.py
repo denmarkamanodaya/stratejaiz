@@ -244,3 +244,15 @@ def h2h_champions_table(games: pl.DataFrame, participants: pl.DataFrame) -> pl.D
         )
         .sort("team_id", "opp_id", "patch", "champion")
     )
+
+
+def team_role_champions_table(games: pl.DataFrame, participants: pl.DataFrame) -> pl.DataFrame:
+    """Per team, patch, role and champion: picks and wins (Draft playbook usual picks, D-104)."""
+    return (
+        participants.join(games.select("game_id", "patch"), on="game_id")
+        .group_by("team_id", "patch", "role", "champion")
+        .agg(
+            pl.len().cast(pl.Int64).alias("picks"), pl.col("won").cast(pl.Int64).sum().alias("wins")
+        )
+        .sort("team_id", "patch", "role", "champion")
+    )
