@@ -24,7 +24,7 @@ by **Jan 11**. Rules summary: [`docs/05-rules-and-judging.md`](docs/05-rules-and
 
 ## Next step
 
-**Next (2026-11-23, owner):** further owner-led refinements (the owner plans to revisit the score computation), then PA (Turnaround). AWS deploy waits on the owner's profile and `.env` secrets; JetBrains evidence still needs real Junie / AI Assistant tasks (D-99). Work through D-118 is pushed; D-119 (player duels), D-120 (legend drawer) and D-121 (Prep Studio) are built locally, not yet committed. Next from the audit: stage/recency filter; then PA.
+**Next (2026-11-23, owner):** further owner-led refinements (the owner plans to revisit the score computation), then PA (Turnaround). AWS deploy waits on the owner's profile and `.env` secrets; JetBrains evidence still needs real Junie / AI Assistant tasks (D-99). Work through D-118 is pushed; All work through D-121 is pushed. Next from the audit: stage/recency filter; then PA.
 
 **2026-11-23 Prep Studio (D-121).** Four calm pages (Brief, Game story, Lanes, Objectives & map), one main visual each, with animations; replaces D-120's tabs. 149 tests, e2e 35/35.
 
