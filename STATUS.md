@@ -15,7 +15,7 @@ by **Jan 11**. Rules summary: [`docs/05-rules-and-judging.md`](docs/05-rules-and
 | P5 | Training (the brain: M1–M5, M7) | Dec 12–20 | Done 2026-11-23 (commit `1cefa35`, pushed); M1 at 3.1% accepted (D-76) | [phase-5](docs/phases/phase-5-training.md) |
 | P6 | Planner (chess-engine search) | Dec 21–27 | Done 2026-11-23 (commit `0e687e9`, pushed) | [phase-6](docs/phases/phase-6-planner.md) |
 | P7 | Advice engine + API (Match Prep) | Dec 28–Jan 1 | Built 2026-11-23; first deploy waits for the owner | [phase-7](docs/phases/phase-7-advice-api.md) |
-| P8 | SPA (complete product flow) | Jan 2–5 (mock **approved 2026-11-21**) | In progress 2026-11-23: runs locally | [phase-8](docs/phases/phase-8-spa.md) |
+| P8 | SPA (complete product flow) | Jan 2–5 (mock **approved 2026-11-21**) | Done 2026-11-23 (local + Docker image e2e 20/20, Chrome click-through); visual redesign moves to PU | [phase-8](docs/phases/phase-8-spa.md) |
 | P9 | Claude game plan | Jan 6–7 | Planned | [phase-9](docs/phases/phase-9-claude-plan.md) |
 | P10 | Eval, demo, submission | Jan 8–11 (Jan 12 buffer; closes 11:00 PT) | Planned | [phase-10](docs/phases/phase-10-eval-submit.md) |
 | PA | Ad-hoc ingest + review + **Turnaround** (lost game → revised plan; hosted app; parallel teammate) | Dec 30–Jan 5 | Planned | [phase-a](docs/phases/phase-a-adhoc-review.md) |
@@ -23,6 +23,8 @@ by **Jan 11**. Rules summary: [`docs/05-rules-and-judging.md`](docs/05-rules-and
 | PU | Coach Board UI redesign (U1–U6; UI only, mock approved 2026-11-23, D-97) | Jan 2–7 (parallel with P9) | Planned | [phase-u](docs/phases/phase-u-ui-redesign.md) |
 
 ## Next step
+
+**2026-11-23 P8 done.** Chrome click-through passed: draft game 1 -> Finish (10 locks) -> game 2 -> Send to Match Prep; enemy change recomputes in ~0.23 s (150 ms debounce + 72 ms request); scrubbing 0:00-35:00 sends no timeline/prep requests (decision options fetch once per decision point, cached); override, Export .md, Counters with locks, Scouting exports all 200. Two handoff bugs fixed (role order, off-meta champion in Setup). Deploy bundle 38 MB, 520 PNGs, no raw data; `scripts/e2e-image.sh` 20/20. Screenshots in `docs/screenshots/`. Open: override curve semantics and prep export game number (LEARNING.md). Next: PU U1 in Junie (owner), Claude reviews.
 
 **2026-11-23 Draft Board built (D-96):** approved mock implemented; 112 tests, ruff, `npm run build`, `stratejaiz e2e --spawn` 19/19 green; Chrome click-through: game 1 drafted (20 slots) -> Finish game locks 10 -> game 2 drafted with locked champions disabled -> Send draft to Match Prep fills both comps and computes. Next: full click-through with screenshots + GIF (scrub, options, override, exports), `scripts/e2e-image.sh`.
 

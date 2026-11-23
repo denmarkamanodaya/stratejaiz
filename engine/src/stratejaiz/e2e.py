@@ -113,6 +113,7 @@ def run_checks(client: Client, password: str | None, auth_on: bool) -> list[Chec
     meta = record("meta", "GET", "/v1/meta")
     if not meta:
         return checks
+    record("minimap image", "GET", "/dd/" + meta["minimap"])
     teams = sorted(meta["teams"], key=lambda t: t["games"], reverse=True)
     a, b = teams[0]["team_id"], teams[1]["team_id"]
     champs = meta["champions"]

@@ -72,7 +72,7 @@ export function primaryRole(champion: string, byRole: Record<string, string[]>):
 
 /**
  * Gives every pick a distinct role: explicit roles first, then each remaining champion takes the
- * free role where it ranks highest. At most five picks.
+ * free role where it ranks highest. At most five picks; returned in role order (top to support).
  */
 export function assignRoles(slots: Slot[], byRole: Record<string, string[]>): Pick[] {
   const out: Pick[] = [];
@@ -90,5 +90,5 @@ export function assignRoles(slots: Slot[], byRole: Record<string, string[]>): Pi
     out.push({ role, champion: s.champion });
     taken.add(role);
   }
-  return out;
+  return out.sort((a, b) => ROLES.indexOf(a.role) - ROLES.indexOf(b.role));
 }

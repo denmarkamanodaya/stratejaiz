@@ -42,7 +42,9 @@ function TeamSlots({ label, cls, teamId, picks, meta, locked, onTeam, onPick }: 
       <div className="slots">
         {ROLES.map((role) => {
           const pick = picks.find((p) => p.role === role);
-          const options = meta.champions[role] ?? [];
+          // A drafted champion may be off-meta for this role (fewer than 3 pro games): keep it listed.
+          const listed = meta.champions[role] ?? [];
+          const options = pick?.champion && !listed.includes(pick.champion) ? [pick.champion, ...listed] : listed;
           return (
             <span className="slot" key={role}>
               <b>{ROLE_LABEL[role]}</b>
