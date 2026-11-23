@@ -43,7 +43,7 @@
 .sig b svg.i { width: 13px; height: 13px; color: var(--muted); }
 .ban .trec { justify-content: center; }
 .champ-row.open { background: var(--us-soft); }
-.champ-row { cursor: pointer; border: 0; background: none; width: 100%; text-align: left; color: inherit; font: inherit; }
+.champ-row { cursor: pointer; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; width: 100%; text-align: left; color: inherit; font: inherit; }
 .champ-teams { padding: 6px 8px 14px 98px; display: grid; gap: 4px; border-bottom: 1px solid var(--line); }
 .tteam { display: grid; grid-template-columns: minmax(140px, 220px) minmax(0, 1fr) 140px; gap: 12px; align-items: center; padding: 4px 0; }
 .tteam .tug { background: var(--line); position: relative; }

@@ -14,6 +14,8 @@ import { OrgsScreen } from "./screens/Orgs";
 import { ApiError, api, type Meta } from "./services/api";
 
 const SHOW_N_KEY = "stratejaiz.showN";
+/** Screens that are about all pro play, not the current matchup, so they skip the matchup strip. */
+const SCREENS_WITHOUT_STRIP = new Set<Screen>(["champions", "orgs"]);
 
 const LEGACY: Record<string, Screen> = { scout: "orgs" }; // old bookmarks keep working
 
@@ -83,7 +85,7 @@ export function App() {
           </div>
           {error && <div className="error" role="alert">Could not reach the engine: {error}</div>}
           {!meta && !error && <div className="panel skeleton">Loading teams and champions…</div>}
-          {meta && setup && screen !== "orgs" && <MatchupStrip meta={meta} setup={setup} onSetup={setSetup} />}
+          {meta && setup && !SCREENS_WITHOUT_STRIP.has(screen) && <MatchupStrip meta={meta} setup={setup} onSetup={setSetup} />}
           {meta && setup && screen === "prep" && <MatchPrepScreen meta={meta} setup={setup} />}
           {meta && setup && screen === "draft" && (
             <DraftBoardScreen meta={meta} setup={setup} onSetup={setSetup} onOpenPrep={() => { window.location.hash = "prep"; }} />
