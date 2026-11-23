@@ -7,7 +7,7 @@ import { N } from "../ui/N";
 import { ChampionGrid } from "./ChampionPicker";
 
 /** One suggested champion with its headline number, n and the reason behind it. */
-export interface Suggestion { champion: string; metric: string; n: number; lowData: boolean; reason: string }
+export interface Suggestion { champion: string; metric: string; n: number; lowData: boolean; reason: string; detail?: React.ReactNode }
 
 interface RolePickerProps {
   side: "ours" | "theirs";
@@ -60,7 +60,7 @@ export function RolePicker({ side, role, current, suggestions, canAdd, champions
                   <Portrait name={s.champion} side={side === "ours" ? "us" : "them"} />
                   <b>{s.champion}</b><span className="num">{s.metric}</span><N n={s.n} lowData={s.lowData} />
                 </button>
-                <InfoTip text={s.reason} label={`Why ${s.champion}`} />
+                {s.detail ? <InfoTip wide label={`Why ${s.champion}`}>{s.detail}</InfoTip> : <InfoTip text={s.reason} label={`Why ${s.champion}`} />}
               </div>
             ))}
           </div>

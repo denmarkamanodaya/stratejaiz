@@ -110,7 +110,7 @@ button.link { font-size: 11px; background: none; border: 0; color: var(--us); pa
 .ds-pen { margin-left: auto; color: var(--muted); opacity: 0; font-size: 12px; }
 .ds-edit:hover .ds-pen, .ds-edit:focus-visible .ds-pen { opacity: 1; }
 .role-picker { position: absolute; z-index: 30; left: 70px; right: 0; top: calc(100% - 2px); background: var(--panel); border: 1px solid var(--line);
-  border-radius: 10px; padding: 12px; display: grid; gap: 10px; box-shadow: 0 16px 40px var(--scrim); max-height: 560px; overflow: auto; }
+  border-radius: 10px; padding: 12px; display: grid; gap: 10px; box-shadow: 0 16px 40px var(--scrim); }
 .role-picker .db-grid { max-height: 240px; }
 .rp-suggest { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px; }
 .rp-item { display: flex; align-items: center; gap: 6px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 4px 6px; }
@@ -175,3 +175,9 @@ button.link { font-size: 11px; background: none; border: 0; color: var(--us); pa
 .lt-mix-bar i { display: block; height: 100%; background: var(--us); }
 .lt-mix-lbl { display: flex; justify-content: space-between; font: 500 10px var(--f-mono); color: var(--muted); }
 .lt-foot { color: var(--muted); line-height: 1.45; }
+.st-head { grid-auto-flow: column; justify-content: start; align-items: center; gap: 10px; }
+.st-head .chip-img { width: 34px; height: 34px; }
+.st-name { display: block; font: 700 16px var(--f-display); letter-spacing: 0.02em; }
+.lt .num.win { color: var(--good); } .lt .num.loss { color: var(--bad); }
+.role-picker .info-tip.card { right: 0; z-index: 60; }
+.rp-suggest .rp-item:nth-child(-n+3) .info-tip.card { left: 0; right: auto; }

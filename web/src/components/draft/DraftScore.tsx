@@ -6,6 +6,7 @@ import { ApiError, api, type DraftScore as Score, type PickOption, type Playbook
 import { Portrait } from "../Icons";
 import { InfoTip } from "../ui/InfoTip";
 import { LaneTip } from "./LaneTip";
+import { OurPickTip, TheirPickTip } from "./SuggestionTip";
 import { N } from "../ui/N";
 import { RolePicker, type Suggestion } from "./RolePicker";
 
@@ -86,7 +87,7 @@ export function DraftScore(props: DraftScoreProps) {
     if (who === "ours") {
       if (props.pickRole !== role || props.pickSuggestions === null) return null;
       return props.pickSuggestions.map((o) => ({
-        champion: o.champion, n: o.n, lowData: o.low_data, reason: pickReason(o),
+        champion: o.champion, n: o.n, lowData: o.low_data, reason: pickReason(o), detail: <OurPickTip o={o} />,
         metric: o.p_win == null ? "–" : o.low_data ? "no basis" : pct(o.p_win),
       }));
     }
@@ -94,6 +95,7 @@ export function DraftScore(props: DraftScoreProps) {
     const row = props.theirUsual.find((r) => r.role === role);
     return (row?.champions ?? []).map((c) => ({
       champion: c.champion, n: c.picks, lowData: c.low_data, metric: `${c.wins}/${c.picks}`,
+      detail: <TheirPickTip c={c} role={role} team={props.theirName} />,
       reason: `${props.theirName}: ${c.wins} wins in ${c.picks} games on it` +
         (c.edge != null ? ` · ${c.edge >= 0 ? "+" : "−"}${Math.abs(Math.round(c.edge * 100))} pts vs the champion's average` : ""),
     }));
