@@ -87,6 +87,9 @@ Decisions (D-N) and pointers. Newest decisions at the bottom. Never renumber.
 | D-80 | 2026-11-23 | M7 = multinomial logistic on state + team one-hot scaled by 0.1 (grouped CV), served: holdout 1.7060 vs league-only 1.7074; one-vs-rest ECE 0.013. Dirichlet table per team x clock bucket x gold bucket for instant updates | P5 |
 | D-81 | 2026-11-23 | Serving sets `OMP_NUM_THREADS=1`: M1 takes 0.55 ms per row single-threaded vs ~8-11 ms with default OpenMP threads (thread start-up dominates one-row predictions) | P5 latency exit |
 | D-82 | 2026-11-23 | GitHub remote `denmarkamanodaya/stratejaiz` created **private** with the owner's yes; made public by the owner before submission. Pushes happen when the owner asks | Owner |
+| D-83 | 2026-11-23 | "Skirmish won" is not a planner move (it is defined by its outcome, so it always looks best). Objective moves keep a milder success bias (only successful takes are labelled): lines assume success, values climb toward 100%, and reset/farm is never a first move. Wording is always "pros who took X in similar states", never "do X"; DR root options still list reset/farm with its value | P6 |
+| D-84 | 2026-11-23 | DR option values at a live state: units = 300 M3 neighbours, action = their primary action, propensities = M7 per neighbour's own team, outcome model = per-action linear fit on logit(M1); guard pi >= 0.05 and n >= 15, weights clipped at 20, 90% interval by series bootstrap | P6 |
+| D-85 | 2026-11-23 | Spike windows compare how many spikes (level 6, first and second item, at pro median clocks) each comp has reached by each minute; M1 bumps are shown as context, not weights (most bumps are near 0) | P6 |
 | D-41 | 2026-11-21 | The Match Prep mock (`docs/design/match-prep-mock.html`) is the approved design: the shipped interface must match it exactly, with real data replacing the synthetic numbers | Owner: "I wanted the same exact interface once implemented" |
 
 ## Pointers

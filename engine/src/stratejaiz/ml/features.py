@@ -126,3 +126,27 @@ def matrix(frame: pl.DataFrame, names: Sequence[str] = FEATURE_NAMES) -> np.ndar
 def monotonic_constraints(names: Sequence[str] = FEATURE_NAMES) -> list[int]:
     """Constraint per feature, in `names` order."""
     return [FEATURES[n] for n in names]
+
+
+_SWAP = {
+    "dragons_own": "dragons_enemy",
+    "soul_point_own": "soul_point_enemy",
+    "baron_own": "baron_enemy",
+    "elder_own": "elder_enemy",
+}
+_SWAP.update({v: k for k, v in list(_SWAP.items())})
+_NEGATE = {n for n in FEATURE_NAMES if n.endswith("_diff")}
+
+
+def mirror(x: np.ndarray, names: Sequence[str] = FEATURE_NAMES) -> np.ndarray:
+    """The same state seen by the other team: diffs negated, own/enemy swapped, side flipped."""
+    idx = {n: i for i, n in enumerate(names)}
+    out = x.copy()
+    for name, i in idx.items():
+        if name in _NEGATE:
+            out[..., i] = -x[..., i]
+        elif name in _SWAP:
+            out[..., i] = x[..., idx[_SWAP[name]]]
+        elif name == "side_blue":
+            out[..., i] = 1 - x[..., i]
+    return out

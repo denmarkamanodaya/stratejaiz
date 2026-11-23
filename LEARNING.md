@@ -2,6 +2,16 @@
 
 Gotchas found while working with the data, newest first. Add a dated entry whenever something costs time.
 
+## 2026-11-23: P6 planner lessons
+
+| Finding | Detail | Consequence |
+|---|---|---|
+| Outcome-defined actions dominate search | With "skirmish won" as a move, every line was skirmish x3 at +31% WP | Only decisions are moves (D-83) |
+| Action pairs are sparse | Most (our action, their reply) pairs fall back to action-only means (n < 15) | Fallback flag shown per reply; depth stays 3 |
+| Weight clipping vs strong confounding | With propensities below 0.05, clipping at 20 biases DR when the outcome model is wrong | The 0.05 overlap guard matches the clip; tests use propensities >= 0.05 for the IPW half |
+| Mutation testing finds weak tests | Pruning and IPW tests passed with the guard removed until given a 0 < n < 15 move and a wrong outcome model | Keep mutating every guard |
+| Planning is cheap | 15 ms per plan; the M3 query is the main cost | No caching needed for Match Prep |
+
 ## 2026-11-23: P5 modelling lessons
 
 | Finding | Detail | Consequence |

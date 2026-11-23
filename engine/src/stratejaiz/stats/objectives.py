@@ -50,7 +50,8 @@ def objective_windows_suff(s: Silver) -> dict[str, pl.DataFrame]:
 def objective_windows_final(
     suff: dict[str, pl.DataFrame], weights: pl.DataFrame, team_weights: pl.DataFrame
 ) -> pl.DataFrame:
-    """Clock p25/p50/p75 and earliest bin of each first objective; per team: first-take rate.
+    """Clock p25/p50/p75, earliest and latest first-kill clock of each objective; per team: the
+    first-take rate.
 
     Rows with `team_id = '*'` are global (all games).
     """
@@ -58,7 +59,10 @@ def objective_windows_final(
     gq = (
         hist_quantiles(glob, ["objective"], CLOCK_BIN)
         .join(
-            glob.group_by("objective").agg((pl.col("bin").min() * CLOCK_BIN).alias("earliest_s")),
+            glob.group_by("objective").agg(
+                (pl.col("bin").min() * CLOCK_BIN).alias("earliest_s"),
+                ((pl.col("bin").max() + 1) * CLOCK_BIN).alias("latest_s"),
+            ),
             on="objective",
         )
         .with_columns(team_id=pl.lit("*"), first_rate=pl.lit(None, dtype=pl.Float64))
@@ -68,7 +72,8 @@ def objective_windows_final(
     )
     tq = hist_quantiles(team, ["team_id", "objective"], CLOCK_BIN).join(
         team.group_by("team_id", "objective").agg(
-            (pl.col("bin").min() * CLOCK_BIN).alias("earliest_s")
+            (pl.col("bin").min() * CLOCK_BIN).alias("earliest_s"),
+            ((pl.col("bin").max() + 1) * CLOCK_BIN).alias("latest_s"),
         ),
         on=["team_id", "objective"],
     )
@@ -80,7 +85,8 @@ def objective_windows_final(
         .with_columns(first_rate=pl.col("n_eff") / pl.col("games_eff"))
         .drop("games_eff")
     )
-    cols = ["team_id", "objective", "n", "n_eff", "p25", "p50", "p75", "earliest_s", "first_rate"]
+    cols = ["team_id", "objective", "n", "n_eff", "p25", "p50", "p75", "earliest_s", "latest_s"]
+    cols.append("first_rate")
     out = pl.concat([gq.select(cols), tq.select(cols)])
     return out.with_columns(low_data=low_data(pl.col("n"))).sort("team_id", "objective")
 

@@ -12,8 +12,8 @@ by **Jan 11**. Rules summary: [`docs/05-rules-and-judging.md`](docs/05-rules-and
 | P2 | Silver tables + role inference | Nov 29–Dec 4 | Done 2026-11-23 (commit `f3ce82f`), except the owner's 20-game hand check | [phase-2](docs/phases/phase-2-silver-roles.md) |
 | P3 | Static data (Data Dragon) | Dec 1–3 (parallel) | Done 2026-11-23 (commit `7180192`) | [phase-3](docs/phases/phase-3-static-data.md) |
 | P4 | Stats + champion profiles + opponent intelligence | Dec 5–11 | Done 2026-11-23 (commit `a024196`, pushed) | [phase-4](docs/phases/phase-4-stats.md) |
-| P5 | Training (the brain: M1–M5, M7) | Dec 12–20 | Done 2026-11-23 (early); M1 5% target missed (D-76) | [phase-5](docs/phases/phase-5-training.md) |
-| P6 | Planner (chess-engine search) | Dec 21–27 | Planned | [phase-6](docs/phases/phase-6-planner.md) |
+| P5 | Training (the brain: M1–M5, M7) | Dec 12–20 | Done 2026-11-23 (commit `1cefa35`, pushed); M1 at 3.1% accepted (D-76) | [phase-5](docs/phases/phase-5-training.md) |
+| P6 | Planner (chess-engine search) | Dec 21–27 | Done 2026-11-23 (early) | [phase-6](docs/phases/phase-6-planner.md) |
 | P7 | Advice engine + API (Match Prep) | Dec 28–Jan 1 | Planned | [phase-7](docs/phases/phase-7-advice-api.md) |
 | P8 | SPA (complete product flow) | Jan 2–5 (mock **approved 2026-11-21**) | Planned | [phase-8](docs/phases/phase-8-spa.md) |
 | P9 | Claude game plan | Jan 6–7 | Planned | [phase-9](docs/phases/phase-9-claude-plan.md) |
@@ -98,7 +98,24 @@ saves to `var/models/`. `uv run stratejaiz eval` writes `docs/eval/2026-11-23-mo
   check, state index, action labels (incl. the unsigned-count bug), policy, spike bumps (81 total).
 - Not built: the draft win model (stretch, first on the cut list).
 
-Next: P6 (planner: expectimax over M7 replies, M6 transitions).
+P6 done 2026-11-23. `engine/src/stratejaiz/planner/`: M6 transitions over M3 neighbours,
+legal moves from observed objective windows, beam-4 depth-3 expectimax over M7's top-3 replies
+(from the opponent's side) with M1 as the leaf (D-79), DR option ranking at the root, builds vs the
+enemy comp, and spike windows. `stratejaiz eval` also writes `docs/eval/2026-11-23-planner.md`.
+Exit criteria:
+- One plan: 15 ms (p95 16 ms) without branches, ~40 ms with branches; DR options 13 ms; builds and
+  spikes 20 ms, so Match Prep fits well under 1 s (assembled in P7).
+- Sanity: Baron never before its window (0 of 300 plans); with a 4,000+ gold lead after 15:00 the
+  first move is an objective in 100% of 100 states; uniform replies change the first move in 35%
+  of states vs strong-habit opponents (37% vs any).
+- Unit tests on a synthetic state space: best line, pruning (0 < n < 15), fallback flag, Baron
+  window, DR recovering truth with either model right, overlap guard (91 tests total).
+- Backtest (in-sample, includes success bias): teams that did the planner's first move gained
+  +7.7% WP over 9 minutes vs the rest (90% interval +3.2% to +13.4%).
+- Known limitation (D-83): objective labels mean "took it successfully", so lines assume success
+  and reset/farm is never a first move; the UI says "pros who took X", and DR options show reset.
+
+Next: P7 (advice engine + API: Match Prep).
 
 ## Cut order if behind
 

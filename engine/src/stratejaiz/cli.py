@@ -18,6 +18,7 @@ import polars as pl
 from stratejaiz.config import Config, load_config
 from stratejaiz.ingest.build import build_bronze
 from stratejaiz.ingest.reconcile import reconcile
+from stratejaiz.ml.eval_planner import write_planner_report
 from stratejaiz.ml.report import write_eval_report
 from stratejaiz.ml.train import train_all
 from stratejaiz.model.build import build_silver
@@ -145,7 +146,8 @@ def _eval(config: Config) -> int:
         print("stratejaiz eval: run `stratejaiz train` first", file=sys.stderr)
         return 1
     path = write_eval_report(metrics_path, Path("docs") / "eval")
-    print(f"eval: wrote {path}")
+    planner = write_planner_report(config.var_dir, Path("docs") / "eval")
+    print(f"eval: wrote {path} and {planner}")
     return 0
 
 

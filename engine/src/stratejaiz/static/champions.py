@@ -2,11 +2,23 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from stratejaiz.static.aliases import normalize
 
 SPELL_SLOTS = ("q", "w", "e", "r")
+# Approximate: ability or passive text mentions healing or lifesteal (word match, not "health").
+_HEALS = re.compile(r"\b(heal|heals|healing|healed|restores? health|lifesteal|omnivamp)\b", re.I)
+
+
+def heals(champ: dict[str, Any]) -> bool:
+    """True when the champion's ability or passive text mentions self or ally healing."""
+    text = " ".join(
+        [f"{s.get('description', '')} {s.get('tooltip', '')}" for s in champ.get("spells", [])]
+        + [champ.get("passive", {}).get("description", "")]
+    )
+    return bool(_HEALS.search(text))
 
 
 def damage_type(info: dict[str, Any]) -> str:
@@ -33,6 +45,7 @@ def champion_rows(full: dict[str, Any]) -> list[dict[str, Any]]:
             "resource": champ.get("partype"),
             "damage_type": damage_type(champ.get("info", {})),
             "image": champ.get("image", {}).get("full"),
+            "heals": heals(champ),
         }
         spells = champ.get("spells", [])
         for slot, spell in zip(SPELL_SLOTS, spells, strict=False):

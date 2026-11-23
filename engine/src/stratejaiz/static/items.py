@@ -15,11 +15,13 @@ Classes (first rule that matches wins):
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from stratejaiz.static.aliases import normalize
 
 SR_MAP = "11"
+_GRIEVOUS = re.compile(r"grievous\s*wounds", re.IGNORECASE)
 SUPPORT_TAGS = frozenset({"GoldPer", "Vision"})
 CHEAP_GOLD = 500
 
@@ -99,6 +101,7 @@ def item_rows(data: ItemJson) -> list[dict[str, Any]]:
             "from_keys": item.get("from", []),
             "into_keys": _real_upgrades(item, rift),
             "image": item.get("image", {}).get("full"),
+            "grievous": bool(_GRIEVOUS.search(item.get("description", ""))),
         }
         for norm, (key, item) in chosen.items()
     ]
