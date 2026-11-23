@@ -1,20 +1,35 @@
 import { useEffect, useState } from "react";
-import { ImagesContext, imagesFrom } from "./components/Icons";
+import { EMPTY_IMAGES, ImagesContext, imagesFrom } from "./components/Icons";
 import type { SetupState } from "./components/Setup";
+import { MatchupStrip } from "./components/shell/MatchupStrip";
+import { Rail, type Screen, SCREENS } from "./components/shell/Rail";
+import { Icon } from "./components/ui/Icon";
+import { prepExportParams } from "./lib/exports";
 import { CountersScreen } from "./screens/Counters";
 import { DraftBoardScreen } from "./screens/DraftBoard";
-import { loadSetup, MatchPrepScreen } from "./screens/MatchPrep";
+import { loadSetup, MatchPrepScreen, saveSetup } from "./screens/MatchPrep";
+import { ReviewScreen } from "./screens/Review";
 import { ScoutingScreen } from "./screens/Scouting";
 import { ApiError, api, type Meta } from "./services/api";
 
-const TABS = [["prep", "Match Prep"], ["draft", "Draft Board"], ["counters", "Counters"], ["scout", "Scouting"]] as const;
-type Tab = (typeof TABS)[number][0];
+const SHOW_N_KEY = "stratejaiz.showN";
 
+const screenFromHash = (): Screen => {
+  const h = window.location.hash.slice(1);
+  return (SCREENS.find((s) => s.key === h)?.key ?? "prep") as Screen;
+};
+
+function readShowN(): boolean {
+  try { return localStorage.getItem(SHOW_N_KEY) !== "0"; } catch { return true; }
+}
+
+/** Shell: icon rail, topline (sample-size switch, theme, export), matchup strip and the current screen. */
 export function App() {
   const [meta, setMeta] = useState<Meta | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [tab, setTab] = useState<Tab>("prep");
+  const [screen, setScreen] = useState<Screen>(screenFromHash);
   const [setup, setSetup] = useState<SetupState | null>(null);
+  const [showN, setShowN] = useState(readShowN);
 
   useEffect(() => {
     const ctrl = new AbortController();
@@ -24,33 +39,62 @@ export function App() {
     return () => ctrl.abort();
   }, []);
 
+  useEffect(() => { if (setup) saveSetup(setup); }, [setup]);
+
+  useEffect(() => {
+    const onHash = () => setScreen(screenFromHash());
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
+
+  useEffect(() => {
+    document.body.classList.toggle("hide-n", !showN);
+    try { localStorage.setItem(SHOW_N_KEY, showN ? "1" : "0"); } catch { /* storage unavailable */ }
+  }, [showN]);
+
+  const toggleTheme = () => {
+    const root = document.documentElement;
+    const dark = root.dataset.theme ? root.dataset.theme === "dark" : !window.matchMedia("(prefers-color-scheme: light)").matches;
+    root.dataset.theme = dark ? "light" : "dark";
+  };
+  const title = SCREENS.find((s) => s.key === screen)?.title ?? "";
+  const exports = !setup ? [] : screen === "prep" ? [{ label: "Export", href: api.exportUrl("prep", "md", prepExportParams(setup)), file: "match-prep.md" }]
+    : screen === "scout" ? [{ label: "Export .md", href: api.exportUrl("scout", "md", { team: setup.theirTeam }), file: "scout.md" },
+      { label: "Export .csv", href: api.exportUrl("scout", "csv", { team: setup.theirTeam }), file: "scout.csv" }] : [];
+
   return (
-    <ImagesContext.Provider value={meta ? imagesFrom(meta) : { champions: {}, items: {}, minimap: "" }}>
-    <div className="wrap">
-      <div className="top">
-        <h1>stratejaiz · {TABS.find(([k]) => k === tab)?.[1]}</h1>
-        <nav className="tabs" role="tablist" aria-label="Screens">
-          {TABS.map(([k, label]) => (
-            <button key={k} className="tab" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{label}</button>
-          ))}
-        </nav>
+    <ImagesContext.Provider value={meta ? imagesFrom(meta) : EMPTY_IMAGES}>
+      <div className="app">
+        <Rail current={screen} />
+        <main>
+          <div className="topline">
+            <h1>{title}</h1>
+            <span className="grow" />
+            <label className="switch" htmlFor="showN">
+              <input type="checkbox" id="showN" checked={showN} onChange={(e) => setShowN(e.target.checked)} /> Show sample sizes
+            </label>
+            <button className="iconbtn" type="button" onClick={toggleTheme}><Icon name="sun" />Theme</button>
+            {exports.map((x) => <a key={x.label} className="iconbtn" href={x.href} download={x.file}><Icon name="download" />{x.label}</a>)}
+          </div>
+          {error && <div className="error" role="alert">Could not reach the engine: {error}</div>}
+          {!meta && !error && <div className="panel skeleton">Loading teams and champions…</div>}
+          {meta && setup && <MatchupStrip meta={meta} setup={setup} onSetup={setSetup} />}
+          {meta && setup && screen === "prep" && <MatchPrepScreen meta={meta} setup={setup} />}
+          {meta && setup && screen === "draft" && (
+            <DraftBoardScreen meta={meta} setup={setup} onSetup={setSetup} onOpenPrep={() => { window.location.hash = "prep"; }} />
+          )}
+          {meta && setup && screen === "counters" && <CountersScreen meta={meta} locked={setup.seriesPicks.flat()} />}
+          {meta && setup && screen === "scout" && (
+            <ScoutingScreen meta={meta} team={setup.theirTeam} onTeam={(t) => setSetup({ ...setup, theirTeam: t })} />
+          )}
+          {screen === "review" && <ReviewScreen />}
+          <footer>
+            Coaching tool built on pro match data: options with sample sizes, not orders. stratejaiz isn't endorsed by Riot Games
+            and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot
+            Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.
+          </footer>
+        </main>
       </div>
-      {error && <div className="error" role="alert">Could not reach the engine: {error}</div>}
-      {!meta && !error && <div className="panel skeleton">Loading teams and champions…</div>}
-      {meta && setup && tab === "prep" && <MatchPrepScreen meta={meta} setup={setup} onSetup={setSetup} />}
-      {meta && setup && tab === "draft" && (
-        <DraftBoardScreen meta={meta} setup={setup} onSetup={setSetup} onOpenPrep={() => setTab("prep")} />
-      )}
-      {meta && setup && tab === "counters" && <CountersScreen meta={meta} locked={setup.seriesPicks.flat()} />}
-      {meta && setup && tab === "scout" && (
-        <ScoutingScreen meta={meta} team={setup.theirTeam} onTeam={(t) => setSetup({ ...setup, theirTeam: t })} />
-      )}
-      <footer>
-        Coaching tool built on pro match data: options with sample sizes, not orders. stratejaiz isn't endorsed by Riot Games
-        and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot
-        Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.
-      </footer>
-    </div>
     </ImagesContext.Provider>
   );
 }

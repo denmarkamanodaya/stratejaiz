@@ -2,6 +2,14 @@
 
 Gotchas found while working with the data, newest first. Add a dated entry whenever something costs time.
 
+## 2026-11-23: PU redesign notes
+
+| Finding | Detail | Consequence |
+|---|---|---|
+| Browser kept the old build | FastAPI StaticFiles lets the browser reuse a cached index.html, which points at the previous hashed bundle | HTML responses send `Cache-Control: no-cache` |
+| Mock accents fail AA in light mode | Gold 3.8:1, good 3.5:1, warn 3.6:1, blue 4.2:1 on light panels; white on the dark-mode blue 2.7:1 | Darker light accents and dark text on blue (D-99) |
+| Class names collide across screens | `.ban` (ban card) also matched the series grid's `lk ban` tiles | Series tiles use `lk banned` |
+
 ## 2026-11-23: P8 click-through findings
 
 | Finding | Detail | Consequence |

@@ -3,6 +3,8 @@ export const clock = (s: number): string => `${Math.floor(s / 60)}:${String(Math
 export const pct = (p: number | null | undefined, digits = 0): string =>
   p === null || p === undefined ? "n/a" : `${(p * 100).toFixed(digits)}%`;
 export const signedPct = (p: number, digits = 1): string => `${p >= 0 ? "+" : ""}${(p * 100).toFixed(digits)}%`;
+/** Gold in thousands, e.g. 1,183 -> "1.2k". */
+export const kGold = (g: number | null | undefined): string => (g === null || g === undefined ? "n/a" : `${(g / 1000).toFixed(1)}k`);
 export const gold = (g: number | null | undefined): string => (g === null || g === undefined ? "n/a" : `${Math.round(g).toLocaleString()} g`);
 export const ROLE_LABEL: Record<string, string> = { top: "TOP", jungle: "JG", mid: "MID", bot: "BOT", support: "SUP" };
 export const ROLES = ["top", "jungle", "mid", "bot", "support"] as const;

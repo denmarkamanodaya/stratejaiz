@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChampIcon } from "../Icons";
+import { Portrait } from "../Icons";
 import { ROLE_LABEL, ROLES } from "../../lib/format";
 import type { Role } from "../../services/api";
 
@@ -22,25 +22,25 @@ export function ChampionPicker({ title, champions, byRole, locked, used, role, o
   const shown = pool.filter((c) => c.toLowerCase().includes(q.trim().toLowerCase())).slice().sort();
   return (
     <div className="panel db-picker">
-      <div className="row">
+      <div className="ph">
         <h2>{title}</h2>
         <input type="search" id="db-search" placeholder="Search champions" aria-label="Search champions" value={q}
           onChange={(e) => setQ(e.target.value)} />
       </div>
-      <div className="db-roles">
-        {(["all", ...ROLES] as const).map((r) => (
-          <button key={r} type="button" className={`db-rbtn${r === role ? " on" : ""}`} aria-pressed={r === role} onClick={() => onRole(r)}>
-            {r === "all" ? "All" : ROLE_LABEL[r]}
-          </button>
-        ))}
-        {onClear && <button type="button" className="db-rbtn" onClick={onClear}>Clear slot</button>}
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+        <div className="seg" role="group" aria-label="Role filter">
+          {(["all", ...ROLES] as const).map((r) => (
+            <button key={r} type="button" aria-pressed={r === role} onClick={() => onRole(r)}>{r === "all" ? "ALL" : ROLE_LABEL[r]}</button>
+          ))}
+        </div>
+        {onClear && <button type="button" className="iconbtn" onClick={onClear}>Clear slot</button>}
       </div>
       <div className="db-grid" aria-label="Champions; locked ones are disabled">
         {shown.map((c) => {
           const why = locked.has(c) ? " (locked by Fearless)" : used.has(c) ? " (already in this draft)" : "";
           return (
             <button key={c} type="button" className="db-pick" disabled={!!why} title={c + why} onClick={() => onPick(c)}>
-              <ChampIcon name={c} size={40} locked={!!why} />{c}
+              <Portrait name={c} side="none" locked={!!why} />{c}
             </button>
           );
         })}

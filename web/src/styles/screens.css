@@ -1,0 +1,25 @@
+/* Counters, Scouting and Review in the Coach Board look (D-97). */
+.picker { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.picker .pick { border: 2px solid transparent; border-radius: 9px; padding: 0; width: 48px; height: 48px; overflow: hidden; background: var(--panel-2); }
+.picker .pick[aria-pressed="true"] { border-color: var(--them); }
+.ctr { display: grid; grid-template-columns: 30px 48px minmax(0, 1fr) 120px 76px; gap: 12px; align-items: center; padding: 10px; border-radius: 9px; }
+.ctr:nth-child(odd) { background: var(--panel-2); }
+.ctr .chip-img { width: 48px; height: 48px; }
+.ctr b { display: block; font-weight: 600; }
+.ctr .sub { font-size: 12px; color: var(--muted); display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+.ctr .score { text-align: right; display: grid; gap: 4px; justify-items: end; }
+.tile { background: var(--panel-2); border: 1px solid var(--line); border-radius: 9px; padding: 12px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.tile .v { font: 700 28px/1 var(--f-display); }
+.tile .k { font-size: 12px; color: var(--muted); }
+.h2h { display: grid; grid-template-columns: minmax(0, 1fr) 120px 90px; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.h2h:last-child { border-bottom: 0; }
+.h2h .tug { background: var(--us); }
+.h2h .tug i { background: var(--them); }
+.drop { border: 2px dashed var(--line); border-radius: 12px; padding: 40px 20px; display: flex; flex-direction: column; align-items: center; gap: 10px;
+  text-align: center; color: var(--muted); }
+.drop svg.i { width: 40px; height: 40px; color: var(--us); }
+.drop b { color: var(--fg); font-size: 16px; }
+@media (max-width: 860px) {
+  .ctr { grid-template-columns: 24px 40px minmax(0, 1fr) 70px; }
+  .ctr .bar { display: none; }
+}

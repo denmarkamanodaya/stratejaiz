@@ -128,6 +128,14 @@ def create_app(
         return _error(422, "BAD_REQUEST", f"{where}: {first.get('msg', 'invalid request')}")
 
     @app.middleware("http")
+    async def _no_stale_html(request: Request, call_next: Any) -> Response:
+        # The SPA's index.html names hashed asset files; a cached copy keeps serving an old build.
+        response = await call_next(request)
+        if response.headers.get("content-type", "").startswith("text/html"):
+            response.headers["Cache-Control"] = "no-cache"
+        return response
+
+    @app.middleware("http")
     async def _gate(request: Request, call_next: Any) -> Response:
         if not config.demo_auth or request.url.path in OPEN_PATHS:
             return await call_next(request)

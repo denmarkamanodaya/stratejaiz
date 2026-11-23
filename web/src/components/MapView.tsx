@@ -1,79 +1,76 @@
 import type { Frame } from "../services/api";
-import { useImages } from "./Icons";
+import { pct } from "../lib/format";
 import { centroid, flip, type MapGeometry, points, pointAtDepth, type Pt, zoneArea } from "../lib/map";
+import { LANING_END_S } from "../lib/markers";
+import { useImages } from "./Icons";
 
 interface Layers { jungler: boolean; safe: boolean; threat: boolean }
 interface Hex { x: number; y: number; n: number; share: number }
 
-interface MapViewProps {
-  geometry: MapGeometry;
-  frame: Frame;
-  side: "blue" | "red";
-  layers: Layers;
-  threats: Hex[];
-}
+interface MapViewProps { geometry: MapGeometry; frame: Frame; side: "blue" | "red"; layers: Layers; threats: Hex[] }
 
 const LANE_OF: Record<string, "top" | "mid" | "bot"> = { top: "top", mid: "mid", bot: "bot", support: "bot" };
-const LANING_END_S = 840;
+const PORTRAIT_R = 520;
 
-/** Schematic map: jungle quadrants, river, lanes, bases, pits, our markers, safe lines, jungler shading. */
+/** Dimmed Summoner's Rift minimap with our portraits, gold safe lines, their jungler's red glow and threat zones. */
 export function MapView({ geometry: g, frame, side, layers, threats }: MapViewProps) {
   const S = g.size;
+  const { minimap, champions } = useImages();
   const theirSide = side === "blue" ? "red" : "blue";
   const laning = frame.t < LANING_END_S;
   const xy = (p: Pt) => flip(S, p);
   const els: React.ReactNode[] = [];
-  const { minimap } = useImages();
-  if (minimap) {
-    // Data Dragon minimap covers game x -120..14870, y -120..14980 (Riot asset, D-44 / D-95).
-    els.push(<image key="minimap" href={`/dd/${minimap}`} x={-120} y={S - 14980} width={14990} height={15100}
-      preserveAspectRatio="none" opacity={0.9} />);
-  }
 
-  Object.entries(g.quadrants).forEach(([k, poly]) =>
-    els.push(<polygon key={`q-${k}`} points={points(S, poly)} fill="var(--map-jungle)" fillOpacity={minimap ? 0 : 1} />));
-  if (layers.jungler && frame.enemy_jungler) {
-    for (const z of frame.enemy_jungler.zones) {
-      const area = zoneArea(String(z.zone), theirSide, g);
-      const op = Math.min(0.6, Number(z.p) * 0.9).toFixed(2);
-      if (area.poly) els.push(<polygon key={`jz-${z.zone}`} points={points(S, area.poly)} fill="var(--theirs)" fillOpacity={op} />);
-      if (area.circle) {
-        const [cx, cy] = xy(area.circle);
-        els.push(<circle key={`jz-${z.zone}`} cx={cx} cy={cy} r={1300} fill="var(--theirs)" fillOpacity={op} />);
-      }
-    }
+  if (minimap) {
+    // Data Dragon minimap covers game x -120..14870, y -120..14980 (Riot asset, D-95).
+    els.push(<image key="minimap" className="minimap" href={`/dd/${minimap}`} x={-120} y={S - 14980} width={14990} height={15100} preserveAspectRatio="none" />);
   }
-  const [r0, r1] = [xy(g.river[0]!), xy(g.river[1]!)];
-  els.push(<line key="river" x1={r0[0]} y1={r0[1]} x2={r1[0]} y2={r1[1]} stroke="var(--map-river)" strokeWidth={1300} strokeLinecap="round" strokeOpacity={minimap ? 0 : 1} />);
-  Object.entries(g.lanes).forEach(([k, poly]) =>
-    els.push(<polyline key={`l-${k}`} points={points(S, poly)} fill="none" stroke="var(--map-lane)" strokeWidth={650}
-      strokeLinejoin="round" strokeLinecap="round" strokeOpacity={minimap ? 0 : 1} />));
-  if (!minimap) (["blue", "red"] as const).forEach((b) => {
-    const [cx, cy] = xy(g.bases[b]);
-    els.push(<circle key={`b-${b}`} cx={cx} cy={cy} r={1500} fill="var(--map-base)" fillOpacity={minimap ? 0 : 1} stroke={b === side ? "var(--ours)" : "var(--theirs)"} strokeWidth={120} />);
-  });
-  ([["baron", "Baron / grubs pit", 1150], ["dragon", "Dragon pit", -900]] as const).forEach(([k, label, dy]) => {
-    const [cx, cy] = xy(g.pits[k]);
-    els.push(<circle key={`p-${k}`} cx={cx} cy={cy} r={650} fill="none" stroke="var(--warn)" strokeWidth={120} />);
-    els.push(<text key={`pt-${k}`} x={cx} y={cy + dy} fontSize={460} textAnchor="middle" fill={minimap ? "#fff" : "var(--muted)"}
-      stroke={minimap ? "#000" : "none"} strokeWidth={60} paintOrder="stroke">{label}</text>);
-  });
+  if (layers.jungler && frame.enemy_jungler) {
+    const zones = frame.enemy_jungler.zones;
+    zones.forEach((z, i) => {
+      const area = zoneArea(String(z.zone), theirSide, g);
+      const c = area.circle ?? (area.poly ? centroid(area.poly) : null);
+      if (!c) return;
+      const p = Number(z.p);
+      const [cx, cy] = xy(c);
+      if (area.poly) els.push(<polygon key={`jz-${z.zone}`} points={points(S, area.poly)} fill="var(--them)" fillOpacity={Math.min(0.35, p * 0.6)} />);
+      els.push(<circle key={`jg-${z.zone}`} cx={cx} cy={cy} r={600 + p * 3300} fill="var(--them)" fillOpacity={Math.min(0.55, 0.08 + p)} />);
+      if (i === 0) {
+        els.push(<text key="jg-top" x={cx} y={cy + 200} textAnchor="middle" fontSize={560} fontWeight={700} fill="var(--on-scrim)"
+          fontFamily="Barlow Condensed, sans-serif">{pct(p)}</text>);
+      }
+    });
+  }
   if (layers.threat) {
     threats.forEach((h, i) => {
       const [cx, cy] = xy([h.x, h.y]);
-      els.push(<circle key={`t-${i}`} cx={cx} cy={cy} r={520} fill="var(--theirs)" fillOpacity={Math.min(0.5, 0.12 + h.share * 3).toFixed(2)} />);
+      els.push(<circle key={`t-${i}`} cx={cx} cy={cy} r={520} fill="var(--warn)" fillOpacity={Math.min(0.55, 0.15 + h.share * 3)} />);
     });
   }
-  const marker = (key: string, p: Pt, letter: string) => {
+  (["baron", "dragon"] as const).forEach((k) => {
+    const [cx, cy] = xy(g.pits[k]);
+    els.push(<circle key={`p-${k}`} cx={cx} cy={cy} r={560} fill="none" stroke="var(--gold)" strokeWidth={90} strokeOpacity={0.7} />);
+  });
+  const pins: React.ReactNode[] = [];
+  const portrait = (key: string, p: Pt, champion: string) => {
     const [cx, cy] = xy(p);
-    els.push(<g key={key}><circle cx={cx} cy={cy} r={420} fill="var(--ours)" stroke="#fff" strokeWidth={70} />
-      <text x={cx} y={cy + 150} fontSize={380} fontWeight={700} textAnchor="middle" fill="var(--surface)">{letter}</text></g>);
+    const file = champions[champion]?.square;
+    pins.push(
+      <g key={key}>
+        <title>{champion}</title>
+        <circle cx={cx} cy={cy} r={PORTRAIT_R + 110} fill="var(--panel)" stroke="var(--us)" strokeWidth={150} />
+        <clipPath id={`cp-${key}`}><circle cx={cx} cy={cy} r={PORTRAIT_R} /></clipPath>
+        {file ? <image href={`/dd/champion/${file}`} x={cx - PORTRAIT_R} y={cy - PORTRAIT_R} width={PORTRAIT_R * 2} height={PORTRAIT_R * 2} clipPath={`url(#cp-${key})`} />
+          : <text x={cx} y={cy + 160} fontSize={420} textAnchor="middle" fill="var(--fg)">{champion.slice(0, 2)}</text>}
+      </g>,
+    );
   };
+  const placed: React.ReactNode[] = [];
   for (const card of frame.ours) {
     const lane = LANE_OF[card.role];
     if (card.role === "jungle") {
       const q = g.quadrants[`jungle_${side}_top`];
-      if (q) marker("m-jungle", laning ? centroid(q) : pointAtDepth(g.lanes.mid, 0.5, side, g.diagonal).p, "J");
+      if (q) portrait("m-jungle", laning ? centroid(q) : pointAtDepth(g.lanes.mid, 0.5, side, g.diagonal).p, card.champion);
       continue;
     }
     if (!lane) continue;
@@ -85,15 +82,15 @@ export function MapView({ geometry: g, frame, side, layers, threats }: MapViewPr
       const [nx, ny] = [-dir[1], dir[0]];
       const a = xy([p[0] - nx * 900, p[1] - ny * 900]);
       const b = xy([p[0] + nx * 900, p[1] + ny * 900]);
-      els.push(<line key={`s-${card.role}`} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke="var(--theirs)" strokeWidth={140} strokeDasharray="260 180" />);
+      placed.push(<line key={`s-${card.role}`} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke="var(--gold)" strokeWidth={150} strokeDasharray="300 220" />);
     }
     const here = laning ? pointAtDepth(g.lanes[lane], Math.max(0.05, depth - 0.06), side, g.diagonal).p
       : pointAtDepth(g.lanes[card.role === "mid" ? "mid" : lane], 0.55, side, g.diagonal).p;
-    const offset: Pt = card.role === "support" ? [here[0] + 500, here[1] + 500] : here;
-    marker(`m-${card.role}`, offset, card.role === "support" ? "S" : card.role[0]!.toUpperCase());
+    const offset: Pt = card.role === "support" ? [here[0] + 700, here[1] + 700] : here;
+    portrait(`m-${card.role}`, offset, card.champion);
   }
   return (
     <svg className="map" viewBox={`0 0 ${S} ${S}`} role="img"
-      aria-label="Summoner's Rift map with our players, safe lines and enemy jungler likelihood">{els}</svg>
+      aria-label="Summoner's Rift map with our players, safe lines and their jungler's likely location">{els}{placed}{pins}</svg>
   );
 }

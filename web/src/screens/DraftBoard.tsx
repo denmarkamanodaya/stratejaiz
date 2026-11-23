@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { ChampIcon } from "../components/Icons";
+import { Portrait } from "../components/Icons";
+import { N } from "../components/ui/N";
 import type { SetupState } from "../components/Setup";
 import { ChampionPicker } from "../components/draft/ChampionPicker";
 import { DraftOptions } from "../components/draft/DraftOptions";
@@ -98,14 +99,6 @@ export function DraftBoardScreen({ meta, setup, onSetup, onOpenPrep }: DraftBoar
   return (
     <>
       <section className="panel db-setup" aria-label="Series setup">
-        <label className="db-team"><span className="dot ours" />Our team
-          <select value={setup.ourTeam} onChange={(e) => onSetup({ ...setup, ourTeam: e.target.value })}>
-            {meta.teams.map((t) => <option key={String(t.team_id)} value={String(t.team_id)}>{String(t.name)}</option>)}
-          </select></label>
-        <label className="db-team"><span className="dot theirs" />Opponent
-          <select value={setup.theirTeam} onChange={(e) => onSetup({ ...setup, theirTeam: e.target.value })}>
-            {meta.teams.map((t) => <option key={String(t.team_id)} value={String(t.team_id)}>{String(t.name)}</option>)}
-          </select></label>
         <label className="db-team">Series
           <select value={setup.bestOf} onChange={(e) => onSetup({ ...setup, bestOf: Number(e.target.value) as 3 | 5 })}>
             <option value={5}>Best of 5</option><option value={3}>Best of 3</option>
@@ -117,11 +110,11 @@ export function DraftBoardScreen({ meta, setup, onSetup, onOpenPrep }: DraftBoar
         <span className="meta">Hard Fearless: champions picked in earlier games are locked for both teams.</span>
       </section>
       {error && <div className="error" role="alert">{error}</div>}
-      <SeriesGrid series={series} ourName={ourName} theirName={theirName} onResult={setResult} onRemoveLast={reopenLast} />
+      <SeriesGrid series={series} bestOf={setup.bestOf} gameNumber={setup.gameNumber} ourName={ourName} theirName={theirName} onResult={setResult} onRemoveLast={reopenLast} />
       {seriesOver ? <section className="panel"><p className="meta">All {setup.bestOf} games of the series are drafted. Reopen the last game to edit it.</p></section> : (
         <section className="db-live">
           <div className="panel">
-            <div className="row"><h2>Game {setup.gameNumber} draft</h2><span className="meta">Pro order · click a slot to fill or change it</span></div>
+            <div className="ph"><h2>Game {setup.gameNumber} draft</h2><span className="lbl">Pro order · click a slot to fill or change it</span></div>
             <DraftSlots draft={draft} selected={selected} ourName={ourName} theirName={theirName} onSelect={setSelected} />
           </div>
           <ChampionPicker title={`${step.kind === "ban" ? "Ban" : "Pick"} for ${mine ? ourName : theirName} ${step.label}`}
@@ -136,35 +129,32 @@ export function DraftBoardScreen({ meta, setup, onSetup, onOpenPrep }: DraftBoar
       {!board && !error && <div className="panel skeleton">Loading draft options…</div>}
       {board && (
         <section className="panel">
-          <div className="row"><h2>Their remaining comfort picks</h2><span className="meta">Most-played champions per player, minus locked and used ones</span></div>
-          <div className="db-comfort">
-            {ROLES.filter((r) => board.their_pools[r]).map((r) => {
-              const pool = board.their_pools[r]!;
-              return (
-                <div className="db-crow" key={r}>
-                  <div><span className="meta">{ROLE_LABEL[r]}</span><b>{pool.player}</b></div>
-                  <div className="db-ctiles">
-                    {pool.comfort.map((c) => (
-                      <span className="db-ctile" key={c.champion} title={c.champion}>
-                        <ChampIcon name={c.champion} size={36} />{c.champion}
-                        <span className="mono">{c.n}g · {pct(c.wr)}</span>{c.low_data && <span className="chip low">low</span>}
-                      </span>
-                    ))}
-                    {pool.comfort.length === 0 && <span className="meta">No unlocked comfort picks left.</span>}
-                  </div>
+          <div className="ph"><h2>Their remaining comfort</h2><span className="lbl">Per player, still unlocked and unused</span></div>
+          {ROLES.filter((r) => board.their_pools[r]).map((r) => {
+            const pool = board.their_pools[r]!;
+            return (
+              <div className="pool" key={r}>
+                <span className="rl">{ROLE_LABEL[r]}<span>{pool.player}</span></span>
+                <div className="pp">
+                  {pool.comfort.map((c) => (
+                    <span className="c" key={c.champion} title={`${c.champion}: ${c.n} games, ${pct(c.wr)} WR`}>
+                      <Portrait name={c.champion} side="them" />{c.champion}<span className="n">{c.n}g · {pct(c.wr)}</span>{c.low_data && <N n={c.n} lowData />}
+                    </span>
+                  ))}
+                  {pool.comfort.length === 0 && <span className="meta">No unlocked comfort picks left.</span>}
                 </div>
-              );
-            })}
-          </div>
+              </div>
+            );
+          })}
         </section>
       )}
-      <section className="panel row">
+      <section className="panel ph" style={{ marginBottom: 0 }}>
         <span className="meta">{complete ? `Both comps are in. Match Prep opens with them, our ${draft.ourSide} side and ${locked.size} locks.`
           : `Fill all 10 picks to send the draft to Match Prep (${ourPicks.length + theirPicks.length}/10 so far).`}</span>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          <button className="button" type="button" disabled={!complete || setup.gameNumber >= setup.bestOf + 1} onClick={finishGame}>
+          <button className="iconbtn" type="button" disabled={!complete || setup.gameNumber >= setup.bestOf + 1} onClick={finishGame}>
             Finish game {setup.gameNumber} (lock its picks)</button>
-          <button className="primary" type="button" disabled={!complete} onClick={sendToPrep}>Send draft to Match Prep</button>
+          <button className="iconbtn primary" type="button" disabled={!complete} onClick={sendToPrep}>Send draft to Match Prep</button>
         </div>
       </section>
     </>

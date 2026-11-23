@@ -1,14 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { EnemyCards, type Expectation } from "../components/EnemyCards";
 import { MapView } from "../components/MapView";
-import { Options } from "../components/Options";
-import { PlayerCards } from "../components/PlayerCards";
-import { Setup, type SetupState } from "../components/Setup";
-import { type Marker, TimelineTrack } from "../components/TimelineTrack";
+import { BestMoves } from "../components/prep/BestMoves";
+import { EvalBar } from "../components/prep/EvalBar";
+import { type Expectation, HabitList } from "../components/prep/HabitList";
+import { LaneTiles } from "../components/prep/LaneTiles";
+import { NowCard } from "../components/prep/NowCard";
+import { PlayerRows } from "../components/prep/PlayerRows";
+import { TimelineTrack } from "../components/prep/TimelineTrack";
+import type { SetupState } from "../components/Setup";
 import { ApiError, api, type Decision, type MatchPrep as Prep, type Meta, type Timeline } from "../services/api";
 import { emptyDraft } from "../lib/draft";
-import { clock, pct, ROLE_LABEL } from "../lib/format";
+import { clock } from "../lib/format";
 import type { MapGeometry } from "../lib/map";
+import { buildMarkers } from "../lib/markers";
 
 const DEBOUNCE_MS = 150;
 const STORAGE_KEY = "stratejaiz.prep.v2"; // v2 adds the Draft Board series
@@ -19,11 +23,6 @@ const OVERRIDES: Record<string, { label: string; values: Record<string, number> 
   dragon_lost: { label: "First dragon lost", values: { dragons_enemy: 1 } },
   dragon_taken: { label: "First dragon taken", values: { dragons_own: 1 } },
 };
-
-interface Objective { objective: string; earliest_s: number | null; typical_s: number | null; n: number;
-  their_first_take_s: number | null; their_n: number }
-interface Spike { team: "ours" | "theirs"; champion: string; spike: string; p50: number }
-interface Hex { x: number; y: number; n: number; share: number }
 
 export function defaultSetup(meta: Meta): SetupState {
   const teams = [...meta.teams].sort((a, b) => Number(b.games) - Number(a.games));
@@ -44,30 +43,21 @@ function loadSetup(meta: Meta): SetupState {
   return defaultSetup(meta);
 }
 
+/** Persists the setup for the next visit (per-browser convenience; failures are ignored). */
+export function saveSetup(s: SetupState): void {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); } catch { /* storage unavailable */ }
+}
+
 function request(s: SetupState) {
   return { our_team: s.ourTeam, their_team: s.theirTeam, ours: s.ours, theirs: s.theirs, side: s.side,
     game_number: s.gameNumber, series_picks: s.seriesPicks };
 }
 
-const SPIKE_LABEL: Record<string, string> = { level_6: "level 6", item_1: "first item", item_2: "second item" };
-const OBJ_LABEL: Record<string, string> = { dragon: "Dragon", void_grub: "Void grubs", herald: "Rift Herald", baron: "Baron", tower: "First tower" };
+interface Hex { x: number; y: number; n: number; share: number }
+const LAYERS = [["jungler", "Their jungler", "var(--them)"], ["safe", "Safe lines", "var(--gold)"], ["threat", "Threat zones", "var(--warn)"]] as const;
 
-function buildMarkers(tl: Timeline): Marker[] {
-  const out: Marker[] = [];
-  for (const o of tl.objectives as unknown as Objective[]) {
-    if (o.objective !== "tower" && o.earliest_s != null) out.push({ t: o.earliest_s, kind: "obj", label: `${OBJ_LABEL[o.objective] ?? o.objective} window opens` });
-  }
-  for (const s of tl.spikes.spikes as unknown as Spike[]) {
-    if (s.spike === "item_2") continue;
-    out.push({ t: s.p50, kind: s.team === "ours" ? "us" : "th",
-      label: `${s.team === "ours" ? "Our" : "Their"} ${s.champion} ${SPIKE_LABEL[s.spike] ?? s.spike} (~${clock(s.p50)})` });
-  }
-  for (const d of tl.decision_points) out.push({ t: d, kind: "dec", label: `Decision point ${clock(d)}` });
-  return out;
-}
-
-/** The main screen: setup, verdict, map + cards, enemy, scrub timeline, options (approved mock). */
-export function MatchPrepScreen({ meta, setup, onSetup }: { meta: Meta; setup: SetupState; onSetup: (s: SetupState) => void }) {
+/** Match Prep board (Coach Board, D-97): eval bar | map | Now + options, lanes, players, habits, scrubber. */
+export function MatchPrepScreen({ meta, setup }: { meta: Meta; setup: SetupState }) {
   const [timeline, setTimeline] = useState<Timeline | null>(null);
   const [prep, setPrep] = useState<Prep | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -81,10 +71,6 @@ export function MatchPrepScreen({ meta, setup, onSetup }: { meta: Meta; setup: S
   const [decisionLoading, setDecisionLoading] = useState(false);
   const [decisionError, setDecisionError] = useState<string | null>(null);
   const decisionCache = useRef(new Map<string, Decision>());
-
-  useEffect(() => {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(setup)); } catch { /* storage unavailable */ }
-  }, [setup]);
 
   // Setup or override change: wait 150 ms, cancel the stale request, fetch frames (+ the report).
   useEffect(() => {
@@ -118,10 +104,11 @@ export function MatchPrepScreen({ meta, setup, onSetup }: { meta: Meta; setup: S
   }, [playing]);
 
   const t = index * 30;
+  // The last decision point at or before t; before the first one, the first one ahead ("coming up").
   const decisionT = useMemo(() => {
-    if (!timeline) return null;
+    if (!timeline || timeline.decision_points.length === 0) return null;
     const past = timeline.decision_points.filter((d) => d <= t);
-    return past.length ? past[past.length - 1]! : null;
+    return past.length ? past[past.length - 1]! : timeline.decision_points[0]!;
   }, [timeline, t]);
 
   // Landing near a decision point: fetch its options once, then serve from the cache.
@@ -145,74 +132,66 @@ export function MatchPrepScreen({ meta, setup, onSetup }: { meta: Meta; setup: S
   const frame = timeline?.frames[index];
   const markers = useMemo(() => (timeline ? buildMarkers(timeline) : []), [timeline]);
   const threats = (timeline?.threat_zones[frame?.phase ?? "0-6"] ?? []) as unknown as Hex[];
-  const exportParams = {
-    our_team: setup.ourTeam, their_team: setup.theirTeam, side: setup.side,
-    ours: setup.ours.map((p) => `${p.role}:${p.champion}`).join(","),
-    theirs: setup.theirs.map((p) => `${p.role}:${p.champion}`).join(","),
-    game_number: String(setup.gameNumber),
-    locked: setup.seriesPicks.flat().join(","),
-  };
 
   return (
     <>
-      <Setup meta={meta} value={setup} onChange={onSetup} />
       {error && <div className="error" role="alert">{error}</div>}
-      <section className="panel verdict" aria-live="polite">
-        <div><h2>Win chance at {clock(t)}</h2><div className="wp num">{frame ? pct(frame.wp.p) : "…"}</div></div>
-        <div className="meta">
-          {frame?.wp.basis === "similar pro games" ? `Share of the ${frame.wp.n} most similar pro games (from your override) that went on to win`
-            : "Even game on this side (state model); comp effects shown per lane"}
-          {prep && <><br />Fight windows (we reach more spikes): {prep.spikes.windows.filter((w) => w.kind === "fight")
-            .map((w) => `${w.from}–${w.to} min`).join(", ") || "none"}</>}
-        </div>
-        {prep && (
-          <div className="lanes">
-            {prep.lanes.map((l) => (
-              <span key={l.role} className={`chip ${l.p_win >= 0.53 ? "ok" : l.p_win <= 0.47 ? "bad" : "warn"}`}
-                title={`${l.ours} vs ${l.theirs}: ${l.source}`}>
-                {ROLE_LABEL[l.role]} {pct(l.p_win)} (n {l.n}){l.low_data ? " · low data" : ""}
-              </span>
-            ))}
-          </div>
-        )}
-        <div style={{ marginLeft: "auto", display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-          <label className="meta" htmlFor="override">State override from {clock(overrideT ?? t)}</label>
-          <select id="override" value={override} onChange={(e) => { setOverride(e.target.value); setOverrideT(t); }}>
-            {Object.entries(OVERRIDES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
-          </select>
-          <a className="button" href={api.exportUrl("prep", "md", exportParams)} download="match-prep.md">Export</a>
-        </div>
-      </section>
       {loading && !timeline && <div className="panel skeleton">Computing 71 frames for this matchup…</div>}
       {timeline && frame && (
-        <>
-          <section className="main">
-            <div className="panel mapbox">
-              <h2>Map at <span className="num">{clock(t)}</span>{loading && <span className="status"> · updating…</span>}</h2>
-              <MapView geometry={meta.map as unknown as MapGeometry} frame={frame} side={setup.side} layers={layers} threats={threats} />
-              <div className="layers">
-                {(["jungler", "safe", "threat"] as const).map((k) => (
-                  <label key={k}>
-                    <input type="checkbox" checked={layers[k]} onChange={(e) => setLayers({ ...layers, [k]: e.target.checked })} />
-                    {k === "jungler" ? "Enemy jungler likelihood" : k === "safe" ? "Safe lines" : "Threat zones"}
-                  </label>
-                ))}
+        <div className="stack">
+          <div className="board">
+            <EvalBar wp={frame.wp} />
+            <section className="panel">
+              <div className="ph">
+                <h2>Map · <span className="num">{clock(t)}</span>{loading && <span className="status"> · updating…</span>}</h2>
+                <div className="maptools">
+                  {LAYERS.map(([k, label, colour]) => (
+                    <button key={k} type="button" className="tog" aria-pressed={layers[k]} onClick={() => setLayers({ ...layers, [k]: !layers[k] })}>
+                      <span className="dot" style={{ background: colour }} />{label}
+                    </button>
+                  ))}
+                </div>
               </div>
-              <div className="legend">Map image: Riot Data Dragon. Positions come from match events, not continuous tracking.</div>
-            </div>
-            <div className="panel">
-              <h2>Our players at <span className="num">{clock(t)}</span></h2>
-              <PlayerCards frame={frame} />
-            </div>
-          </section>
-          <section className="panel">
-            <div className="row"><h2>Opponent at <span className="num">{clock(t)}</span></h2>
-              <span className="meta">What their players usually do around this minute</span></div>
-            <EnemyCards frame={frame} expectations={timeline.enemy_expectations as unknown as Expectation[]} />
-          </section>
+              <div className="mapwrap">
+                <MapView geometry={meta.map as unknown as MapGeometry} frame={frame} side={setup.side} layers={layers} threats={threats} />
+              </div>
+              <div className="maplegend">
+                <span>Blue ring: our player</span><span>Red glow: where their jungler is usually seen</span>
+                <span>Gold dash: deaths mostly happen past this line</span><span>Map: Riot Data Dragon; positions from match events</span>
+              </div>
+            </section>
+            <section className="panel movesp">
+              <NowCard frame={frame} markers={markers}>
+                <div className="state">
+                  <label className="lbl" htmlFor="override">State from {clock(overrideT ?? t)}</label>
+                  <select id="override" value={override} onChange={(e) => { setOverride(e.target.value); setOverrideT(t); }}>
+                    {Object.entries(OVERRIDES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+                  </select>
+                </div>
+              </NowCard>
+              <BestMoves decision={decision} t={decisionT} now={t} loading={decisionLoading} error={decisionError} />
+            </section>
+          </div>
+          {prep && (
+            <section className="panel">
+              <div className="ph"><h2>Lane matchups</h2><span className="lbl">Lane win chance, us vs them</span></div>
+              <LaneTiles lanes={prep.lanes} />
+              <div className="caveat">Fight windows (we reach more spikes): {prep.spikes.windows.filter((w) => w.kind === "fight")
+                .map((w) => `${w.from}–${w.to} min`).join(", ") || "none"}.</div>
+            </section>
+          )}
+          <div className="cols">
+            <section className="panel">
+              <div className="ph"><h2>Our players · <span className="num">{clock(t)}</span></h2><span className="lbl">Tap a row for detail</span></div>
+              <PlayerRows frame={frame} />
+            </section>
+            <section className="panel">
+              <div className="ph"><h2>Their habits</h2><span className="lbl">What to expect</span></div>
+              <HabitList frame={frame} expectations={timeline.enemy_expectations as unknown as Expectation[]} />
+            </section>
+          </div>
           <TimelineTrack markers={markers} index={index} playing={playing} onIndex={setIndex} onPlay={() => setPlaying(!playing)} />
-          <Options decision={decision} t={decisionT} loading={decisionLoading} error={decisionError} />
-        </>
+        </div>
       )}
     </>
   );

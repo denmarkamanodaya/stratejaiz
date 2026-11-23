@@ -444,3 +444,14 @@ def test_prep_export_carries_the_game_number_and_refuses_locked_champions(real_a
     assert status == 200
     assert "game 3" in md.decode()
     assert locked_status == 422
+
+
+def test_html_pages_are_never_served_from_a_stale_cache(tmp_path):
+    (tmp_path / "index.html").write_text("<!doctype html><title>x</title>")
+    app = create_app(FakeContext(), _config(False), web_dist=tmp_path)
+
+    _, page_headers, _ = call(app, "GET", "/")
+    _, api_headers, _ = call(app, "GET", "/healthz")
+
+    assert page_headers.get("cache-control") == "no-cache"
+    assert "cache-control" not in api_headers

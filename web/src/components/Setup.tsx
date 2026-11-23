@@ -1,5 +1,5 @@
 import type { GameDraft } from "../lib/draft";
-import { ChampIcon } from "./Icons";
+import { Portrait } from "./Icons";
 import type { Meta, Pick } from "../services/api";
 import { ROLE_LABEL, ROLES } from "../lib/format";
 
@@ -30,8 +30,8 @@ function TeamSlots({ label, cls, teamId, picks, meta, locked, onTeam, onPick }: 
 }) {
   return (
     <div className="team">
-      <div className="team-name">
-        <span className={`dot ${cls}`} />
+      <div className="team-h">
+        <span className={`dot ${cls === "ours" ? "us" : "them"}`} />
         <span>{label}</span>
         <select aria-label={`${label} team`} value={teamId} onChange={(e) => onTeam(e.target.value)}>
           {meta.teams.map((t) => (
@@ -48,7 +48,7 @@ function TeamSlots({ label, cls, teamId, picks, meta, locked, onTeam, onPick }: 
           return (
             <span className="slot" key={role}>
               <b>{ROLE_LABEL[role]}</b>
-              {pick?.champion && <ChampIcon name={pick.champion} size={24} />}
+              {pick?.champion && <Portrait name={pick.champion} side={cls === "ours" ? "us" : "them"} />}
               <select aria-label={`${label} ${role}`} value={pick?.champion ?? ""} onChange={(e) => onPick(role, e.target.value)}>
                 {options.map((c) => (
                   <option key={c} value={c} disabled={locked.has(c)}>{locked.has(c) ? `${c} (locked)` : c}</option>
@@ -62,13 +62,13 @@ function TeamSlots({ label, cls, teamId, picks, meta, locked, onTeam, onPick }: 
   );
 }
 
-/** Both teams and comps, side and game number; locked Fearless champions are disabled. */
+/** The Edit-lineup drawer: both teams and comps, side and game number; locked Fearless champions are disabled. */
 export function Setup({ meta, value, onChange }: SetupProps) {
   const locked = new Set(value.seriesPicks.flat());
   const setPick = (who: "ours" | "theirs", role: Pick["role"], champion: string) =>
     onChange({ ...value, [who]: value[who].map((p) => (p.role === role ? { ...p, champion } : p)) });
   return (
-    <section className="panel setup" aria-label="Match setup">
+    <div className="drawer" aria-label="Edit lineup">
       <TeamSlots label={`Our team (${value.side} side)`} cls="ours" teamId={value.ourTeam} picks={value.ours} meta={meta}
         locked={locked} onTeam={(id) => onChange({ ...value, ourTeam: id })} onPick={(r, c) => setPick("ours", r, c)} />
       <div className="team">
@@ -90,9 +90,8 @@ export function Setup({ meta, value, onChange }: SetupProps) {
               {[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n} of series</option>)}
             </select>
           </span>
-          {locked.size > 0 && <span className="meta">Fearless locked: {[...locked].join(", ")}</span>}
         </div>
       </div>
-    </section>
+    </div>
   );
 }

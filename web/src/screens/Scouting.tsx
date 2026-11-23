@@ -1,8 +1,14 @@
 import { useEffect, useState } from "react";
-import { ApiError, api, type Meta, type ScoutReport } from "../services/api";
+import { Portrait } from "../components/Icons";
+import { N } from "../components/ui/N";
 import { pct, ROLE_LABEL } from "../lib/format";
+import { ApiError, api, type Meta, type ScoutReport } from "../services/api";
 
-/** Opponent dossier: roster, draft priority by phase, identity numbers, head-to-head, export. */
+type Identity = Record<string, number | null>;
+
+const signed = (v: number | null | undefined) => (v == null ? "n/a" : `${v >= 0 ? "+" : "−"}${Math.abs(Math.round(v))}`);
+
+/** Opponent dossier: identity tiles, draft priority, head-to-head and roster, each with n. */
 export function ScoutingScreen({ meta, team, onTeam }: { meta: Meta; team: string; onTeam: (t: string) => void }) {
   const [report, setReport] = useState<ScoutReport | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -16,56 +22,58 @@ export function ScoutingScreen({ meta, team, onTeam }: { meta: Meta; team: strin
     return () => ctrl.abort();
   }, [team]);
 
-  const identity = report?.identity[0] as Record<string, number | null> | undefined;
+  const id = report?.identity[0] as Identity | undefined;
+  const n = Number(id?.n ?? 0);
+  const tiles: [string, string][] = id ? [
+    [signed(id.gd15), "Gold lead at 15 min"], [pct(id.lead_conversion), "Win rate when +2k at 15"],
+    [pct(id.comeback_rate), "Comeback rate when −2k at 15"], [pct(id.dragon_share), "Dragon share"],
+    [pct(id.grub_share), "Void grubs share"], [`${pct(id.blue_wr)} / ${pct(id.red_wr)}`, "Blue / red side win rate"],
+  ] : [];
   return (
-    <>
-      <section className="panel row">
-        <h2>Scouting</h2>
-        <div style={{ display: "flex", gap: 8 }}>
-          <select aria-label="Team" value={team} onChange={(e) => onTeam(e.target.value)}>
+    <div className="stack">
+      <section className="panel">
+        <div className="ph">
+          <h2>Opponent identity</h2>
+          <select aria-label="Team to scout" value={team} onChange={(e) => onTeam(e.target.value)}>
             {meta.teams.map((t) => <option key={String(t.team_id)} value={String(t.team_id)}>{String(t.name)}</option>)}
           </select>
-          <a className="button" href={api.exportUrl("scout", "md", { team })} download="scout.md">Export .md</a>
-          <a className="button" href={api.exportUrl("scout", "csv", { team })} download="scout.csv">Export .csv</a>
         </div>
+        {error && <div className="error">{error}</div>}
+        {!report && !error && <div className="skeleton">Loading…</div>}
+        {id && <div className="grid3">{tiles.map(([v, k]) => <div className="tile" key={k}><span className="v num">{v}</span><span className="k">{k}</span><N n={n} /></div>)}</div>}
+        {report && (
+          <div className="caveat">Roster (last 10 games): {report.roster.map((r) => `${ROLE_LABEL[r.role]} ${r.player_name} (${r.games})`).join(" · ")}
+            {id?.blind_pick_share != null && ` · Blind-pick share ${pct(id.blind_pick_share)}`}</div>
+        )}
       </section>
-      {error && <div className="error">{error}</div>}
-      {!report && !error && <div className="panel skeleton">Loading…</div>}
       {report && (
         <div className="grid2">
           <section className="panel">
-            <h2>Roster (last 10 games)</h2>
-            <table><tbody>{report.roster.map((r) => <tr key={r.role}><th>{ROLE_LABEL[r.role]}</th><td>{r.player_name}</td>
-              <td className="meta">{r.games} games</td></tr>)}</tbody></table>
-          </section>
-          {identity && (
-            <section className="panel">
-              <h2>Identity</h2>
-              <table><tbody>
-                <tr><th>Games</th><td className="num">{identity.n}</td></tr>
-                <tr><th>Gold diff @10 / @15 / @20</th><td className="num">{[identity.gd10, identity.gd15, identity.gd20].map((v) => v == null ? "n/a" : Math.round(v)).join(" / ")}</td></tr>
-                <tr><th>Lead conversion (+2k @15)</th><td className="num">{pct(identity.lead_conversion)}</td></tr>
-                <tr><th>Comeback rate (−2k @15)</th><td className="num">{pct(identity.comeback_rate)}</td></tr>
-                <tr><th>Grub share / dragon share</th><td className="num">{pct(identity.grub_share)} / {pct(identity.dragon_share)}</td></tr>
-                <tr><th>Blue / red WR</th><td className="num">{pct(identity.blue_wr)} / {pct(identity.red_wr)}</td></tr>
-                <tr><th>Blind-pick share</th><td className="num">{pct(identity.blind_pick_share)}</td></tr>
-              </tbody></table>
-            </section>
-          )}
-          <section className="panel">
-            <h2>Draft priority (rate per game)</h2>
-            <table><tbody>{Object.entries(report.draft_priority).map(([phase, rows]) => (
-              <tr key={phase}><th>{phase}</th><td>{rows.map((r) => `${r.champion} ${pct(r.rate)}`).join(", ") || "none"}</td></tr>
-            ))}</tbody></table>
+            <div className="ph"><h2>Draft priority</h2><span className="lbl">Rate per game, by phase</span></div>
+            {Object.entries(report.draft_priority).map(([phase, rows]) => (
+              <div className="pool" key={phase}>
+                <span className="rl">{phase}</span>
+                <div className="pp">
+                  {rows.map((r) => <span className="c" key={r.champion}><Portrait name={r.champion} side="them" />{r.champion}<span className="n">{pct(r.rate)}</span><N n={r.n} /></span>)}
+                  {rows.length === 0 && <span className="meta">none</span>}
+                </div>
+              </div>
+            ))}
           </section>
           <section className="panel">
-            <h2>Head-to-head</h2>
-            <table><tbody>{report.head_to_head.map((h, i) => (
-              <tr key={i}><th>{h.opponent ?? "?"}</th><td className="num">{h.wins}/{h.n} ({pct(h.wr)})</td></tr>
-            ))}</tbody></table>
+            <div className="ph"><h2>Head to head</h2><span className="lbl">Their wins / games</span></div>
+            {report.head_to_head.map((h, i) => (
+              <div className="h2h" key={i}>
+                <span>vs {h.opponent ?? "unknown"}</span>
+                <span className="tug"><i style={{ width: `${h.wr * 100}%` }} /></span>
+                <span className="num" style={{ textAlign: "right" }}>{h.wins}/{h.n} <N n={h.n} /></span>
+              </div>
+            ))}
+            {report.head_to_head.length === 0 && <span className="meta">No games against teams in the data.</span>}
+            <div className="caveat">Bar shows the opponent's win share against each team.</div>
           </section>
         </div>
       )}
-    </>
+    </div>
   );
 }
