@@ -248,6 +248,12 @@ def create_app(
     def get_settings() -> dict[str, Any]:
         return _settings_out()
 
+    def _merged(body: SettingsIO) -> settings_mod.Settings:
+        """Request values over the current settings (a missing section keeps its current value)."""
+        data = ctx.settings.model_dump()
+        data.update({k: v for k, v in body.model_dump().items() if v is not None})
+        return settings_mod.Settings.model_validate(data)
+
     def _store(new: settings_mod.Settings) -> Response | dict[str, Any]:
         # The hosted demo (auth on, read-only filesystem) keeps the defaults for every judge.
         if config.demo_auth or ctx.var_dir is None:
@@ -259,7 +265,9 @@ def create_app(
 
     @app.put("/v1/settings", response_model=SettingsOut)
     def put_settings(body: SettingsIO) -> Any:
-        return _store(settings_mod.Settings.model_validate(body.model_dump()))
+        if config.demo_auth or ctx.var_dir is None:  # checked before reading current values
+            return _error(403, "SETTINGS_READ_ONLY", "settings can't be changed on the hosted demo")
+        return _store(_merged(body))
 
     @app.post("/v1/settings/reset", response_model=SettingsOut)
     def reset_settings() -> Any:
@@ -307,6 +315,7 @@ def create_app(
             [p.model_dump() for p in body.theirs],
             body.series_picks,
             body.patch,
+            _merged(body.settings) if body.settings else None,
         )
 
     @app.get("/v1/orgs/{team_id}", response_model=OrgOut)

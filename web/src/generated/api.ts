@@ -580,12 +580,18 @@ export interface components {
         };
         /** CounterRow */
         CounterRow: {
+            /** Basis Games */
+            basis_games?: number | null;
             /** Champion */
             champion: string;
             /** Ci80 */
             ci80: number[] | null;
             /** Core Path */
             core_path: string | null;
+            /** Counted */
+            counted?: boolean | null;
+            /** Estimate Source */
+            estimate_source?: string | null;
             /** Gd15 */
             gd15: number | null;
             /** Lane Death Rate */
@@ -598,6 +604,8 @@ export interface components {
             n: number;
             /** Ours */
             ours: string;
+            /** P Lane */
+            p_lane?: number | null;
             /** P Win */
             p_win: number;
             /**
@@ -746,6 +754,7 @@ export interface components {
             patch?: string | null;
             /** Series Picks */
             series_picks?: string[][];
+            settings?: components["schemas"]["SettingsIO"] | null;
             /**
              * Side
              * @default blue
@@ -756,6 +765,21 @@ export interface components {
             their_team: string;
             /** Theirs */
             theirs?: components["schemas"]["Pick"][];
+        };
+        /** FormPart */
+        FormPart: {
+            /** Form */
+            form: number;
+            /** Games */
+            games: number;
+            /** Overall Wr */
+            overall_wr: number;
+            /** Shrunk Wr */
+            shrunk_wr: number;
+            /** Source */
+            source: string;
+            /** Wins */
+            wins: number;
         };
         /** Frame */
         Frame: {
@@ -821,8 +845,14 @@ export interface components {
         };
         /** LaneReport */
         LaneReport: {
+            /** Basis Games */
+            basis_games?: number | null;
             /** Ci80 */
             ci80: number[] | null;
+            /** Counted */
+            counted?: boolean | null;
+            /** Estimate Source */
+            estimate_source?: string | null;
             /** Gd15 */
             gd15: number | null;
             /** Lane Death Rate */
@@ -835,6 +865,8 @@ export interface components {
             n: number;
             /** Ours */
             ours: string;
+            /** P Lane */
+            p_lane?: number | null;
             /** P Win */
             p_win: number;
             /**
@@ -849,14 +881,35 @@ export interface components {
         };
         /** LaneScore */
         LaneScore: {
+            /** Basis Games */
+            basis_games: number;
             /** Counted */
             counted: boolean;
+            form_ours: components["schemas"]["FormPart"];
+            form_theirs: components["schemas"]["FormPart"];
             /** Low Data */
             low_data: boolean;
             /** N */
             n: number;
+            /** P Matchup */
+            p_matchup: number;
             /** P Win */
             p_win: number;
+            /** Prior */
+            prior: number;
+            /** Prior Weight */
+            prior_weight: number;
+            /** Source */
+            source: string;
+        };
+        /** LaneSettingsIO */
+        LaneSettingsIO: {
+            /** Cover Threshold */
+            cover_threshold: number;
+            /** Form Prior Games */
+            form_prior_games: number;
+            /** Min Player Games */
+            min_player_games: number;
         };
         /** LanesPart */
         LanesPart: {
@@ -1387,6 +1440,7 @@ export interface components {
             ours_role_games: number | null;
             /** Role */
             role: string;
+            their_comfort?: components["schemas"]["TheirComfort"] | null;
             /** Theirs */
             theirs: string | null;
             /** Theirs Role Games */
@@ -1419,6 +1473,7 @@ export interface components {
         };
         /** SettingsIO */
         SettingsIO: {
+            lane?: components["schemas"]["LaneSettingsIO"] | null;
             usage: components["schemas"]["UsageSettingsIO"];
         };
         /** SettingsOut */
@@ -1558,6 +1613,15 @@ export interface components {
              * @enum {string}
              */
             role: "top" | "jungle" | "mid" | "bot" | "support";
+        };
+        /** TheirComfort */
+        TheirComfort: {
+            /** Edge */
+            edge: number;
+            /** Picks */
+            picks: number;
+            /** Wins */
+            wins: number;
         };
         /** TimelineOut */
         TimelineOut: {

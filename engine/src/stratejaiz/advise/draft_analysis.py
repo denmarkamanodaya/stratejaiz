@@ -12,17 +12,21 @@ from typing import Any
 import polars as pl
 
 from stratejaiz.advise.context import ROLES, AdviceError, Context
-from stratejaiz.advise.lanes import counter_picks, lane_report
+from stratejaiz.advise.lane_estimate import estimate
+from stratejaiz.advise.lanes import counter_picks
 from stratejaiz.advise.orgs import org_report
 from stratejaiz.advise.scout import roster
 from stratejaiz.advise.state import state_vector
 from stratejaiz.advise.team_champions import team_records
 from stratejaiz.advise.usage import top_by_role
+from stratejaiz.settings import Settings
 
 LOW_DATA_N = 10
 TOP_PER_ROLE = 3
 COMFORT_FULL_GAMES = 20  # 20+ games on a champion counts as full comfort
-COVER_P_WIN = 0.52  # an answer "covers" an enemy pick at this lane win chance with 10+ games
+THEIR_COMFORT_EDGE = (
+    0.10  # their team record on a champion this far above its average = comfort pick
+)
 OBJECTIVES = ("void_grub", "dragon", "herald", "baron")
 
 
@@ -260,8 +264,9 @@ def draft_score(
     theirs: list[dict[str, str]],
     series_picks: list[list[str]],
     patch: str | None = None,
+    settings: Settings | None = None,
 ) -> dict[str, Any]:
-    """Live score of the current (possibly partial) draft."""
+    """Live score of the current (possibly partial) draft. `settings` previews unsaved values."""
     ctx.check_team(our_team)
     ctx.check_team(their_team)
     for p in [*ours, *theirs]:
@@ -275,6 +280,12 @@ def draft_score(
     locked = {c for game in series_picks for c in game}
     blocked = locked | set(our_by_role.values()) | set(their_by_role.values())
     our_roster = roster(ctx, our_team)
+    their_roster = roster(ctx, their_team)
+    cfg = settings or ctx.settings
+    records = {
+        r["champion"]: r
+        for r in team_records(ctx).filter(pl.col("team_id") == their_team).to_dicts()
+    }
     likely = {
         r["role"]: r["champions"][0]["champion"]
         for r in _usual_picks(ctx, their_team, patch)
@@ -288,8 +299,21 @@ def draft_score(
     enemy_count = 0
     for role in ROLES:
         ours_c, theirs_c = our_by_role.get(role), their_by_role.get(role)
-        lane = lane_report(ctx, role, ours_c, theirs_c, side) if ours_c and theirs_c else None
-        counted = bool(lane) and not lane["low_data"]  # only pairings with 10+ pro games count
+        lane = (
+            estimate(
+                ctx,
+                role,
+                ours_c,
+                theirs_c,
+                side,
+                (our_roster.get(role), their_roster.get(role)),
+                (our_team, their_team),
+                (cfg.usage, cfg.lane),
+            )
+            if ours_c and theirs_c
+            else None
+        )
+        counted = bool(lane) and lane["counted"]  # matchup + form games used reach 10 (D-109)
         if lane:
             shown += 1
         if counted:
@@ -298,8 +322,19 @@ def draft_score(
         answer = _answer(ctx, role, enemy, blocked, our_roster.get(role), side) if enemy else None
         if theirs_c:
             enemy_count += 1
-            if answer and answer["p_win"] >= COVER_P_WIN and not answer["low_data"]:
+            # Covered only when OUR pick is favoured with a basis, not when an answer merely exists.
+            if counted and lane["p_win"] >= cfg.lane.cover_threshold:
                 covered += 1
+        rec = records.get(theirs_c) if theirs_c else None
+        their_comfort = (
+            {
+                "picks": int(rec["picks"]),
+                "wins": int(rec["wins"]),
+                "edge": round(float(rec["edge"]), 4),
+            }
+            if rec and rec["picks"] >= LOW_DATA_N and rec["edge"] >= THEIR_COMFORT_EDGE
+            else None
+        )
         rows.append(
             {
                 "role": role,
@@ -311,9 +346,17 @@ def draft_score(
                     "n": lane["n"],
                     "low_data": lane["low_data"],
                     "counted": counted,
+                    "source": lane["source"],
+                    "basis_games": lane["basis_games"],
+                    "p_matchup": lane["p_matchup"],
+                    "prior": lane["prior"],
+                    "prior_weight": lane["prior_weight"],
+                    "form_ours": lane["form_ours"],
+                    "form_theirs": lane["form_theirs"],
                 }
                 if lane
                 else None,
+                "their_comfort": their_comfort,
                 "ours_role_games": _role_games(ctx, ours_c, role),
                 "theirs_role_games": _role_games(ctx, theirs_c, role),
                 "comfort": _comfort(ctx, our_roster.get(role), ours_c) if ours_c else None,
@@ -335,8 +378,8 @@ def draft_score(
             "lane_edge": round(lane_edge, 4),
             "n_lanes": len(lane_wins),
             "n_lanes_shown": shown,
-            "basis": "M1 at 0:00 on this side plus the mean lane edge of paired lanes with 10+ pro"
-            " games (same as Match Prep)",
+            "basis": "M1 at 0:00 on this side plus the mean lane edge of lanes with 10+ games of"
+            " basis (matchup games plus player-form games; same as Match Prep)",
         },
         "lanes": {
             "mean_p_win": round(sum(lane_wins) / len(lane_wins), 4) if lane_wins else None,

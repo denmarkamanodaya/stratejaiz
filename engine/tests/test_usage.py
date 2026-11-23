@@ -39,3 +39,20 @@ def test_settings_round_trip_and_invalid_files_fall_back_to_defaults(tmp_path):
 
     assert loaded == custom
     assert broken == Settings()
+
+
+def test_blend_uses_the_prior_without_matchup_games_and_the_matchup_with_many():
+    from stratejaiz.advise.lane_estimate import blend
+
+    assert blend(0, 0.6, 0.45, 10) == pytest.approx(0.45)
+    assert blend(1000, 0.6, 0.45, 10) == pytest.approx(0.6, abs=0.002)
+    assert blend(5, 0.52, 0.48, 5) == pytest.approx(0.50)
+    assert blend(0, 0.53, 0.40, 0) == 0.53  # no evidence at all: the matchup model stands
+
+
+def test_prior_compares_form_and_is_clamped():
+    from stratejaiz.advise.lane_estimate import prior_of
+
+    assert prior_of(0.0, 0.10, 0.10) == pytest.approx(0.5)  # equally strong on their picks
+    assert prior_of(0.025, 0.0, 0.16) == pytest.approx(0.445)  # their comfort pick
+    assert prior_of(0.0, 2.0, -2.0) == 0.95

@@ -134,6 +134,10 @@ class LaneReport(BaseModel):
     lane_kill_rate: float | None
     lane_death_rate: float | None
     source: str
+    p_lane: float | None = None  # blended lane estimate (D-109); Match Prep lanes only
+    estimate_source: str | None = None  # "matchup" | "form" | "form + matchup"
+    basis_games: int | None = None
+    counted: bool | None = None
 
 
 class CounterRow(LaneReport):
@@ -566,13 +570,36 @@ class DraftScoreRequest(BaseModel):
     theirs: list[Pick] = Field(default_factory=list, max_length=5)
     series_picks: list[list[str]] = Field(default_factory=list, max_length=4)
     patch: str | None = Field(default=None, max_length=10)
+    settings: SettingsIO | None = None  # preview unsaved values (Settings screen)
+
+
+class FormPart(BaseModel):
+    source: str  # "player" | "team" | "none"
+    games: int
+    wins: int
+    overall_wr: float
+    shrunk_wr: float
+    form: float
 
 
 class LaneScore(BaseModel):
-    p_win: float
-    n: int
+    p_win: float  # blended estimate (D-109)
+    n: int  # matchup games
     low_data: bool
-    counted: bool  # included in the win-chance estimate (10+ games of the pairing)
+    counted: bool  # included in the win chance (10+ games of basis)
+    source: str  # "matchup" | "form" | "form + matchup"
+    basis_games: int
+    p_matchup: float
+    prior: float
+    prior_weight: float
+    form_ours: FormPart
+    form_theirs: FormPart
+
+
+class TheirComfort(BaseModel):
+    picks: int
+    wins: int
+    edge: float
 
 
 class Comfort(BaseModel):
@@ -598,6 +625,7 @@ class RoleScore(BaseModel):
     theirs: str | None
     expected_enemy: str | None
     lane: LaneScore | None
+    their_comfort: TheirComfort | None = None
     ours_role_games: int | None  # pro games of our pick in this role; < 10 = off-role warning
     theirs_role_games: int | None
     comfort: Comfort | None
@@ -640,9 +668,17 @@ class UsageSettingsIO(BaseModel):
     min_games: int = Field(ge=1, le=20)
 
 
+class LaneSettingsIO(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    form_prior_games: float = Field(ge=0.0, le=50.0)
+    cover_threshold: float = Field(ge=0.5, le=0.7)
+    min_player_games: int = Field(ge=1, le=20)
+
+
 class SettingsIO(BaseModel):
     model_config = ConfigDict(extra="forbid")
     usage: UsageSettingsIO
+    lane: LaneSettingsIO | None = None  # omitted = keep the current lane settings
 
 
 class SettingsOut(BaseModel):

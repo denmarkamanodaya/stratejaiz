@@ -537,6 +537,17 @@
    },
    "CounterRow": {
     "properties": {
+     "basis_games": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Basis Games"
+     },
      "champion": {
       "title": "Champion",
       "type": "string"
@@ -565,6 +576,28 @@
        }
       ],
       "title": "Core Path"
+     },
+     "counted": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Counted"
+     },
+     "estimate_source": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Estimate Source"
      },
      "gd15": {
       "anyOf": [
@@ -610,6 +643,17 @@
      "ours": {
       "title": "Ours",
       "type": "string"
+     },
+     "p_lane": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "P Lane"
      },
      "p_win": {
       "title": "P Win",
@@ -1075,6 +1119,16 @@
       "title": "Series Picks",
       "type": "array"
      },
+     "settings": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/SettingsIO"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "side": {
       "default": "blue",
       "enum": [
@@ -1104,6 +1158,44 @@
      "their_team"
     ],
     "title": "DraftScoreRequest",
+    "type": "object"
+   },
+   "FormPart": {
+    "properties": {
+     "form": {
+      "title": "Form",
+      "type": "number"
+     },
+     "games": {
+      "title": "Games",
+      "type": "integer"
+     },
+     "overall_wr": {
+      "title": "Overall Wr",
+      "type": "number"
+     },
+     "shrunk_wr": {
+      "title": "Shrunk Wr",
+      "type": "number"
+     },
+     "source": {
+      "title": "Source",
+      "type": "string"
+     },
+     "wins": {
+      "title": "Wins",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "source",
+     "games",
+     "wins",
+     "overall_wr",
+     "shrunk_wr",
+     "form"
+    ],
+    "title": "FormPart",
     "type": "object"
    },
    "Frame": {
@@ -1300,6 +1392,17 @@
    },
    "LaneReport": {
     "properties": {
+     "basis_games": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Basis Games"
+     },
      "ci80": {
       "anyOf": [
        {
@@ -1313,6 +1416,28 @@
        }
       ],
       "title": "Ci80"
+     },
+     "counted": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Counted"
+     },
+     "estimate_source": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Estimate Source"
      },
      "gd15": {
       "anyOf": [
@@ -1359,6 +1484,17 @@
       "title": "Ours",
       "type": "string"
      },
+     "p_lane": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "P Lane"
+     },
      "p_win": {
       "title": "P Win",
       "type": "number"
@@ -1401,9 +1537,19 @@
    },
    "LaneScore": {
     "properties": {
+     "basis_games": {
+      "title": "Basis Games",
+      "type": "integer"
+     },
      "counted": {
       "title": "Counted",
       "type": "boolean"
+     },
+     "form_ours": {
+      "$ref": "#/components/schemas/FormPart"
+     },
+     "form_theirs": {
+      "$ref": "#/components/schemas/FormPart"
      },
      "low_data": {
       "title": "Low Data",
@@ -1413,18 +1559,71 @@
       "title": "N",
       "type": "integer"
      },
+     "p_matchup": {
+      "title": "P Matchup",
+      "type": "number"
+     },
      "p_win": {
       "title": "P Win",
       "type": "number"
+     },
+     "prior": {
+      "title": "Prior",
+      "type": "number"
+     },
+     "prior_weight": {
+      "title": "Prior Weight",
+      "type": "number"
+     },
+     "source": {
+      "title": "Source",
+      "type": "string"
      }
     },
     "required": [
      "p_win",
      "n",
      "low_data",
-     "counted"
+     "counted",
+     "source",
+     "basis_games",
+     "p_matchup",
+     "prior",
+     "prior_weight",
+     "form_ours",
+     "form_theirs"
     ],
     "title": "LaneScore",
+    "type": "object"
+   },
+   "LaneSettingsIO": {
+    "additionalProperties": false,
+    "properties": {
+     "cover_threshold": {
+      "maximum": 0.7,
+      "minimum": 0.5,
+      "title": "Cover Threshold",
+      "type": "number"
+     },
+     "form_prior_games": {
+      "maximum": 50.0,
+      "minimum": 0.0,
+      "title": "Form Prior Games",
+      "type": "number"
+     },
+     "min_player_games": {
+      "maximum": 20.0,
+      "minimum": 1.0,
+      "title": "Min Player Games",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "form_prior_games",
+     "cover_threshold",
+     "min_player_games"
+    ],
+    "title": "LaneSettingsIO",
     "type": "object"
    },
    "LanesPart": {
@@ -3217,6 +3416,16 @@
       "title": "Role",
       "type": "string"
      },
+     "their_comfort": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/TheirComfort"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "theirs": {
       "anyOf": [
        {
@@ -3337,6 +3546,16 @@
    "SettingsIO": {
     "additionalProperties": false,
     "properties": {
+     "lane": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/LaneSettingsIO"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "usage": {
       "$ref": "#/components/schemas/UsageSettingsIO"
      }
@@ -3709,6 +3928,29 @@
      "level"
     ],
     "title": "TheirCard",
+    "type": "object"
+   },
+   "TheirComfort": {
+    "properties": {
+     "edge": {
+      "title": "Edge",
+      "type": "number"
+     },
+     "picks": {
+      "title": "Picks",
+      "type": "integer"
+     },
+     "wins": {
+      "title": "Wins",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "picks",
+     "wins",
+     "edge"
+    ],
+    "title": "TheirComfort",
     "type": "object"
    },
    "TimelineOut": {

@@ -747,3 +747,49 @@ def test_settings_are_read_only_on_the_hosted_demo():
     )
 
     assert status == 403 and json.loads(body)["error"]["code"] == "SETTINGS_READ_ONLY"
+
+
+@pytest.mark.skipif(not HAS_MODELS, reason="var/ artefacts not built")
+def test_thin_matchups_use_player_form_and_coverage_judges_our_actual_pick(real_app):
+    app, ctx, _ = real_app
+    rosters = ctx.table("org_rosters")
+    their = rosters.filter(pl.col("player_name") == "Oscarinin").sort("games", descending=True)[
+        "team_id"
+    ][0]
+    ours_team = rosters.filter(pl.col("player_name") == "Thanatos").sort("games", descending=True)[
+        "team_id"
+    ][0]
+    ours = [{"role": "top", "champion": "Gnar"}, {"role": "bot", "champion": "Corki"}]
+    theirs = [{"role": "top", "champion": "Rumble"}, {"role": "bot", "champion": "Kai'Sa"}]
+    body = {"our_team": ours_team, "their_team": their, "ours": ours, "theirs": theirs}
+
+    score = json.loads(call(app, "POST", "/v1/draft/score", body)[2])
+    no_form = json.loads(
+        call(
+            app,
+            "POST",
+            "/v1/draft/score",
+            {
+                **body,
+                "settings": {
+                    "usage": ctx.settings.usage.model_dump(),
+                    "lane": {**ctx.settings.lane.model_dump(), "form_prior_games": 0},
+                },
+            },
+        )[2]
+    )
+
+    top = score["roles"][0]["lane"]
+    assert top["n"] < 10 and top["counted"] and top["source"] == "form + matchup"
+    assert top["basis_games"] >= 10
+    assert not no_form["roles"][0]["lane"]["counted"]  # without form, 5 matchup games aren't enough
+    # Coverage counts only lanes where our own pick is favoured, not where an answer exists.
+    favoured = sum(
+        1
+        for r in score["roles"]
+        if r["lane"]
+        and r["lane"]["counted"]
+        and r["lane"]["p_win"] >= ctx.settings.lane.cover_threshold
+    )
+    assert score["coverage"]["covered"] == favoured < score["coverage"]["n"]
+    assert score["roles"][0]["their_comfort"]["picks"] >= 10

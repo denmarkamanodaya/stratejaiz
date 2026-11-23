@@ -24,6 +24,8 @@ by **Jan 11**. Rules summary: [`docs/05-rules-and-judging.md`](docs/05-rules-and
 
 ## Next step
 
+**2026-11-23 Lane estimates (D-109).** Thin matchups blend in player form; coverage judges our own pick; comfort-pick badge; Settings lane card. 136 tests, e2e 29/29.
+
 **2026-11-23 Usage score + Settings (D-108).** Quick-load lineups on the Draft Score; Settings screen with a live preview for the usage score. 133 tests, e2e 29/29.
 
 **Next (2026-11-23, owner):** quick-load lineups and a central usage score with a Settings screen (D-108), then more refinements, then PA (Turnaround).

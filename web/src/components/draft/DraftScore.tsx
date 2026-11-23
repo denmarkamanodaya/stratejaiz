@@ -4,6 +4,7 @@ import type { GameDraft } from "../../lib/draft";
 import { assignRoles, hasFreePick, pickReason, picksOf } from "../../lib/draft";
 import { ApiError, api, type DraftScore as Score, type PickOption, type Playbook, type Role } from "../../services/api";
 import { Portrait } from "../Icons";
+import { InfoTip } from "../ui/InfoTip";
 import { N } from "../ui/N";
 import { RolePicker, type Suggestion } from "./RolePicker";
 
@@ -35,6 +36,21 @@ const LEVEL_LABEL: Record<string, string> = { high: "High", medium: "Medium", lo
 function OffRole({ games, role }: { games: number | null | undefined; role: string }) {
   if (games == null || games >= 10) return null;
   return <span className="chip-level low" title={`Only ${games} pro games as ${ROLE_LABEL[role]}`}>off-role · {games}g</span>;
+}
+
+type LaneInfo = NonNullable<Score["roles"][number]["lane"]>;
+
+/** The [i] breakdown of a lane estimate: matchup games, both players' form and how they blend. */
+function laneReason(l: LaneInfo, ours: string, theirs: string): string {
+  const side = (f: LaneInfo["form_ours"], champ: string) => f.source === "none"
+    ? `${champ}: no record`
+    : `${champ}: ${f.wins}/${f.games} (${f.source === "player" ? "player" : "team"}) vs own ${pct(f.overall_wr)} → form ${f.form >= 0 ? "+" : "−"}${Math.abs(Math.round(f.form * 100))} pts`;
+  return [
+    `Matchup: ${l.n} pro games, model ${pct(l.p_matchup)}`,
+    side(l.form_ours, ours),
+    side(l.form_theirs, theirs),
+    `Form prior ${pct(l.prior)} weighted as ${l.prior_weight} games → lane ${pct(l.p_win)} (basis ${l.basis_games} games)`,
+  ].join(" · ");
 }
 
 function Meter({ label, value, n, hint }: { label: string; value: number | null | undefined; n: number; hint: string }) {
@@ -117,8 +133,12 @@ export function DraftScore(props: DraftScoreProps) {
         </div>
         <Meter label="Lanes" value={score.lanes.mean_p_win} n={score.lanes.n} hint="Mean lane win chance of the lanes where both sides have picked" />
         <Meter label="Comfort" value={score.comfort.score} n={score.comfort.n} hint="How much our players have played their picks: 20+ games each counts as full comfort" />
-        <Meter label="Counter coverage" value={score.coverage.score} n={score.coverage.n}
-          hint="Share of their picks we have an answer to (lane win 52%+ over 10+ games), from our player's pool when possible" />
+        <div className="ds-meter" title="Their picks where OUR pick is favoured in lane, with 10+ games of basis">
+          <span className="lbl">Counter coverage</span>
+          <span className="v num">{score.coverage.score == null ? "–" : pct(score.coverage.score)}</span>
+          <span className="meter"><i style={{ width: `${(score.coverage.score ?? 0) * 100}%` }} /></span>
+          <span className="meta">{score.coverage.covered ?? 0} of {score.coverage.n} of their picks answered by our pick</span>
+        </div>
       </div>
       <div className="ds-load">
         <button type="button" className="iconbtn" disabled={busy} onClick={() => load("theirs")}
@@ -129,7 +149,7 @@ export function DraftScore(props: DraftScoreProps) {
         {loadMsg && <span className="meta">{loadMsg}</span>}
       </div>
       <div className="ds-table" role="table" aria-label="Draft by role">
-        <div className="ds-row head" role="row"><span>Role</span><span>Our pick · comfort</span><span>Their pick · lane</span><span>Best answer to them</span></div>
+        <div className="ds-row head" role="row"><span>Role</span><span>Our pick · comfort</span><span>Their pick · lane</span><span /><span>Best answer to them</span></div>
         {score.roles.map((r) => {
           const role = r.role as Role;
           return (
@@ -140,10 +160,14 @@ export function DraftScore(props: DraftScoreProps) {
                 {r.comfort && <span className={`chip-level ${r.comfort.level}`} title={`${r.comfort.player ?? "Our player"}: ${r.comfort.wins}/${r.comfort.games} on ${r.ours}`}>
                   {LEVEL_LABEL[r.comfort.level]} · {r.comfort.games}g</span>}</> : <span className="meta">Pick {ROLE_LABEL[r.role]}…</span>)}
             {cell("theirs", role, r.theirs, r.theirs ? <><Portrait name={r.theirs} side="them" /><b>{r.theirs}</b><OffRole games={r.theirs_role_games} role={r.role} />
+                {r.their_comfort && <span className="chip-level low" title={`${props.theirName}: ${r.their_comfort.wins}/${r.their_comfort.picks} on ${r.theirs}`}>
+                  comfort pick · {r.their_comfort.wins}/{r.their_comfort.picks} · +{Math.round(r.their_comfort.edge * 100)} pts</span>}
                 {r.lane && (r.lane.counted
-                  ? <><span className={`num ${r.lane.p_win >= 0.5 ? "win" : "loss"}`}>{pct(r.lane.p_win)}</span><N n={r.lane.n} lowData={r.lane.low_data} /></>
-                  : <span className="chip-level low" title={`Only ${r.lane.n} pro games of this pairing; not used in the estimate`}>no basis · n {r.lane.n}</span>)}</>
+                  ? <><span className={`num ${r.lane.p_win >= 0.5 ? "win" : "loss"}`}>{pct(r.lane.p_win)}</span>
+                      <span className="src">{r.lane.source}</span><N n={r.lane.basis_games} lowData={false} label="basis" /></>
+                  : <span className="chip-level low" title={`Only ${r.lane.basis_games} games of basis; not used in the estimate`}>no basis · {r.lane.basis_games}g</span>)}</>
                 : <span className="meta">{r.expected_enemy ? `Their ${ROLE_LABEL[r.role]}… (likely ${r.expected_enemy})` : `Their ${ROLE_LABEL[r.role]}…`}</span>)}
+            {r.lane && r.ours && r.theirs ? <span className="ds-why"><InfoTip text={laneReason(r.lane, r.ours, r.theirs)} label={`How the ${ROLE_LABEL[r.role]} lane is estimated`} /></span> : <span />}
             <span className="ds-cell">
               {r.answer ? <><Portrait name={r.answer.champion} /><b>{r.answer.champion}</b>
                 <span className="num">{pct(r.answer.p_win)}</span>{r.answer.in_pool && <span className="chip-level high">in pool</span>}

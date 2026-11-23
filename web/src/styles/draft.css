@@ -89,7 +89,7 @@ button.link { font-size: 11px; background: none; border: 0; color: var(--us); pa
 .ds-overall .big { font: 700 40px/1 var(--f-display); }
 .ds-meter .v { font: 700 24px/1 var(--f-display); }
 .ds-meter .meter i { background: var(--us); }
-.ds-row { display: grid; grid-template-columns: 70px repeat(3, minmax(0, 1fr)); gap: 12px; align-items: center; padding: 7px 4px; border-bottom: 1px solid var(--line); }
+.ds-row { display: grid; grid-template-columns: 70px minmax(0, 1fr) minmax(0, 1fr) 24px minmax(0, 1fr); gap: 12px; align-items: center; padding: 7px 4px; border-bottom: 1px solid var(--line); }
 .ds-row.head { font: 600 11px/1 var(--f-display); letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); }
 .ds-row .rl { font: 700 12px var(--f-display); letter-spacing: 0.08em; color: var(--muted); }
 .ds-cell { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
@@ -145,3 +145,7 @@ button.link { font-size: 11px; background: none; border: 0; color: var(--us); pa
 .ds-load { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
 .ds-mode { display: inline-flex; gap: 6px; align-items: center; }
 .usage { color: var(--gold); font-weight: 600; }
+
+/* Lane estimate (D-109) */
+.src { font: 500 10px/1 var(--f-mono); color: var(--muted); }
+.ds-why { display: grid; place-items: center; }

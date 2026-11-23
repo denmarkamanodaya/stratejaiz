@@ -43,9 +43,25 @@ class UsageSettings(BaseModel):
     )
 
 
+class LaneSettings(BaseModel):
+    """How a lane estimate blends player form with matchup games (D-109)."""
+
+    model_config = ConfigDict(extra="forbid")
+    form_prior_games: float = Field(
+        10.0, ge=0.0, le=50.0, description="most games the player-form prior can weigh"
+    )
+    cover_threshold: float = Field(
+        0.52, ge=0.5, le=0.7, description="lane win chance at which our pick answers theirs"
+    )
+    min_player_games: int = Field(
+        3, ge=1, le=20, description="fewest games on a champion to use a player's own record"
+    )
+
+
 class Settings(BaseModel):
     model_config = ConfigDict(extra="forbid")
     usage: UsageSettings = Field(default_factory=UsageSettings)
+    lane: LaneSettings = Field(default_factory=LaneSettings)
 
 
 def defaults() -> Settings:

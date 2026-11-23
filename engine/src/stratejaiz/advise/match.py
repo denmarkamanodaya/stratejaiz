@@ -9,7 +9,7 @@ from __future__ import annotations
 from typing import Any
 
 from stratejaiz.advise.context import ROLES, AdviceError, Context
-from stratejaiz.advise.lanes import lane_report
+from stratejaiz.advise.lane_estimate import estimate
 from stratejaiz.advise.planning import options_at
 from stratejaiz.advise.scout import locked_set, roster, scout_report
 from stratejaiz.advise.state import state_vector
@@ -63,7 +63,27 @@ def match_prep(
     """The full report for one matchup."""
     locked = check_match_inputs(ctx, our_team, their_team, ours, theirs, series_picks or [])
     enemy = {p["role"]: p["champion"] for p in theirs}
-    lanes = [lane_report(ctx, p["role"], p["champion"], enemy[p["role"]], side) for p in ours]
+    our_roster, their_roster = roster(ctx, our_team), roster(ctx, their_team)
+    lanes = []
+    for p in ours:
+        est = estimate(
+            ctx,
+            p["role"],
+            p["champion"],
+            enemy[p["role"]],
+            side,
+            (our_roster.get(p["role"]), their_roster.get(p["role"])),
+            (our_team, their_team),
+        )
+        lanes.append(
+            {
+                **est["report"],
+                "p_lane": est["p_win"],
+                "source": est["source"],
+                "basis_games": est["basis_games"],
+                "counted": est["counted"],
+            }
+        )
     start_wp = float(ctx.engine.m1.predict(state_vector(0, side).reshape(1, -1))[0])
     their_names = [p["champion"] for p in theirs]
     builds = [
@@ -92,11 +112,11 @@ def match_prep(
         "game_number": game_number,
         "verdict": {
             "start_wp": round(start_wp, 4),
-            "basis": "M1 at 0:00 for an even game on this side; lane edge from lanes with 10+ pro"
-            " games of the pairing (D-79, D-105)",
-            # Only lanes backed by 10+ pro games of the pairing count (owner ruling, D-105).
-            "lane_edge": round(sum(lane["p_win"] - 0.5 for lane in counted) / len(counted), 4)
-            if (counted := [lane for lane in lanes if not lane["low_data"]])
+            "basis": "M1 at 0:00 for an even game on this side; lane edge from lanes with 10+ games"
+            " of basis, matchup plus player form (D-79, D-105, D-109)",
+            # Only lanes with 10+ games of basis (matchup + player form) count (D-105, D-109).
+            "lane_edge": round(sum(lane["p_lane"] - 0.5 for lane in counted) / len(counted), 4)
+            if (counted := [lane for lane in lanes if lane["counted"]])
             else 0.0,
             "lanes_counted": len(counted),
         },

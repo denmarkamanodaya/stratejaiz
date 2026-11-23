@@ -4,6 +4,8 @@ export function DraftLegend() {
     <section className="panel legend" aria-label="Legend">
       <div className="ph"><h2>Legend</h2><span className="lbl">What the badges and numbers mean</span></div>
       <dl className="legend-grid">
+        <div><dt>Counter coverage</dt>
+          <dd>Of their picks, how many our own pick is favoured against (lane win at or above the Settings threshold, with a basis).</dd></div>
         <div><dt><span className="n">n 13</span></dt>
           <dd>Sample size: the number of pro games behind the number next to it. Next to a lane % it counts games of that exact
             matchup (e.g. Jax vs Renekton in top: 13 games); next to a team's pick it counts games that team picked it.</dd></div>
@@ -11,8 +13,13 @@ export function DraftLegend() {
           <dd>Low data: fewer than 10 games. Still shown, never hidden, but treat it as a hint rather than a pattern.</dd></div>
         <div><dt><span className="num win">52%</span> / <span className="num loss">47%</span></dt>
           <dd>Lane win chance for our champion against theirs (green 50% or more, red below), from pro games of that matchup.</dd></div>
-        <div><dt><span className="chip-level low">no basis · n 0</span></dt>
-          <dd>Fewer than 10 pro games of that matchup, so the lane is left out of the Draft win chance.</dd></div>
+        <div><dt><span className="src">form + matchup</span> <span className="n">basis 11</span></dt>
+          <dd>How a lane % is built: the pro games of that matchup, blended with both players' form on their champions (their
+            record on it compared with their own average). Few matchup games → form counts more. "basis" = games used. Hover [i] on the row for the breakdown.</dd></div>
+        <div><dt><span className="chip-level low">no basis · 4g</span></dt>
+          <dd>Fewer than 10 games of basis (matchup plus form), so the lane is left out of the Draft win chance.</dd></div>
+        <div><dt><span className="chip-level low">comfort pick · 15/19 · +16 pts</span></dt>
+          <dd>Their team does clearly better on this champion than other teams (10+ games, +10 pts or more): a pick to respect or ban.</dd></div>
         <div><dt><span className="chip-level low">off-role · 1g</span></dt>
           <dd>The champion has fewer than 10 pro games in that role (here: 1 game).</dd></div>
         <div><dt><span className="chip-level high">High · 20g</span> <span className="chip-level medium">Medium</span> <span className="chip-level low">Low</span></dt>

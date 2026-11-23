@@ -101,7 +101,7 @@ export function App() {
           )}
           {meta && screen === "champions" && <ChampionsScreen meta={meta} locked={setup?.seriesPicks.flat() ?? []} />}
           {screen === "review" && <ReviewScreen />}
-          {meta && setup && screen === "settings" && <SettingsScreen meta={meta} team={setup.theirTeam} />}
+          {meta && setup && screen === "settings" && <SettingsScreen meta={meta} team={setup.theirTeam} setup={setup} />}
           <footer>
             Coaching tool built on pro match data: options with sample sizes, not orders. stratejaiz isn't endorsed by Riot Games
             and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot

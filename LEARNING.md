@@ -2,6 +2,15 @@
 
 Gotchas found while working with the data, newest first. Add a dated entry whenever something costs time.
 
+## 2026-11-23: lane estimates
+
+| Finding | Detail | Consequence |
+|---|---|---|
+| "Answer exists" is not "we answered" | Coverage said 100% while our Gnar was not favoured vs Rumble | Coverage judges our actual pick (D-109) |
+| Team records include team strength | A strong team goes 15/19 on many champions | Form compares a record with the player's or team's own average |
+| Rosters change inside the data | Fnatic's 15/19 Rumble was an earlier top laner; the current roster player has 5/6 | Form uses the current roster player; the comfort-pick badge shows the team record |
+| A zero weight must not add basis | With form weight 0 the form games still counted toward the 10-game basis | Basis adds form games only when the prior is used |
+
 ## 2026-11-23: scores without a basis
 
 | Finding | Detail | Consequence |
