@@ -2,7 +2,8 @@
 
 GRID has no role field. For each team-game we score all 120 ways to give its 5 players the
 5 roles and keep the best. Per player and role the score adds:
-- jungle: early jungle-camp kills (B/A-tier camps and scuttlers before 10:00);
+- jungle: early neutral-monster kills before 10:00. GRID logs no ordinary camps: B-tier are
+  scuttlers, A-tier are grubs, Herald and drakes, all jungler-dominated early;
 - support: buying the support-item line (hand list until Data Dragon lands in P3);
 - top/mid/bot: plates and outer/inner turrets taken in that lane before 14:00 (strongest),
   plus the share of early positions (2:00-14:00, base excluded) in that lane;

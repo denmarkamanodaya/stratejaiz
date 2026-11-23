@@ -21,9 +21,10 @@ from stratejaiz.model.build import build_silver
 from stratejaiz.sources.local_feed import LocalFeedSource
 from stratejaiz.static.build import build_static
 from stratejaiz.static.ddragon import DDragon
+from stratejaiz.stats.build import build_gold
 
 COMMANDS: dict[str, str] = {
-    "build": "data repo -> var/bronze (P1) -> var/silver (P2) + Data Dragon (P3); gold in P4",
+    "build": "data repo -> bronze (P1) -> silver (P2) + Data Dragon (P3) -> gold (P4)",
     "train": "var/gold -> var/models (P5)",
     "eval": "metrics -> docs/eval/ (P10)",
     "serve": "FastAPI on :8000 (P7)",
@@ -102,7 +103,22 @@ def _static(config: Config) -> int:
         f"{len(report['unmatched_champions'])}; icons {report['icons']} "
         f"({report['icon_version']}); report {config.var_dir / 'static' / 'report.json'}"
     )
-    return 0 if not (report["unmatched_items"] or report["unmatched_champions"]) else 1
+    if report["unmatched_items"] or report["unmatched_champions"]:
+        return 1
+    return _gold(config)
+
+
+def _gold(config: Config) -> int:
+    report = build_gold(config.var_dir)
+    checks = report["spot_checks"]
+    failed = [name for name, check in checks.items() if not check["ok"]]
+    verdict = "ok" if not failed else "FAILED: " + ", ".join(failed)
+    print(
+        f"gold: {len(report['tables'])} tables in {report['seconds']}s (ref patch "
+        f"{report['ref_patch']}); spawn spot checks {verdict}; "
+        f"report {config.var_dir / 'gold' / 'report.json'}"
+    )
+    return 0 if not failed else 1
 
 
 def main(argv: Sequence[str] | None = None) -> int:

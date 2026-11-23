@@ -75,6 +75,7 @@ models as arguments, so they are testable with synthetic data.
 | silver | `frames` | player × 30 s | game_id, player_id, team_id, t, total_gold, gold, xp, level, K/D/A, x, y (last known), zone |
 | silver | `team_frames` | team × 30 s | game_id, team_id, t, gold, xp, kills, towers, plates, inhibs, dragons, grubs, herald, baron_on, elder_on, won |
 | silver | `series_draft` | series × game number | series_id, game_number, picks/bans in order, fearless_locked (champions played earlier in the series) |
+| gold | (all P4 tables) | see `docs/phases/phase-4-stats.md` | finalised in `var/gold/<table>.parquet`; mergeable sufficient statistics in `var/gold/suff/`; every row has n, n_eff, low_data |
 | static | `items`, `champions` | patch × item / champion | Data Dragon version, cost, class, tags, recipe, image; champion damage type, Q/W/E/R names and cooldowns |
 | static | `item_map`, `champion_map` | patch × GRID name | GRID name -> Data Dragon key + the row above (P3 exit: 0 unmatched) |
 | gold | `matchups` | role × champ × enemy champ × patch window | n, wr_raw, wr_shrunk, ci80, gd10, gd15, xpd15, lane_kill_rate, low_data |

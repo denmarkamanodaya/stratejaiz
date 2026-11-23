@@ -32,6 +32,9 @@ from stratejaiz.sources.base import Envelope
 
 SNAPSHOT_STEP_S = 10
 """Player snapshots are taken at most once per 10 s of game clock (silver resamples to 30 s)."""
+MAX_CLOCK_S = 6000
+"""Clock values outside 0..6000 s are feed glitches (728 events in 105 games carry values up to
+18 million); they are ignored and the last valid clock carries forward (LEARNING.md)."""
 
 Row = dict[str, Any]
 _GAME_LIFECYCLE = {"series-started-game", "series-!started-game", "series-ended-game"}
@@ -105,6 +108,7 @@ class _SeriesReducer:
         self.by_event_id: dict[str, int] = {}
         self.purchase_stack: dict[tuple[str, str, str], list[int]] = defaultdict(list)
         self.outside_game = 0
+        self.clock_spikes = 0
         self.unmatched_reverts = 0
 
     # -- event routing -------------------------------------------------------------------
@@ -138,8 +142,10 @@ class _SeriesReducer:
         game_state = self.last_game_state.get(game_id) if game_id else None
         if game_state is not None:
             seconds = _get(game_state, "clock", "currentSeconds")
-            if isinstance(seconds, int):
+            if isinstance(seconds, int) and 0 <= seconds <= MAX_CLOCK_S:
                 self.clock[game_id] = seconds
+            elif seconds is not None:
+                self.clock_spikes += 1
 
         assists: list[str] = []
         if etype == "player-killed-player" and game_state is not None:
@@ -287,6 +293,7 @@ class _SeriesReducer:
             "games": len(keep),
             "rolled_back_games": sorted(self.rolled_back),
             "events_outside_game": self.outside_game,
+            "clock_spikes_ignored": self.clock_spikes,
             "unmatched_reverts": self.unmatched_reverts,
             "teams_not_5_players": sorted(
                 f"{g}:{t}:{n}" for (g, t), n in players_per_team.items() if n != 5

@@ -98,7 +98,8 @@ def build_silver(var_dir: Path, meta_games: pl.DataFrame) -> dict[str, Any]:
 
     bronze = {t: pl.read_parquet(var_dir / "bronze" / t / "*.parquet")
               for t in ("final_box", "events", "player_snapshots", "draft")}  # fmt: skip
-    excluded = silver.excluded_games(bronze["final_box"])
+    excluded_why = silver.excluded_games(bronze["final_box"], bronze["events"])
+    excluded = excluded_why.select("game_id")
     final_box, events, snaps, draft = (
         frame.join(excluded, on="game_id", how="anti") for frame in bronze.values()
     )
@@ -124,7 +125,7 @@ def build_silver(var_dir: Path, meta_games: pl.DataFrame) -> dict[str, Any]:
     distinct = parts.group_by("game_id", "team_id").agg(pl.col("role").n_unique().alias("n"))
     report = {
         "rows": rows,
-        "excluded_games": excluded["game_id"].to_list(),
+        "excluded_games": [f"{g}:{r}" for g, r in excluded_why.rows()],
         "team_games_without_5_distinct_roles": distinct.filter(pl.col("n") != 5).height,
         "role_share": roles.main_role_share(assigned),
         "role_conf_below_2": round(float((assigned["role_conf"] < 2).mean() or 0.0), 4),

@@ -1,0 +1,166 @@
+"""Gold-layer rules on synthetic data (P4 exit), plus the mergeability property on real silver.
+
+Synthetic tests: shrinkage, histogram quantiles, the item-lift support guard, Fearless pool
+depletion over a 5-game series, entity patch weights. The merge property runs only when
+`var/silver` exists and checks counts, never prints rows.
+"""
+
+import os
+from pathlib import Path
+
+import polars as pl
+import pytest
+
+from stratejaiz.config import load_config
+from stratejaiz.model import silver as silver_model
+from stratejaiz.stats import core, curves, draft, lane
+
+
+def test_shrinkage_pulls_a_one_game_matchup_toward_the_prior():
+    frame = pl.DataFrame({"wins": [1.0, 60.0], "n": [1.0, 100.0], "prior": [0.45, 0.45]})
+
+    out = frame.select(core.shrunk_rate(pl.col("wins"), pl.col("n"), pl.col("prior")).alias("r"))
+
+    one_game, hundred = out["r"].to_list()
+    assert one_game == pytest.approx((1 + 10 * 0.45) / 11)
+    assert abs(one_game - 0.45) < abs(1.0 - 0.45) / 5
+    assert hundred == pytest.approx((60 + 4.5) / 110)
+
+
+def test_interval_narrows_with_more_games():
+    frame = pl.DataFrame({"wins": [5.0, 500.0], "n": [10.0, 1000.0], "prior": [0.5, 0.5]})
+    lo, hi = core.ci80(pl.col("wins"), pl.col("n"), pl.col("prior"))
+
+    widths = frame.select((hi - lo).alias("w"))["w"].to_list()
+
+    assert widths[1] < widths[0] / 5
+
+
+def test_quantiles_from_a_histogram_match_known_uniform_data():
+    # 100 values spread evenly over [0, 1000): ten bins of width 100 with 10 each.
+    hist = pl.DataFrame(
+        {"k": ["a"] * 10, "bin": list(range(10)), "n": [10] * 10, "n_eff": [10.0] * 10}
+    )
+
+    q = core.hist_quantiles(hist, ["k"], 100.0).row(0, named=True)
+
+    assert (q["p25"], q["p50"], q["p75"]) == pytest.approx((250.0, 500.0, 750.0))
+    assert q["n"] == 100
+
+
+def test_patch_weights_halve_every_three_patches_across_seasons():
+    w = core.patch_weights(["16.17", "16.14", "16.11", "15.24"], "16.17")
+
+    got = dict(zip(w["patch"], w["w"], strict=True))
+    assert got["16.17"] == 1.0
+    assert got["16.14"] == pytest.approx(0.5)
+    assert got["16.11"] == pytest.approx(0.25)
+    assert got["15.24"] == pytest.approx(0.5 ** (17 / 3))  # 15.24 -> 16.17 is 17 patches
+
+
+def test_entity_weights_start_from_each_teams_own_newest_patch():
+    presence = pl.DataFrame({"team_id": ["old", "old", "new"], "patch": ["15.10", "15.7", "16.17"]})
+
+    w = core.entity_weights(presence, "team_id").sort("team_id", "patch")
+
+    assert w.rows() == [("new", "16.17", 1.0), ("old", "15.10", 1.0), ("old", "15.7", 0.5)]
+
+
+def test_item_lift_is_null_below_minimum_support():
+    keys = {"role": ["mid", "mid"], "champion": ["Azir", "Azir"], "enemy": ["Ahri", "Ahri"]}
+    suff = pl.DataFrame(
+        {
+            **keys,
+            "patch": ["16.1", "16.1"],
+            "item": ["Rare", "Common"],
+            "n": [7, 20],
+            "wins": [7, 15],
+        }
+    )
+    matchups = pl.DataFrame(
+        {"role": ["mid"], "champion": ["Azir"], "enemy": ["Ahri"], "wr_shrunk": [0.5]}
+    )
+    weights = pl.DataFrame({"patch": ["16.1"], "w": [1.0]})
+
+    out = {r["item"]: r for r in lane.item_lift_final(suff, matchups, weights).to_dicts()}
+
+    assert out["Rare"]["lift"] is None and out["Rare"]["below_support"]
+    assert out["Common"]["lift"] == pytest.approx(((15 + 5) / 30) / 0.5)
+
+
+def test_fearless_pool_depletes_over_a_five_game_series():
+    games = pl.DataFrame(
+        {
+            "game_id": [f"G{i}" for i in range(1, 6)],
+            "series_id": ["S"] * 5,
+            "game_number": [1, 2, 3, 4, 5],
+            "blue_team_id": ["A"] * 5,
+        }
+    )
+    picks = [
+        ["Azir", "Vi"],
+        ["Orianna", "Sejuani"],
+        ["Taliyah", "Xin Zhao"],
+        ["Ahri", "Nidalee"],
+        ["Corki", "Lee Sin"],
+    ]
+    rows = [
+        {"game_id": f"G{g}", "seq": i + 1, "team_id": "A", "action": "pick", "champion": c}
+        for g, cs in enumerate(picks, 1)
+        for i, c in enumerate(cs)
+    ]
+    series = silver_model.series_draft(games, pl.DataFrame(rows)).sort("game_number")
+    pools = pl.DataFrame(
+        {
+            "player_id": ["mid"] * 5,
+            "champion": ["Azir", "Orianna", "Taliyah", "Ahri", "Corki"],
+            "n_eff": [5.0, 4.0, 3.0, 2.0, 1.0],
+        }
+    )
+
+    unlocked = [
+        draft.unlocked_pool(pools, "mid", locked)["champion"].to_list()
+        for locked in series["fearless_locked"].to_list()
+    ]
+
+    assert unlocked == [
+        ["Azir", "Orianna", "Taliyah", "Ahri", "Corki"],
+        ["Orianna", "Taliyah", "Ahri", "Corki"],
+        ["Taliyah", "Ahri", "Corki"],
+        ["Ahri", "Corki"],
+        ["Corki"],
+    ]
+
+
+def test_merge_adds_additive_columns_by_key():
+    a = pl.DataFrame({"k": ["x", "y"], "n": [1, 2], "wins": [1, 0]})
+    b = pl.DataFrame({"k": ["x"], "n": [3], "wins": [2]})
+
+    assert core.merge(a, b, ["k"]).rows() == [("x", 4, 3), ("y", 2, 0)]
+
+
+_SILVER = load_config(os.environ).var_dir / "silver" / "games.parquet"
+
+
+@pytest.mark.skipif(not Path(_SILVER).exists(), reason="var/silver not built")
+@pytest.mark.parametrize(
+    ("name", "suff_fn", "keys"),
+    [
+        ("matchups", lane.matchups_suff, ["patch", "role", "champion", "enemy"]),
+        ("gold_curves", curves.gold_curves_suff, ["patch", "champion", "role", "t", "bin"]),
+        ("item_timing", curves.item_timing_suff, ["patch", "champion", "role", "item", "bin"]),
+    ],
+)
+def test_merging_two_halves_equals_the_batch_build(name, suff_fn, keys):
+    from stratejaiz.stats.inputs import subset
+    from stratejaiz.stats.load import load_silver
+
+    s = load_silver(load_config(os.environ).var_dir)
+    ids = sorted(s.games["game_id"].to_list())
+    half_a, half_b = subset(s, ids[::2]), subset(s, ids[1::2])
+
+    merged = core.merge(suff_fn(half_a), suff_fn(half_b), keys)
+    batch = suff_fn(s).sort(keys).select(merged.columns)
+
+    assert merged.height == batch.height, name
+    assert merged.equals(batch.cast(merged.schema)), name

@@ -2,6 +2,17 @@
 
 Gotchas found while working with the data, newest first. Add a dated entry whenever something costs time.
 
+## 2026-11-23: P4 gold-layer findings
+
+| Finding | Detail | Consequence |
+|---|---|---|
+| No ordinary jungle camps | `BTierNPC` = scuttlers only; `ATierNPC` = grubs, Herald, drakes, Atakhan; `STierNPC` = Baron, Elder | Jungle paths come from event positions (D-75) |
+| Clock spikes | 728 events in 105 games carry `currentSeconds` from 6,000 to 18 million; the next events are fine | Bronze ignores values outside 0–6,000 s and carries the last valid clock |
+| Broken game clocks | One game kills Baron at 3:13, one runs ~3.5 min behind (grubs 4:33), one ends at 2:53 with 7 towers down | Spawn-floor check + 10-minute minimum in silver (D-73) |
+| Spawn floors in the data | Dragon 5:16, grubs 6:01, scuttle 2:58, Herald 15:13, Baron 20:16, Atakhan 20:18, Elder 28:50 (earliest first kills) | Used as the clock sanity rule |
+| Global patch decay starves old teams | Half-life 3 patches from 16.17 gives a 2025-only team n_eff ≈ 0.01 | Team/player tables weight from their own newest patch (D-74) |
+| Speed | All 29 gold tables in ~2 s; full build from scratch ~25 s (bronze dominates) | No caching needed below bronze |
+
 ## 2026-11-23: P3 Data Dragon findings
 
 | Finding | Detail | Consequence |
@@ -79,7 +90,7 @@ champion played earlier in the series (D-16), and pick/ban stats must be read by
 | Derived item cost is noisy | Money drop at purchase: Long Sword 348 (real 350), B. F. Sword 1159 (real 1300) | Use Data Dragon cost; keep the derived cost only as a fallback |
 | Positions only at events | Median ~12 samples per player from 4:00 to 14:00, with base excluded. Purchase events report the fountain position | Exclude base positions; heatmaps are of events, not movement |
 | Lane positions mislead early | Position-only top/mid/bot inference agreed ~82% with each player's main role. Not side-related; likely lane swaps and roams | Add early plate-event lanes and a champion-role prior (P2) |
-| Jungle and support are easy | Jungler = most jungle-camp kills (`player-killed-BTierNPC`/`ATierNPC`) before 10:00; support = `World Atlas` buyer | Reliable anchors for role assignment |
+| Jungle and support are easy | Jungler = most neutral-monster kills (`player-killed-BTierNPC`/`ATierNPC`) before 10:00; support = `World Atlas` buyer. (2026-11-23: these are scuttlers and epic monsters, not camps; see P4 entry) | Reliable anchors for role assignment |
 | No jungle pet items logged | No Hatchling/Seedling/Pup items in purchases | Cannot detect the jungler by item |
 | In-game clock exists | `seriesState.games[-1].clock.currentSeconds`, pause-safe | Use it for every timing, never wall time |
 | Objective windows (25 feeds) | First blood median 4.8 min; grubs 6.1–10.7; first dragon 5.5–14.7; Herald 15.3–18.5; first tower 10.6–23.5; Baron earliest 23.9 (median 26.8) | Plan phases and targets come from data, e.g. no "Baron at 4:00" |

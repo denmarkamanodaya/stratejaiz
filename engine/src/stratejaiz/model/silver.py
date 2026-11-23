@@ -30,12 +30,39 @@ _OBJECTIVE_PATTERNS: dict[str, str] = {
 }
 
 
-def excluded_games(final_box: pl.DataFrame) -> pl.DataFrame:
-    """Games whose teams do not field exactly 5 + 5 played players (D-65)."""
+MIN_GAME_S = 600
+SPAWN_TOLERANCE_S = 10
+# Earliest legal kill clock per monster (first spawns; data floors match, LEARNING.md 2026-11-23).
+SPAWN_S: dict[str, int] = {
+    r"-completed-slay\w+Drake$": 300,
+    r"-completed-slayVoidGrub$": 360,
+    r"-completed-slayRiftScuttler(Top|Bot)$": 180,
+    r"-completed-slayRiftHerald$": 900,
+    r"-completed-slayBaron$": 1200,
+}
+
+
+def excluded_games(final_box: pl.DataFrame, events: pl.DataFrame) -> pl.DataFrame:
+    """Games left out of silver, with a reason (D-65, D-73).
+
+    - `roster`: teams do not field exactly 5 + 5 played players;
+    - `short`: under 10 minutes of game clock (remakes, forfeits);
+    - `clock`: a monster slain before it can spawn (`SPAWN_S`), so the game clock is unreliable.
+    """
     counts = final_box.filter(pl.col("played")).group_by("game_id", "team_id").len()
     bad = counts.filter(pl.col("len") != 5).select("game_id")
     teams = counts.group_by("game_id").len().filter(pl.col("len") != 2).select("game_id")
-    return pl.concat([bad, teams]).unique()
+    short = final_box.filter(pl.col("duration_s") < MIN_GAME_S).select("game_id")
+    early = pl.any_horizontal(
+        pl.col("type").str.contains(pattern) & (pl.col("clock_s") < spawn - SPAWN_TOLERANCE_S)
+        for pattern, spawn in SPAWN_S.items()
+    )
+    clock = events.filter(early).select("game_id")
+    return pl.concat([
+        pl.concat([bad, teams]).with_columns(reason=pl.lit("roster")),
+        short.with_columns(reason=pl.lit("short")),
+        clock.with_columns(reason=pl.lit("clock")),
+    ]).unique("game_id", keep="first").sort("game_id")  # fmt: skip
 
 
 def games(final_box: pl.DataFrame, meta_games: pl.DataFrame) -> pl.DataFrame:

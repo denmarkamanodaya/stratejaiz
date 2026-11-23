@@ -168,11 +168,17 @@ def test_main_role_share_counts_players_below_95_percent():
     assert share["players_below_95"] == 1
 
 
-def test_excluded_games_flags_teams_not_fielding_five_players():
+def test_excluded_games_flags_rosters_short_games_and_impossible_baron_clocks():
     box = pl.DataFrame({
-        "game_id": ["G1"] * 10 + ["G2"] * 10,
-        "team_id": ["A"] * 5 + ["B"] * 5 + ["A"] * 6 + ["B"] * 4,
-        "played": [True] * 20,
+        "game_id": ["G1"] * 10 + ["G2"] * 10 + ["G3"] * 10 + ["G4"] * 10,
+        "team_id": (["A"] * 5 + ["B"] * 5) + (["A"] * 6 + ["B"] * 4) + (["A"] * 5 + ["B"] * 5) * 2,
+        "played": [True] * 40,
+        "duration_s": [1800] * 20 + [300] * 10 + [1900] * 10,
+    })  # fmt: skip
+    events = pl.DataFrame({
+        "game_id": ["G1", "G4"], "type": ["player-completed-slayBaron"] * 2, "clock_s": [1500, 190],
     })  # fmt: skip
 
-    assert silver.excluded_games(box)["game_id"].to_list() == ["G2"]
+    out = silver.excluded_games(box, events)
+
+    assert out.rows() == [("G2", "roster"), ("G3", "short"), ("G4", "clock")]

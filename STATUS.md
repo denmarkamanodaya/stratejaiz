@@ -10,8 +10,8 @@ by **Jan 11**. Rules summary: [`docs/05-rules-and-judging.md`](docs/05-rules-and
 | P0 | Foundations | Mon Nov 23 | Done (commit `804520c`), except owner items below | [phase-0](docs/phases/phase-0-foundations.md) |
 | P1 | Ingest → bronze | Nov 24–28 | Done 2026-11-23 (commit `ad26840`), except task 5 (Riot crawler, PR) | [phase-1](docs/phases/phase-1-ingest.md) |
 | P2 | Silver tables + role inference | Nov 29–Dec 4 | Done 2026-11-23 (commit `f3ce82f`), except the owner's 20-game hand check | [phase-2](docs/phases/phase-2-silver-roles.md) |
-| P3 | Static data (Data Dragon) | Dec 1–3 (parallel) | Done 2026-11-23 (early; allowed by Riot policy, D-31) | [phase-3](docs/phases/phase-3-static-data.md) |
-| P4 | Stats + champion profiles + opponent intelligence | Dec 5–11 | Planned | [phase-4](docs/phases/phase-4-stats.md) |
+| P3 | Static data (Data Dragon) | Dec 1–3 (parallel) | Done 2026-11-23 (commit `7180192`) | [phase-3](docs/phases/phase-3-static-data.md) |
+| P4 | Stats + champion profiles + opponent intelligence | Dec 5–11 | Done 2026-11-23 (early) | [phase-4](docs/phases/phase-4-stats.md) |
 | P5 | Training (the brain: M1–M5, M7) | Dec 12–20 | Planned | [phase-5](docs/phases/phase-5-training.md) |
 | P6 | Planner (chess-engine search) | Dec 21–27 | Planned | [phase-6](docs/phases/phase-6-planner.md) |
 | P7 | Advice engine + API (Match Prep) | Dec 28–Jan 1 | Planned | [phase-7](docs/phases/phase-7-advice-api.md) |
@@ -67,7 +67,20 @@ then 0.5 s offline). Exit criteria:
 - R cooldowns per rank (and Q/W/E) per champion per patch, for P4 ultimate stats; 363 icons cached.
 - D-70 accepted: the offline fallback is the cache, not a money-drop cost table.
 
-Next: P4 (stats, champion profiles, opponent intelligence).
+P4 done 2026-11-23. `uv run stratejaiz build` ends with a gold step: 29 tables (the 25 in the
+phase doc plus 4 variants: champion-level gold curves, inventory vs a specific enemy laner, team-level
+jungle paths and jungler whereabouts) in ~2 s, written to `var/gold/` with their mergeable sufficient
+statistics in `var/gold/suff/`. Exit criteria:
+- Built from silver in 1.8 s (target < 2 min).
+- Unit tests: shrinkage toward the prior, histogram quantiles, lift support guard, Fearless pool
+  depletion over 5 games, patch and entity weights, and `merge(A) + merge(B) == batch(A ∪ B)` on real
+  silver for matchups, gold curves and item timing (73 tests total).
+- Spawn spot checks pass: earliest first grubs 6:00, Herald 15:00, Baron 20:00.
+- Clock fixes found on the way: bronze ignores clock spikes (728 events, 105 games); silver excludes
+  3 more games (1 remake, 2 with broken clocks) on top of D-65, so silver has 1,735 games (D-73).
+- D-73 (exclusions) and D-74 (team/player weighting; recency doubling deferred to PA) accepted.
+
+Next: P5 (training: M1–M5, M7).
 
 ## Cut order if behind
 

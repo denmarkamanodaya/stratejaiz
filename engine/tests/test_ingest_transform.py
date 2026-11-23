@@ -209,3 +209,20 @@ def test_merge_state_merges_players_by_id_and_replaces_other_lists():
 
     players = merged["teams"][0]["players"]
     assert players == [{"id": "p", "kills": 1, "items": [3]}, {"id": "q"}]
+
+
+def test_clock_spikes_are_ignored_and_the_last_valid_clock_carries_forward():
+    envs = [
+        envelope(1, started("G1")),
+        envelope(2, event("player-used-ability", actor={"id": "b1"}, target={"id": "x-r"},
+                          state_games=[clock_only("G1", 300)])),
+        envelope(3, event("player-used-ability", actor={"id": "b1"}, target={"id": "x-r"},
+                          state_games=[clock_only("G1", 752662)])),
+        envelope(4, ended("G1", 1500, BLUE)),
+    ]  # fmt: skip
+
+    out = transform_series("S1", envs)
+
+    clocks = [r["clock_s"] for r in out.events if r["type"] == "player-used-ability"]
+    assert clocks == [300, 300]
+    assert out.report["clock_spikes_ignored"] == 1
