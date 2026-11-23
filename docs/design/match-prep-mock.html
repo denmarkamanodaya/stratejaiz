@@ -1,0 +1,313 @@
+<title>stratejaiz Match Prep</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: coach console. Setup strip → verdict → map beside player cards → event track + scrubber → options at the nearest decision point. */
+:root{
+  --bg:#f4f6f8; --surface:#ffffff; --fg:#15202b; --muted:#5a6878; --line:#d8dee6;
+  --ours:#1f56c3; --ours-soft:#e3ebfb; --theirs:#c2461b; --theirs-soft:#fbe9e2;
+  --warn:#a86a12; --warn-soft:#fbf1df; --good:#2c7a52; --good-soft:#e2f3ea;
+  --map-ground:#e9eee8; --map-lane:#c9c3b4; --map-river:#cfe0ea; --map-jungle:#dfe7da; --map-base:#d7dbe3;
+  --font-ui:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-data:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+  --r:8px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f141a; --surface:#161d26; --fg:#e6ebf1; --muted:#9ba8b7; --line:#2a3442;
+  --ours:#78a0ff; --ours-soft:#1c2a46; --theirs:#ff8f63; --theirs-soft:#3a2219;
+  --warn:#e3ab4c; --warn-soft:#3a2d16; --good:#62c48f; --good-soft:#173527;
+  --map-ground:#1b2420; --map-lane:#4a4537; --map-river:#1d3340; --map-jungle:#20301f; --map-base:#262d38;
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f141a; --surface:#161d26; --fg:#e6ebf1; --muted:#9ba8b7; --line:#2a3442;
+  --ours:#78a0ff; --ours-soft:#1c2a46; --theirs:#ff8f63; --theirs-soft:#3a2219;
+  --warn:#e3ab4c; --warn-soft:#3a2d16; --good:#62c48f; --good-soft:#173527;
+  --map-ground:#1b2420; --map-lane:#4a4537; --map-river:#1d3340; --map-jungle:#20301f; --map-base:#262d38;
+  color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-ui);font-size:14px;line-height:1.45;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:16px 32px}
+.wrap{max-width:1180px;margin:0 auto;display:grid;gap:12px}
+h1{font-size:18px;margin:0;font-weight:700;letter-spacing:.01em}
+h2{font-size:12px;margin:0 0 8px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600}
+.num,.mono{font-family:var(--font-data);font-variant-numeric:tabular-nums}
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.banner{font-size:12px;color:var(--warn);background:var(--warn-soft);border:1px solid var(--warn);border-radius:999px;padding:3px 10px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px;min-width:0}
+.setup{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.team{display:grid;gap:6px;min-width:0}
+.team-name{font-weight:600;display:flex;gap:8px;align-items:center}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.slots{display:flex;flex-wrap:wrap;gap:6px}
+.slot{font-size:12px;border:1px solid var(--line);border-radius:6px;padding:3px 7px;display:flex;gap:6px;align-items:center}
+.slot b{font-family:var(--font-data);font-weight:600;color:var(--muted)}
+select{font:inherit;font-size:12px;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:3px 6px}
+.verdict{display:flex;flex-wrap:wrap;gap:16px;align-items:center}
+.wp{font-size:22px;font-weight:700}
+.chip{font-size:11px;font-weight:600;border-radius:999px;padding:2px 8px;white-space:nowrap}
+.chip.ok{background:var(--good-soft);color:var(--good)} .chip.warn{background:var(--warn-soft);color:var(--warn)}
+.chip.bad{background:var(--theirs-soft);color:var(--theirs)} .chip.low{border:1px dashed var(--muted);color:var(--muted)}
+.main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:12px}
+.mapbox{display:grid;gap:8px}
+svg.map{width:100%;max-width:100%;aspect-ratio:1/1;display:block;border-radius:6px;background:var(--map-ground)}
+.layers{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--muted)}
+.layers label{display:flex;gap:4px;align-items:center;cursor:pointer}
+.legend{font-size:11px;color:var(--muted)}
+.cards{display:grid;gap:8px;min-width:0}
+.card{border:1px solid var(--line);border-radius:6px;padding:8px 10px;display:grid;gap:4px;min-width:0}
+.card-h{display:flex;flex-wrap:wrap;gap:8px;align-items:baseline;justify-content:space-between}
+.role{font-family:var(--font-data);font-size:11px;font-weight:600;color:var(--ours);margin-right:6px}
+.enemy .role{color:var(--theirs)}
+.meta{font-size:12px;color:var(--muted)}
+.items{display:flex;flex-wrap:wrap;gap:4px}
+.item{font-size:11px;background:var(--ours-soft);color:var(--fg);border-radius:4px;padding:1px 6px}
+.line{font-size:12px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.enemy-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
+.track{position:relative;height:46px;margin:4px 6px 0}
+.track .axis{position:absolute;left:0;right:0;top:30px;height:2px;background:var(--line)}
+.mk{position:absolute;top:0;transform:translateX(-50%);font-size:10px;white-space:nowrap;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--muted)}
+.mk i{width:2px;height:22px;background:currentColor;display:block}
+.mk.th{color:var(--theirs)} .mk.us{color:var(--ours)} .mk.obj{color:var(--warn)} .mk.dec{color:var(--good)}
+.mk span{display:none} .mk:hover span,.mk.near span{display:block}
+.scrub{display:flex;gap:10px;align-items:center}
+.scrub input[type=range]{flex:1;accent-color:var(--ours);min-width:0}
+button{font:inherit;font-size:13px;font-weight:600;color:#fff;background:var(--ours);border:0;border-radius:6px;padding:6px 12px;cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--ours);outline-offset:2px}
+.clock{font-size:20px;font-weight:600;min-width:64px;text-align:right}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px}
+.opt{border:1px solid var(--line);border-radius:6px;padding:8px 10px;display:grid;gap:4px}
+.opt .d{font-weight:700} .opt .d.pos{color:var(--good)} .opt .d.neg{color:var(--theirs)}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+footer{font-size:11px;color:var(--muted);max-width:80ch}
+@media (max-width:820px){.main,.setup{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+  <div class="top">
+    <h1>stratejaiz · Match Prep</h1>
+    <span class="banner">Illustrative mock: every number is synthetic, not GRID data</span>
+  </div>
+
+  <section class="panel setup" aria-label="Match setup">
+    <div class="team">
+      <div class="team-name"><span class="dot" style="background:var(--ours)"></span>Our team (blue side)</div>
+      <div class="slots" id="ourSlots"></div>
+    </div>
+    <div class="team">
+      <div class="team-name"><span class="dot" style="background:var(--theirs)"></span>Opponent (red side) · game 2 of series</div>
+      <div class="slots" id="theirSlots"></div>
+    </div>
+  </section>
+
+  <section class="panel verdict" aria-live="polite">
+    <div><h2>Win chance now</h2><div class="wp num" id="wp">50%</div></div>
+    <div class="meta" id="wpNote"></div>
+    <div style="margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <label class="meta" for="override">State override</label>
+      <select id="override">
+        <option value="even">Even game</option>
+        <option value="ahead">We are +1,500 gold</option>
+        <option value="behind">We are −1,500 gold</option>
+        <option value="seenbot">Their jungler seen bot side</option>
+      </select>
+    </div>
+  </section>
+
+  <section class="main">
+    <div class="panel mapbox">
+      <h2>Map at <span class="num" id="mapClock">0:00</span></h2>
+      <svg class="map" id="map" viewBox="0 0 15000 15000" role="img" aria-label="Schematic map with our players, safe lines and enemy jungler likelihood"></svg>
+      <div class="layers">
+        <label><input type="checkbox" id="lyJg" checked> Enemy jungler likelihood</label>
+        <label><input type="checkbox" id="lySafe" checked> Safe lines</label>
+        <label><input type="checkbox" id="lyThreat"> Threat zones</label>
+      </div>
+      <div class="legend">Schematic drawn for stratejaiz (no game art). Positions come from match events, not continuous tracking.</div>
+    </div>
+    <div class="panel">
+      <h2>Our players at <span class="num" id="cardClock">0:00</span></h2>
+      <div class="cards" id="ourCards"></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="row"><h2>Opponent at <span class="num" id="enemyClock">0:00</span></h2><span class="meta">What their players usually do around this minute</span></div>
+    <div class="enemy-grid" id="enemyCards"></div>
+  </section>
+
+  <section class="panel">
+    <h2>Timeline</h2>
+    <div class="track" id="track"><div class="axis"></div></div>
+    <div class="scrub">
+      <button id="play" type="button" aria-label="Play timeline">Play</button>
+      <label for="scrub" class="meta">Scrub</label>
+      <input type="range" id="scrub" min="0" max="70" step="1" value="6" aria-label="Game clock, 30-second steps">
+      <span class="clock num" id="clock">3:00</span>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="row"><h2 id="optTitle">Options</h2><span class="meta">Ranked by Δ win chance in similar pro states. The coach decides.</span></div>
+    <div class="opts" id="opts"></div>
+  </section>
+
+  <footer>Mock for review only. stratejaiz isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</footer>
+</div>
+
+<script>
+const ROLES=["TOP","JG","MID","BOT","SUP"];
+const OURS={TOP:"Champion A",JG:"Champion B",MID:"Champion C",BOT:"Champion D",SUP:"Champion E"};
+const THEIRS={TOP:"Champion F",MID:"Champion H",BOT:"Champion I",SUP:"Champion J"};
+const JUNGLERS={G:{name:"Champion G",style:"early ganker",topBias:.66,gank:1.35},K:{name:"Champion K",style:"farming jungler",topBias:.46,gank:.7}};
+let enemyJg="G";
+const RATE={TOP:395,JG:370,MID:410,BOT:425,SUP:255};
+const LVL={TOP:1.55,JG:1.42,MID:1.58,BOT:1.48,SUP:1.25};
+const ITEMS={
+ TOP:[[0,["Starter blade","Health Potion"],82],[5.5,["Starter blade","Long sword","Boots"],61],[11.5,["Core item 1","Boots"],58],[19,["Core item 1","Core item 2","Tier-2 boots"],54],[26,["Core 1","Core 2","Core 3","Tier-2 boots"],49]],
+ JG:[[0,["Jungle starter","Health Potion"],90],[6,["Jungle starter","Component","Boots"],57],[12.5,["Jungle core 1","Boots"],55],[20,["Jungle core 1","Core item 2","Tier-2 boots"],50],[27,["Core 1","Core 2","Core 3","Tier-2 boots"],46]],
+ MID:[[0,["Starter ring","Health Potion"],79],[5,["Starter ring","Tome","Boots"],63],[11,["Core item 1","Boots"],60],[18.5,["Core item 1","Core item 2","Tier-2 boots"],55],[25.5,["Core 1","Core 2","Core 3","Tier-2 boots"],50]],
+ BOT:[[0,["Starter blade","Health Potion"],84],[6,["Starter blade","Pickaxe","Boots"],58],[12,["Core item 1","Boots"],56],[19.5,["Core item 1","Core item 2","Tier-2 boots"],52],[26.5,["Core 1","Core 2","Core 3","Tier-2 boots"],48]],
+ SUP:[[0,["Support item","Health Potion"],93],[5.5,["Support item (upgraded)","Control ward","Boots"],66],[13,["Support item (upgraded)","Support core 1","Tier-2 boots"],57],[22,["Support core 1","Support core 2","Tier-2 boots"],51]]
+};
+const NEXT={TOP:[11.5,"Core item 1",3100],JG:[12.5,"Jungle core 1",2950],MID:[11,"Core item 1",2900],BOT:[12,"Core item 1",3000],SUP:[13,"Support core 1",2300]};
+const LANES={TOP:[[1100,2400],[1100,13900],[12600,13900]],MID:[[2400,2400],[12600,12600]],BOT:[[2400,1100],[13900,1100],[13900,12600]]};
+const QUADS={ourTop:[[1100,2400],[1100,13900],[7500,7500],[2400,2400]],ourBot:[[2400,1100],[13900,1100],[7500,7500],[2400,2400]],
+  theirTop:[[1100,13900],[12600,13900],[12600,12600],[7500,7500]],theirBot:[[13900,1100],[13900,12600],[12600,12600],[7500,7500]]};
+const JG_PATH=[[0,[3200,5200]],[1.5,[8200,3800]],[2.25,[6800,3000]],[3.25,[3800,6500]],[3.9,[3200,9600]],[5,[9000,4300]],[6,[7200,7000]]];
+const MARKERS=[[5.5,"obj","First dragon window opens"],[6,"obj","Void grubs window"],[6.3,"th","Their mid level 6 (~6:20)"],[6.7,"us","Our mid level 6 (~6:40)"],
+  [10.8,"th","Their first item spike"],[11.6,"us","Our first item spike"],[15,"obj","Rift Herald window"],[20,"obj","Baron window opens"],[24,"us","Our comp out-scales from ~24:00"]];
+const DECISIONS=[3,6,9,12,15,18,21,24,27,30,33];
+const OPTIONS={
+ 3:[["Hold lanes, ward top river",.6,188],["Jungler covers top (their jungler likely top side)",1.1,64],["Invade their bot-side camp",-.8,22]],
+ 6:[["Contest void grubs (top river)",2.0,96],["Bot plates while they take grubs",1.4,71],["Reset and farm",.1,230]],
+ 9:[["Bot plates → first dragon",4.1,212],["Second grubs spawn",1.8,58],["Reset for our item spike",.6,140]],
+ 12:[["Dragon with bot priority",3.2,160],["Trade dragon for top plates",1.2,49],["Reset: our spike lands ~11:40",.9,101]],
+ 15:[["Rift Herald → mid tower",3.6,88],["Second dragon setup",2.4,74],["Farm side lanes",.2,190]],
+ 18:[["Group mid and siege",2.9,120],["Third dragon",2.6,66],["Split push top",1.0,41]],
+ 21:[["Group mid and siege",2.7,104],["Third dragon",2.5,59],["Split push top",.8,37]],
+ 24:[["Baron setup with vision",5.2,54],["Dragon soul point",3.9,47],["Hold until two-item spike",.4,63]],
+ 27:[["Baron setup with vision",5.6,49],["Elder / soul dragon",4.2,31],["Hold and farm",.2,72]],
+ 30:[["Baron with numbers advantage",6.1,38],["Elder dragon",4.8,24],["Hold and farm",-.3,55]],
+ 33:[["End through mid after Baron",6.8,29],["Elder dragon",5.1,19],["Hold and farm",-.6,41]]
+};
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const fmt=t=>Math.floor(t)+":"+(t%1?"30":"00");
+const Y=([x,y])=>[x,15000-y];
+const pts=poly=>poly.map(p=>Y(p).join(",")).join(" ");
+function along(poly,s){let L=[],tot=0;for(let i=1;i<poly.length;i++){const d=Math.hypot(poly[i][0]-poly[i-1][0],poly[i][1]-poly[i-1][1]);L.push(d);tot+=d}
+  let want=s*tot;for(let i=1;i<poly.length;i++){if(want<=L[i-1]){const f=want/L[i-1],a=poly[i-1],b=poly[i];
+  return {p:[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f],dir:[(b[0]-a[0])/L[i-1],(b[1]-a[1])/L[i-1]]}}want-=L[i-1]}
+  const a=poly[poly.length-2],b=poly[poly.length-1],d=Math.hypot(b[0]-a[0],b[1]-a[1]);return {p:b,dir:[(b[0]-a[0])/d,(b[1]-a[1])/d]}}
+function interp(path,t){if(t>6){t=3+((t-3)%3)}for(let i=1;i<path.length;i++){if(t<=path[i][0]){const[a0,a]=path[i-1],[b0,b]=path[i],f=(t-a0)/(b0-a0||1);return[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]}}return path[path.length-1][1]}
+
+function frame(t,ov){
+  const J=JUNGLERS[enemyJg];
+  let pTop=.5+(J.topBias-.5)*Math.cos(2*Math.PI*(t-3)/4);
+  if(ov==="seenbot")pTop=.12;
+  if(t<1.25)pTop=.5;
+  const q={theirTop:pTop*.8,ourTop:pTop*.2,theirBot:(1-pTop)*.8,ourBot:(1-pTop)*.2};
+  const active=t>=2.5&&t<14?1:(t>=14?.45:0);
+  const gank={TOP:clamp(.42*J.gank*pTop*active,0,.9),MID:clamp(.22*J.gank*active,0,.9),BOT:clamp(.42*J.gank*(1-pTop)*active,0,.9)};
+  const shift=ov==="ahead"?.05:ov==="behind"?-.06:0;
+  const goldDiff=ov==="ahead"?1500:ov==="behind"?-1500:0;
+  const base=.47+.08/(1+Math.exp(-(t-24)/3));
+  const wp=clamp(base+goldDiff/1500*.06*Math.min(1,t/10),.05,.95);
+  const players={};
+  for(const r of ROLES){
+    const gold=Math.round(500+RATE[r]*Math.max(0,t-1.5)+(goldDiff/5)*(t>0?1:0));
+    const lvl=clamp(1+Math.floor(Math.pow(t,.78)*LVL[r]),1,18);
+    let it=ITEMS[r][0];for(const x of ITEMS[r])if(t>=x[0])it=x;
+    const [nt,nname,ncost]=NEXT[r];
+    players[r]={gold,lvl,items:it[1],share:it[2],next:t<nt?{name:nname,at:nt,need:Math.max(0,ncost-(gold-500)*.62)|0}:null};
+    if(LANES[r]){const risk=gank[r];players[r].safe=clamp(.47+shift-.12*risk/.6,.3,.62);players[r].risk=risk}
+  }
+  return {t,q,gank,wp,players,pTop};
+}
+
+function renderSlots(){
+  $("ourSlots").innerHTML=ROLES.map(r=>`<span class="slot"><b>${r}</b>${OURS[r]}</span>`).join("");
+  $("theirSlots").innerHTML=ROLES.map(r=>r==="JG"
+    ?`<span class="slot"><b>JG</b><select id="jgPick" aria-label="Opponent jungler">${Object.entries(JUNGLERS).map(([k,v])=>`<option value="${k}" ${k===enemyJg?"selected":""}>${v.name} (${v.style})</option>`).join("")}</select></span>`
+    :`<span class="slot"><b>${r}</b>${THEIRS[r]}</span>`).join("");
+  $("jgPick").onchange=e=>{enemyJg=e.target.value;render()};
+}
+
+function chipFor(p,n){const low=n<30?` <span class="chip low">low data</span>`:"";
+  return (p>=.35?`<span class="chip bad">high</span>`:p>=.18?`<span class="chip warn">medium</span>`:`<span class="chip ok">low</span>`)+low}
+
+function render(){
+  const t=$("scrub").value/2, ov=$("override").value, F=frame(t,ov), J=JUNGLERS[enemyJg];
+  for(const id of ["clock","mapClock","cardClock","enemyClock"])$(id).textContent=fmt(t);
+  $("wp").textContent=Math.round(F.wp*100)+"%";
+  $("wpNote").innerHTML=`Interval ${Math.round(F.wp*100)-6}–${Math.round(F.wp*100)+6}% · comp-aware model at ${fmt(t)}<br>Our comp out-scales from ~24:00; their comp is stronger 6:00–14:00`;
+  // map
+  const svg=[];
+  for(const [k,poly] of Object.entries(QUADS))svg.push(`<polygon points="${pts(poly)}" fill="var(--map-jungle)"/>`);
+  if($("lyJg").checked)for(const [k,poly] of Object.entries(QUADS))svg.push(`<polygon points="${pts(poly)}" fill="var(--theirs)" fill-opacity="${(F.q[k]*.55).toFixed(2)}"/>`);
+  svg.push(`<line x1="1500" y1="${15000-13500}" x2="13500" y2="${15000-1500}" stroke="var(--map-river)" stroke-width="1300" stroke-linecap="round"/>`);
+  for(const poly of Object.values(LANES))svg.push(`<polyline points="${pts(poly)}" fill="none" stroke="var(--map-lane)" stroke-width="650" stroke-linejoin="round" stroke-linecap="round"/>`);
+  svg.push(`<circle cx="1300" cy="${15000-1300}" r="1500" fill="var(--map-base)" stroke="var(--ours)" stroke-width="120"/>`);
+  svg.push(`<circle cx="13700" cy="${15000-13700}" r="1500" fill="var(--map-base)" stroke="var(--theirs)" stroke-width="120"/>`);
+  svg.push(`<circle cx="5000" cy="${15000-10400}" r="650" fill="none" stroke="var(--warn)" stroke-width="120"/><text x="5000" y="${15000-10400+1150}" font-size="460" text-anchor="middle" fill="var(--muted)">Baron / grubs pit</text>`);
+  svg.push(`<circle cx="9900" cy="${15000-4500}" r="650" fill="none" stroke="var(--warn)" stroke-width="120"/><text x="9900" y="${15000-4500-900}" font-size="460" text-anchor="middle" fill="var(--muted)">Dragon pit</text>`);
+  if($("lyThreat").checked)for(const r of ["TOP","MID","BOT"]){const a=along(LANES[r],F.players[r].safe+.08).p;
+    svg.push(`<circle cx="${a[0]}" cy="${15000-a[1]}" r="1100" fill="var(--theirs)" fill-opacity="${(.12+F.gank[r]*.4).toFixed(2)}"/>`)}
+  const laning=t<14;
+  for(const r of ["TOP","MID","BOT"]){
+    const s=F.players[r].safe,{p,dir}=along(LANES[r],s),nx=-dir[1],ny=dir[0];
+    if($("lySafe").checked&&laning){
+      svg.push(`<line x1="${p[0]-nx*900}" y1="${15000-(p[1]-ny*900)}" x2="${p[0]+nx*900}" y2="${15000-(p[1]+ny*900)}" stroke="var(--theirs)" stroke-width="140" stroke-dasharray="260 180"/>`);
+    }
+    const me=laning?along(LANES[r],s-.06).p:(r==="MID"?along(LANES.MID,.55).p:along(LANES[r],.6).p);
+    svg.push(`<circle cx="${me[0]}" cy="${15000-me[1]}" r="420" fill="var(--ours)"/><text x="${me[0]}" y="${15000-me[1]+150}" font-size="380" font-weight="700" text-anchor="middle" fill="var(--surface)">${r[0]}</text>`);
+  }
+  const jg=t<14?interp(JG_PATH,t):along(LANES.MID,.5).p, sup=t<14?along(LANES.BOT,F.players.BOT.safe-.1).p:along(LANES.MID,.5).p;
+  svg.push(`<circle cx="${jg[0]}" cy="${15000-jg[1]}" r="420" fill="var(--ours)"/><text x="${jg[0]}" y="${15000-jg[1]+150}" font-size="380" font-weight="700" text-anchor="middle" fill="var(--surface)">J</text>`);
+  svg.push(`<circle cx="${sup[0]+500}" cy="${15000-sup[1]-500}" r="420" fill="var(--ours)"/><text x="${sup[0]+500}" y="${15000-sup[1]-350}" font-size="380" font-weight="700" text-anchor="middle" fill="var(--surface)">S</text>`);
+  $("map").innerHTML=svg.join("");
+  // our cards
+  $("ourCards").innerHTML=ROLES.map(r=>{const P=F.players[r];
+    let guide="";
+    if(LANES[r]&&laning){const n={TOP:58,MID:46,BOT:61}[r],gn={TOP:41,MID:29,BOT:44}[r];
+      guide=`<div class="line">Safe line on map: <span class="mono">${Math.round(60+P.risk*25)}%</span> of this champion's deaths at this stage happen past it <span class="meta">(n ${n})</span></div>
+      <div class="line">Gank risk next 60 s: <span class="mono">${Math.round(P.risk*100)}%</span> ${chipFor(P.risk,gn)} <span class="meta">(n ${gn})</span></div>`}
+    else if(LANES[r]){guide=`<div class="line">Laning over: <span class="mono">61%</span> of deaths after 20:00 were alone in a side lane <span class="meta">(n 77)</span></div>`}
+    else if(r==="JG"){guide=t<14?`<div class="line">Typical spot now: ${t<1.5?"starting camp, bot side":t<3.5?"crossing to top side":t<6?"top river / scuttle, then dragon side":"objective side of the map"} <span class="meta">(n 37)</span></div>
+      <div class="line">Their jungler is likely <b>${F.pTop>=.5?"top":"bot"} side</b> (${Math.round(Math.max(F.pTop,1-F.pTop)*100)}%): cover that lane</div>`:`<div class="line">Play around objectives: Baron window from 20:00 <span class="meta">(n 54)</span></div>`}
+    else{guide=t<14?`<div class="line">Pros warded river before 3:15 in <span class="mono">64%</span> of games <span class="meta">(n 50)</span></div>`:`<div class="line">Vision around the next objective pit 60 s before it spawns <span class="meta">(n 44)</span></div>`}
+    const next=P.next?`<div class="line">Next: <b>${P.next.name}</b> · usually bought at <span class="mono">${fmt(Math.round(P.next.at*2)/2)}</span> · <span class="mono">~${P.next.need.toLocaleString()} g</span> to go</div>`:"";
+    return `<div class="card"><div class="card-h"><div><span class="role">${r}</span><b>${OURS[r]}</b></div>
+      <div class="meta num">Lv ${P.lvl} · ${P.gold.toLocaleString()} g earned</div></div>
+      <div class="items">${P.items.map(i=>`<span class="item">${i}</span>`).join("")}<span class="meta">&nbsp;${P.share}% of pro games at this minute</span></div>
+      ${next}${guide}</div>`}).join("");
+  // enemy cards
+  const E={TOP:t<14?"Plays for plates 4:00–8:00 (n 33)":"Splits top after 20:00 in 47% of games (n 36)",
+    JG:t<14?`${J.name}: likely ${F.pTop>=.5?"top":"bot"} side (${Math.round(Math.max(F.pTop,1-F.pTop)*100)}%) · first gank ~${J.gank>1?"3:15":"5:40"} (n 41)`:`${J.name}: contests dragons 72% (n 52)`,
+    MID:t<14?"Roams after level 6 (~6:30) in 38% of games (n 40)":"Joins dragon fights first (n 45)",
+    BOT:t<14?"First recall ~6:10 (n 48)":"Item spike lands ~10:50; strongest before our ~11:40 spike",
+    SUP:t<14?"Roams mid 4:30–6:00 in 29% of games (n 31)":"Wards our top jungle before Baron (n 27, low data)"};
+  $("enemyCards").innerHTML=ROLES.map(r=>`<div class="card enemy"><div><span class="role">${r}</span><b>${r==="JG"?J.name:THEIRS[r]}</b></div><div class="meta">${E[r]}</div></div>`).join("");
+  // track
+  const track=$("track");track.querySelectorAll(".mk").forEach(m=>m.remove());
+  const all=[...MARKERS,...DECISIONS.map(d=>[d,"dec","Decision point "+fmt(d)])];
+  for(const [m,cls,label] of all){const el=document.createElement("div");el.className=`mk ${cls}${Math.abs(m-t)<.6?" near":""}`;
+    el.style.left=(m/35*100)+"%";el.innerHTML=`<i></i><span>${label}</span>`;el.title=label;track.appendChild(el)}
+  // options
+  const d=[...DECISIONS].reverse().find(x=>x<=t);
+  if(d===undefined){$("optTitle").textContent="Options";$("opts").innerHTML=`<div class="meta">First decision point is at 3:00. Scrub forward.</div>`;return}
+  const bump=ov==="ahead"?.6:ov==="behind"?-.5:0, jgAdj=enemyJg==="K"?-.3:0;
+  $("optTitle").textContent="Options at "+fmt(d);
+  $("opts").innerHTML=OPTIONS[d].map(([txt,dw,n],i)=>{const v=(dw+(i===0?bump:0)+(i===1?jgAdj:0));
+    return `<div class="opt"><div class="meta">Option ${i+1}</div><b>${txt}</b>
+    <div class="line"><span class="d num ${v>=0?"pos":"neg"}">${v>=0?"+":""}${v.toFixed(1)}%</span> win chance in similar pro states <span class="meta">(n ${n})</span>${n<30?' <span class="chip low">low data</span>':""}</div></div>`}).join("");
+}
+
+let timer=null;
+$("play").onclick=()=>{if(timer){clearInterval(timer);timer=null;$("play").textContent="Play";return}
+  $("play").textContent="Pause";timer=setInterval(()=>{const s=$("scrub");if(+s.value>=70){clearInterval(timer);timer=null;$("play").textContent="Play";return}s.value=+s.value+1;render()},450)};
+for(const id of ["scrub","override","lyJg","lySafe","lyThreat"])$(id).addEventListener("input",render);
+renderSlots();render();
+</script>

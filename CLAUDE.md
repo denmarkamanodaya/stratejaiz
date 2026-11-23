@@ -1,0 +1,116 @@
+# CLAUDE.md
+
+Guidance for Claude Code (and any coding agent) working in this repository.
+
+## What this is
+
+**stratejaiz** is a League of Legends scouting and game-plan engine for coaches and analysts. It is
+built for the **Sky's The Limit 2026 – Cloud9 x JetBrains Hackathon**, Category 2 (LoL): Macro
+Scouting & Draft Management System, with Fearless Draft support. Submissions close **Jan 12, 2027
+11:00 PT** (Jan 13 03:00 AWST); our target is Jan 11. Rules, judging criteria and compliance:
+`docs/05-rules-and-judging.md`. Engine first: data → stats → trained models → advice API. The UI is a simple React
+SPA with boxes and forms.
+
+The engine answers five questions, and recomputes whenever an input changes:
+
+1. Which champion counters the enemy's pick, and how should that lane be played?
+2. Where on the map does this matchup win and lose fights?
+3. Which items, by when? ("by 5:00 have X, otherwise farm N more minutes")
+4. What is the time-bound plan with if/then branches? ("kill landed: push; failed: reset and farm")
+5. What does this opponent team usually do (draft, objectives, player pools)?
+6. In a Fearless series, what is still unlocked, what should we ban, and what should we pick?
+7. **Match Prep (the main feature):** given our team + 5 champions and their team + 5 champions,
+   what is our best line by the clock (moves, items, builds), and how do we answer their habits?
+   This is the "chess engine": champion profiles as pieces, a comp-aware win-probability model as
+   the evaluation, expectimax search over the opponent's habitual replies (`docs/04-chess-engine.md`).
+   It is shown as a **scrub timeline**: at every 30 s, each player's expected items, gold, level and
+   safe line, the enemy jungler's likely whereabouts and gank risk, and options at decision points
+   (`docs/06-scrub-timeline.md`).
+8. **After a loss (Turnaround):** upload the game (or click "Load a new game"). Within 60 s, get why
+   we lost (DR decision regret, draft, spikes, lane, objectives, their surprises), updated beliefs
+   about them and us (Bayesian update), and a revised plan for the next game, applied to Match
+   Prep with a plan diff (`docs/07-adhoc-ingest-and-review.md`, `docs/08-turnaround.md`). Online
+   only; no offline or desktop build (D-51).
+
+## Status
+
+P0 skeleton in place (engine package, CLI stubs, data guard, tests). The phase table and next step are in `STATUS.md`. The plan is in `docs/`.
+
+## Layout (planned; created in P0–P8)
+
+```
+stratejaiz/
+├── engine/src/stratejaiz/   sources/ ingest/ model/ static/ stats/ ml/ planner/ advise/ narrate/ api/ cli.py
+├── engine/tests/            pytest; synthetic fixtures only
+├── web/                     React 19 + Vite + TypeScript SPA (vanilla CSS)
+├── scripts/check-no-data.sh pre-commit data guard
+├── docs/                    overview, data contract, architecture, models, phases/, eval/
+└── var/                     derived data, caches, models (git-ignored)
+
+../stl-hackathon-2026-grid-starter/   GRID data repo (read-only, sibling folder, never inside this repo)
+```
+
+## Commands (planned, available from P0)
+
+```bash
+uv run stratejaiz build      # data repo → var/bronze → var/silver → var/gold
+uv run stratejaiz train      # var/gold → var/models
+uv run stratejaiz eval       # metrics → docs/eval/
+uv run stratejaiz serve      # FastAPI on :8000
+uv run pytest                # engine tests
+uv run ruff check . && uv run ruff format .
+cd web && npm run dev        # SPA on :5173 (VITE_API_URL=http://localhost:8000)
+cd web && npm run build      # tsc --noEmit + vite build
+```
+
+## Hard rules
+
+1. **Never commit the hackathon data or anything derived from it.** That covers `.zst`, `.jsonl`,
+   Parquet, databases, `meta/` copies, extracts, caches and model files. Read data from
+   `STL_DATA_DIR` (default `../stl-hackathon-2026-grid-starter`). Write all derived output to `var/`.
+   Run `git diff --cached --name-only` before every commit, and never `git add -A` blindly. If data
+   was committed, stop and tell the owner; never push it. Licence: the data repo's `LICENSE.md` and `AGENTS.md`.
+2. **Models and derived data stay on this machine** and are not used after the hackathon ends
+   (licence 3(d), section 6). One exception: the organisers encouraged a **password-protected
+   hosted demo for judges** (2026-11-21, D-42). It may hold gold tables + models only (never raw,
+   bronze or silver rows), its password never enters the repo, and it is torn down after the hackathon.
+3. **Numbers come from the engine; Claude writes the wording.** The narration step receives
+   engine JSON only, never raw events. Every number in its text must appear in its input.
+4. **Every stat shows its sample size (n).** Results with n < 10 are flagged `low data`, never hidden.
+   Present associations as "what pros did and how often it worked", never as proven cause.
+5. **Hackathon-speed code rules:** pytest on the engine, `ruff` lint + format, Python 3.14 via `uv`.
+   Web: TypeScript strict, `tsc --noEmit` + `vite build` green. Not a dk-coding repo (no versioned units).
+6. **Web rules (from `~/Projects/CLAUDE.md`):** vanilla CSS + custom-property tokens (no Tailwind,
+   no CSS-in-JS); all API calls go through `web/src/services/`; env only via `import.meta.env.VITE_*`.
+7. **Secrets** (`ANTHROPIC_API_KEY`, `RIOT_API_KEY`, `DEMO_PASSWORD_HASH`) live in `.env` (git-ignored); `.env.example` lists the keys.
+   The GRID API is not allowed (D-45). Riot API data (phase PR) is shown only as source-labelled
+   aggregates, never with player identities (D-46).
+8. **Ask the owner before:** adding a dependency outside the approved list (`MEMORY.md` D-12),
+   adding a git remote, pushing, or calling a paid API beyond the P9 budget.
+9. **JetBrains evidence is a submission requirement.** Commit `.idea/` (not `workspace.xml` or
+   `shelf/`) and `.junie/`. Add a dated entry to `docs/jetbrains-log.md` whenever a JetBrains tool
+   (PyCharm, WebStorm, Junie, JetBrains AI) does real work.
+10. **The repo becomes public at submission** (Category 2, MIT licence). Write every committed file
+    as if judges will read it: no secrets, no data, no raw rows in docs or tests; aggregates only.
+11. **Coaching tool, not a live in-game overlay. Options, not orders.** Riot's developer policies
+    (binding through the rules) list "apps that dictate player decisions" as unapproved. Present
+    ranked choices with trade-offs; never "you must" wording.
+12. **Riot boilerplate** (exact text in `docs/05-rules-and-judging.md`) goes in the README, app
+    footer and video end card. Riot assets (names, Data Dragon champion/item icons) are allowed by the
+    organisers (D-44). No copyrighted music in the video.
+
+## Read first
+
+1. `STATUS.md`: where we are.
+2. `docs/00-overview.md` → `01-data-contract.md` → `02-architecture.md` → `03-models.md` →
+   `04-chess-engine.md` → `05-rules-and-judging.md` → `06-scrub-timeline.md` → `07-adhoc-ingest-and-review.md` → `08-turnaround.md`.
+3. The phase doc you are working on, in `docs/phases/`.
+4. `LEARNING.md`: data gotchas that already cost time.
+5. The data repo's `AGENTS.md` and `README.md` before touching the feeds.
+
+Trust order: code > this file > `docs/` > `MEMORY.md` > chat history.
+
+## After finishing work
+
+Update `STATUS.md` (phase status, next step), `LEARNING.md` (new gotchas, dated) and `MEMORY.md`
+(new decisions as D-N). Do it unprompted.

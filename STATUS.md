@@ -1,0 +1,69 @@
+# STATUS
+
+Last updated: 2026-11-23. Deadline: **Jan 12, 2027 11:00 PT** (Jan 13 03:00 AWST). Target: submitted
+by **Jan 11**. Rules summary: [`docs/05-rules-and-judging.md`](docs/05-rules-and-judging.md).
+
+## Phases
+
+| # | Phase | Target dates | Status | Doc |
+|---|---|---|---|---|
+| P0 | Foundations | Mon Nov 23 | Done, except owner items below | [phase-0](docs/phases/phase-0-foundations.md) |
+| P1 | Ingest → bronze | Nov 24–28 | Next | [phase-1](docs/phases/phase-1-ingest.md) |
+| P2 | Silver tables + role inference | Nov 29–Dec 4 | Planned | [phase-2](docs/phases/phase-2-silver-roles.md) |
+| P3 | Static data (Data Dragon) | Dec 1–3 (parallel) | Planned (allowed by Riot policy, D-31) | [phase-3](docs/phases/phase-3-static-data.md) |
+| P4 | Stats + champion profiles + opponent intelligence | Dec 5–11 | Planned | [phase-4](docs/phases/phase-4-stats.md) |
+| P5 | Training (the brain: M1–M5, M7) | Dec 12–20 | Planned | [phase-5](docs/phases/phase-5-training.md) |
+| P6 | Planner (chess-engine search) | Dec 21–27 | Planned | [phase-6](docs/phases/phase-6-planner.md) |
+| P7 | Advice engine + API (Match Prep) | Dec 28–Jan 1 | Planned | [phase-7](docs/phases/phase-7-advice-api.md) |
+| P8 | SPA (complete product flow) | Jan 2–5 (mock **approved 2026-11-21**) | Planned | [phase-8](docs/phases/phase-8-spa.md) |
+| P9 | Claude game plan | Jan 6–7 | Planned | [phase-9](docs/phases/phase-9-claude-plan.md) |
+| P10 | Eval, demo, submission | Jan 8–11 (Jan 12 buffer; closes 11:00 PT) | Planned | [phase-10](docs/phases/phase-10-eval-submit.md) |
+| PA | Ad-hoc ingest + review + **Turnaround** (lost game → revised plan; hosted app; parallel teammate) | Dec 30–Jan 5 | Planned | [phase-a](docs/phases/phase-a-adhoc-review.md) |
+| PR | Riot API enrichment (high-elo solo queue: roles, skill order, runes, per-minute frames, priors) | Crawler Nov 28; overnight crawls Nov 28–Dec 6; mapped in P2 | Planned | [phase-r](docs/phases/phase-r-riot-api.md) |
+
+## Next step
+
+P0 code done 2026-11-23: Python 3.14 via uv, `engine/src/stratejaiz/` layout, D-12 dependencies
+pinned exact (7-day cutoff in `[tool.uv] exclude-newer`), ruff + pytest (11 tests green, including
+the real-feed smoke test), CLI stubs, `config.py`, `.env.example`, data guard hook, MIT `LICENSE`,
+PyCharm run configurations, `api-requests/`.
+
+Owner items still open for P0 exit:
+1. PyCharm: set the project interpreter to `.venv` (the SDK still names `~/Projects/C9-hackathon/.venv`)
+   and drop the stale `src` source root; check the six run configurations work.
+2. Run the first Junie task and log it, plus the PyCharm setup, in `docs/jetbrains-log.md`.
+3. Fresh clones run `scripts/install-hooks.sh` once to install the data guard.
+
+Then P1 (ingest → bronze).
+
+## Cut order if behind
+
+Cut in this order: 1. draft win model (stretch) → 2. WPA per player (keep turning points) →
+3. state overrides on the timeline → 4. Claude narration polish → 5. threat-zone hexbin layer →
+6. planner depth (3 to 2) → 7. "their surprises" panel.
+
+Never cut: data guard, role inference, M1/M5, Match Prep with the scrub timeline (items, gold/level,
+safe lines, jungler whereabouts, decision options), ad-hoc ingest + review basics, **Turnaround core**
+(regret, Bayesian update, revised plan, apply), submission checklist.
+
+Hosting (decided at P7 with an owner yes): Lambda + S3 (≈ $0, cold start) or one small always-on
+container + S3 (≈ $10–20/month, instant). Both support ingest (`docs/07-adhoc-ingest-and-review.md` §3).
+
+## Open items
+
+| Issue | Impact | Resolution |
+|---|---|---|
+| Licence for our code not confirmed | A public repo needs an open-source `LICENSE` detectable in GitHub's About section | Default MIT (D-18); owner confirms in P0 |
+| ✅ Hosted demo vs data licence (resolved 2026-11-21) | — | Organisers: a password-protected web demo is allowed and encouraged (D-42) |
+| Demo host not chosen | Needed for the first deploy at the end of P7 | Owner picks by Dec 28; default recommendation in D-43 |
+| ✅ Riot assets in the app and video (resolved 2026-11-21) | — | Organisers: Riot assets are allowed (D-44) |
+| ✅ Riot Developer Portal (closed 2026-11-21) | — | Owner already has a Riot developer account; no further action (D-50) |
+| JetBrains depth is a scored criterion | Shallow JetBrains use loses Stage 1 or Technological Implementation points | JetBrains usage plan in `docs/05-rules-and-judging.md`; real Junie tasks every phase; log kept from P0 |
+| ✅ GRID API (resolved 2026-11-21) | — | Not allowed; the provided files only. The Riot API is allowed → phase PR |
+| ✅ Licence (resolved 2026-11-21) | — | MIT confirmed |
+| ✅ Demo host (resolved 2026-11-21) | — | AWS. Account and region are confirmed at P7, with an owner yes per apply |
+| ✅ Riot API key (ready 2026-11-21) | — | Owner holds the key and a Riot developer account; ask for the key when the PR crawler is ready (~Nov 28); it goes in `.env` only |
+| ✅ Junie (activated 2026-11-21) | — | PyCharm Pro + Air + Junie active; WebStorm not needed |
+| Lane role inference only ~82% for top/mid/bot | Wrong roles corrupt matchup and counter stats | P2 role inference v2; exit needs ≥95% |
+| Pro matchups are sparse (108 pairs with 10+ games) | Counters for niche champions are unreliable | Shrinkage + `low data` flag (P4); M2 and M5 (FM embeddings) pool strength (P5) |
+| (action, reply) pairs may be sparse for the planner | Thin data could make lines look confident | n ≥ 15 pruning, action-only fallback, depth 2 if needed (P6) |

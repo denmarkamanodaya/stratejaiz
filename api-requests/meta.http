@@ -1,0 +1,4 @@
+### JetBrains HTTP Client requests for the stratejaiz API (P7). Pick the "local" environment.
+### Endpoints: docs/02-architecture.md, "API". This request works once P7 ships /v1/meta.
+GET {{base}}/v1/meta
+Accept: application/json

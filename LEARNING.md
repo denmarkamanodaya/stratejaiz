@@ -1,0 +1,50 @@
+# LEARNING
+
+Gotchas found while working with the data, newest first. Add a dated entry whenever something costs time.
+
+## 2026-11-23: P0 setup gotchas
+
+- `.gitignore` already rejects `*.parquet`, so `git add` refuses it before the pre-commit hook runs.
+  The hook is the second line of defence (catches `git add -f` and data under other names). Test it
+  with a forced add in a throwaway repo, never in this one.
+- PyCharm (when open) rewrites `.idea/*.iml` from `pyproject.toml`: renaming the project renamed
+  the module to `stratejaiz.iml` by itself. Change source roots and the interpreter in PyCharm, not
+  by hand-editing the XML, or the IDE overwrites the edit.
+
+## 2026-11-20: which player stats exist only at game end
+
+The final snapshot has `damageDealt`, `damageTaken`, `visionScore`, `experiencePoints` and
+`unitKills` (minion, neutralMinion, ward counts). `damageDealtSources` and `damageDealtTargets` are
+empty lists, so there is **no damage-type split** (physical vs magic) in GRID. Damage type for
+champion profiles comes from Data Dragon. Level-6 timing comes from `player-completed-increaseLevel`
+events (615 in a 4-game series).
+
+## 2026-11-20: every series in the data is hard Fearless
+
+In 569 multi-game series (LCK, LEC, LTA, LCS, 2025–2026), no champion appears in two games of the
+same series for either team. One series shows a same-team repeat, most likely caused by one of the
+6-player team-games (a substitution row); P1 must confirm. Consequence: draft logic locks every
+champion played earlier in the series (D-16), and pick/ban stats must be read by game number
+(the champion pool shrinks game by game).
+
+## 2026-11-20: first look at the LoL feeds (25 sampled feeds + all of `meta/`)
+
+| Finding | Detail | Consequence |
+|---|---|---|
+| `actor.state.game.id` is **not** the game id | It is the per-game player object id | Track the current game from the `series-started-game` event (`target.id`) |
+| No role field | `roles` is `[]` on every player | Roles must be inferred (P2) |
+| Roster order ≠ role order | `meta/rosters.csv` order looks like top/jg/mid/bot/sup but is wrong often (e.g. Morgan, a top laner, in slot 3 in 101 games) | Never use slot index as role |
+| Only ultimates are logged | `player-used-ability` targets are all `<champion>-r` (11,888 casts in 25 feeds) | No skill order. Ability advice is limited to R timing; ability text comes from Data Dragon |
+| Item records are thin | Fields: `id`, `name`, `quantity`, `equipped`, `stashed`. A name appears only in inventory snapshots, not on the purchase event target | Build an id→name map from inventories. Costs, stats and the build tree come from Data Dragon |
+| Derived item cost is noisy | Money drop at purchase: Long Sword 348 (real 350), B. F. Sword 1159 (real 1300) | Use Data Dragon cost; keep the derived cost only as a fallback |
+| Positions only at events | Median ~12 samples per player from 4:00 to 14:00, with base excluded. Purchase events report the fountain position | Exclude base positions; heatmaps are of events, not movement |
+| Lane positions mislead early | Position-only top/mid/bot inference agreed ~82% with each player's main role. Not side-related; likely lane swaps and roams | Add early plate-event lanes and a champion-role prior (P2) |
+| Jungle and support are easy | Jungler = most jungle-camp kills (`player-killed-BTierNPC`/`ATierNPC`) before 10:00; support = `World Atlas` buyer | Reliable anchors for role assignment |
+| No jungle pet items logged | No Hatchling/Seedling/Pup items in purchases | Cannot detect the jungler by item |
+| In-game clock exists | `seriesState.games[-1].clock.currentSeconds`, pause-safe | Use it for every timing, never wall time |
+| Objective windows (25 feeds) | First blood median 4.8 min; grubs 6.1–10.7; first dragon 5.5–14.7; Herald 15.3–18.5; first tower 10.6–23.5; Baron earliest 23.9 (median 26.8) | Plan phases and targets come from data, e.g. no "Baron at 4:00" |
+| `moneyPerMinute` only in the final snapshot | Per-event player state has `money`, `netWorth`, `totalMoneyEarned` | Derive gold rates from `totalMoneyEarned` over the clock |
+| Undo events | `player-!purchased-item` reverses a purchase; `series-!started-game` rolls back a game | Apply reversals during ingest |
+| Matchups are sparse | 4,485 lane pairs; 576 with ≥3 games, 108 with ≥10, 43 with ≥20 | Shrinkage + sample sizes everywhere |
+| Patch span is wide | 29 patches, 15.1–16.17 | Weight by patch distance; let the user filter |
+| Python 3.14 has zstd built in | `from compression import zstd`; no extra package | Python 3.14 chosen (D-5) |
