@@ -28,6 +28,11 @@ It also answers single questions, recomputing on every change:
 - **Fearless draft board:** a series draft organizer that locks every champion already played in
   the series, suggests bans against the opponent's best remaining picks, and suggests counters for your picks.
 
+- **Champions:** every champion's pick, ban, presence and win rate across the pro games, by role and
+  patch, and which teams pick it and how well (win rate pulled toward the champion's average, with
+  the sample size).
+- **Signature picks:** the opponent's champions where they beat everyone else's win rate, feeding the
+  ban options on the draft board.
 - **Counter pick:** the best counters for your role, with lane win rate, gold lead at 10 and 15
   minutes, and the sample size behind each number.
 - **Map zones:** where this matchup wins and loses fights in each phase of the game.
@@ -42,13 +47,22 @@ writes the plan in plain words from the engine's numbers. It never invents a sta
 
 ## Status
 
-Early build (P0 foundations done). See [`STATUS.md`](STATUS.md) and [`docs/`](docs/).
+Working locally: Match Prep, Fearless Draft Board, Counters, Scouting and Champions, in the Coach
+Board design. Turnaround (upload a lost game) and the hosted demo come next. See [`STATUS.md`](STATUS.md)
+and [`docs/`](docs/).
 
 ## Running it
 
-Filled in at P10. Judges use the hosted, password-protected demo; the credentials are in the
-Devpost testing instructions. To run it locally instead, clone the hackathon data repo next to this
-repo and run one command. This repo contains no match data.
+Judges use the hosted, password-protected demo; the credentials are in the Devpost testing
+instructions. To run it locally instead, clone the hackathon data repo next to this repo, then:
+
+```bash
+uv run stratejaiz build && uv run stratejaiz train   # derive tables and models into var/
+cd web && npm ci && npm run build && cd ..
+uv run stratejaiz serve                             # http://localhost:8000
+```
+
+This repo contains no match data.
 
 ## Data licence
 

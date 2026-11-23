@@ -24,6 +24,8 @@ by **Jan 11**. Rules summary: [`docs/05-rules-and-judging.md`](docs/05-rules-and
 
 ## Next step
 
+**Next (2026-11-23, owner): interface cleanup** of the Coach Board screens, then PA (Turnaround). AWS deploy waits on the owner's profile and secrets. JetBrains evidence: PU was built by Claude (D-99), so Junie / AI Assistant work must be logged on other tasks before submission.
+
 **2026-11-23 Team records (D-101).** Who picks each champion and how well: ban cards show the opponent's record (e.g. Gen.G 16/19 on Galio, 71% vs 47% avg), Scouting has Signature picks, Champions rows expand to every team. 120 tests, e2e 22/22.
 
 **2026-11-23 Champions screen (D-100).** New rail entry: every champion's pick/ban/presence/win rate with n over 1,735 games and 28 patches, filter by role/patch/name. 117 tests, e2e 21/21.

@@ -34,15 +34,20 @@ The engine answers five questions, and recomputes whenever an input changes:
 
 ## Status
 
-P0 skeleton in place (engine package, CLI stubs, data guard, tests). The phase table and next step are in `STATUS.md`. The plan is in `docs/`.
+As of 2026-11-23: P0–P8 and PU (Coach Board redesign) done and running locally; local and Docker-image
+end-to-end checks green. Added after PU: Champions screen (D-100) and team-by-champion records (D-101).
+Open: interface cleanup, PA (Turnaround), AWS deploy (waits on the owner), P9, PR, P10. The phase table
+and next step are in `STATUS.md`. The plan is in `docs/`.
 
-## Layout (planned; created in P0–P8)
+## Layout
 
 ```
 stratejaiz/
-├── engine/src/stratejaiz/   sources/ ingest/ model/ static/ stats/ ml/ planner/ advise/ narrate/ api/ cli.py
-├── engine/tests/            pytest; synthetic fixtures only
-├── web/                     React 19 + Vite + TypeScript SPA (vanilla CSS)
+├── engine/src/stratejaiz/   ingest/ model/ static/ stats/ ml/ planner/ advise/ api/ cli.py deploy.py e2e.py
+├── engine/tests/            pytest; synthetic fixtures (plus real-var/ tests skipped when var/ is missing)
+├── web/src/                 React 19 SPA: app shell (App.tsx), components/{shell,prep,draft,ui}, screens/,
+│                            lib/ (pure helpers), services/api.ts (only fetch caller), styles/ (tokens + 4 sheets)
+├── scripts/                 check-no-data.sh (data guard), e2e-image.sh, deploy-aws.sh, teardown-aws.sh
 ├── scripts/check-no-data.sh pre-commit data guard
 ├── docs/                    overview, data contract, architecture, models, phases/, eval/
 └── var/                     derived data, caches, models (git-ignored)
@@ -50,13 +55,17 @@ stratejaiz/
 ../stl-hackathon-2026-grid-starter/   GRID data repo (read-only, sibling folder, never inside this repo)
 ```
 
-## Commands (planned, available from P0)
+## Commands
 
 ```bash
-uv run stratejaiz build      # data repo → var/bronze → var/silver → var/gold
+uv run stratejaiz build      # data repo → var/bronze → var/silver → var/static → var/gold
 uv run stratejaiz train      # var/gold → var/models
 uv run stratejaiz eval       # metrics → docs/eval/
-uv run stratejaiz serve      # FastAPI on :8000
+uv run stratejaiz serve      # FastAPI + built SPA on :8000 (cd web && npm run build first)
+uv run stratejaiz e2e --spawn     # end-to-end HTTP checks (22) against a throwaway local server
+uv run stratejaiz package         # deploy bundle (gold + models + static + icons) → var/deploy/bundle
+bash scripts/e2e-image.sh         # same checks against the Docker image
+uv run stratejaiz openapi --out web/openapi.json && (cd web && npm run gen:api)   # regenerate TS types
 uv run pytest                # engine tests
 uv run ruff check . && uv run ruff format .
 cd web && npm run dev        # SPA on :5173 (VITE_API_URL=http://localhost:8000)

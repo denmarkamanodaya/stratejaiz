@@ -1,5 +1,11 @@
 # PU · Coach Board UI redesign
 
+> **Status 2026-11-23: done.** The owner asked for the redesign to run locally straight away, so Claude
+> built U1–U6 in one pass instead of the Junie split below (D-99). Deviations from the mock: darker
+> light-theme accents for AA contrast, a "Threat zones" map toggle (no objectives layer in the API), no
+> option "why" text until P9, and `Cache-Control: no-cache` on HTML. Added afterwards: Champions
+> screen (D-100) and team-by-champion records (D-101). Phone widths are untested in a real browser.
+
 **Dates:** after the P8 click-through, before P10 (target Jan 2–7, in parallel with P9) ·
 **Depends on:** P7 API, P8 screens (Match Prep, Draft Board D-96, Counters, Scouting) ·
 **Design:** [`docs/design/coach-board-mock.html`](../design/coach-board-mock.html) (approved
