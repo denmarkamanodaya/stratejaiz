@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+    "/v1/ask": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask Route */
+        post: operations["ask_route_v1_ask_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/champions": {
         parameters: {
             query?: never;
@@ -667,6 +684,122 @@ export interface components {
             n: number;
             /** P Win */
             p_win: number;
+        };
+        /**
+         * AskCite
+         * @description A link to the screen a number comes from (a hash route such as `#orgs`).
+         */
+        AskCite: {
+            /** Href */
+            href: string;
+            /** Label */
+            label: string;
+        };
+        /**
+         * AskContext
+         * @description What the coach has on screen; fills slots the question leaves out (team ids, not names).
+         */
+        AskContext: {
+            /** Our Team */
+            our_team?: string | null;
+            /** Ours */
+            ours?: components["schemas"]["Pick"][];
+            /** Patch */
+            patch?: string | null;
+            /** Screen */
+            screen?: string | null;
+            /** Side */
+            side?: ("blue" | "red") | null;
+            /** Their Team */
+            their_team?: string | null;
+            /** Theirs */
+            theirs?: components["schemas"]["Pick"][];
+        };
+        /**
+         * AskOption
+         * @description One ranked choice ("Options, not orders").
+         */
+        AskOption: {
+            /** Detail */
+            detail: string;
+            /** Label */
+            label: string;
+            /** Low Data */
+            low_data?: boolean | null;
+            /** N */
+            n?: number | null;
+        };
+        /**
+         * AskOut
+         * @description The answer: status, the intent and slots read, typed parts, options, cites, suggestions.
+         */
+        AskOut: {
+            /** Cites */
+            cites: components["schemas"]["AskCite"][];
+            /**
+             * Intent
+             * @description e.g. team_record; null when unknown
+             */
+            intent: string | null;
+            /**
+             * Note
+             * @description e.g. 'Using all data (no patch given)'
+             */
+            note: string | null;
+            /** Options */
+            options: components["schemas"]["AskOption"][];
+            /**
+             * Parts
+             * @description answered only
+             */
+            parts: components["schemas"]["AskPart"][];
+            /**
+             * Slots
+             * @description resolved entities, for 'I read this as…'
+             */
+            slots: {
+                [key: string]: string;
+            };
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "answered" | "clarify" | "unknown";
+            /**
+             * Suggestions
+             * @description clarify / unknown: full example questions to click
+             */
+            suggestions: string[];
+        };
+        /**
+         * AskPart
+         * @description One piece of an answer: fixed template text, or a number copied from engine facts.
+         */
+        AskPart: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "text" | "number";
+            /** Low Data */
+            low_data?: boolean | null;
+            /** N */
+            n?: number | null;
+            /** Text */
+            text: string;
+            /** Unit */
+            unit?: ("pct" | "pts" | "games" | "clock" | "gold" | "count") | null;
+            /** Value */
+            value?: number | null;
+        };
+        /**
+         * AskRequest
+         * @description One plain-words question plus the on-screen context.
+         */
+        AskRequest: {
+            context?: components["schemas"]["AskContext"];
+            /** Question */
+            question: string;
         };
         /** BanOption */
         BanOption: {
@@ -4382,6 +4515,39 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    ask_route_v1_ask_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AskRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AskOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     champion_stats_v1_champions_get: {
         parameters: {
             query?: {

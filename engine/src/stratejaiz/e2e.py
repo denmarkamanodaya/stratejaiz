@@ -409,11 +409,59 @@ def run_checks(client: Client, password: str | None, auth_on: bool) -> list[Chec
     )
     record("export prep.md", "GET", f"/v1/export/prep.md?{q}")
     record("export scout.csv", "GET", f"/v1/export/scout.csv?team={b}")
+    record(
+        "ask (engine mode)",
+        "POST",
+        "/v1/ask",
+        {"question": "What is their record?", "context": {"our_team": a, "their_team": b}},
+        validate=_ask_ok,
+    )
+    ask_ctx = {"our_team": a, "their_team": b, "side": "blue"}
+    for question, intent in ASK_SAMPLES:
+        record(
+            f"ask: {intent}",
+            "POST",
+            "/v1/ask",
+            {"question": question, "context": ask_ctx},
+            validate=lambda out, intent=intent: _ask_answered(out, intent),
+        )
     record("openapi", "GET", "/openapi.json")
     big = [c for c in checks if c.size > PAYLOAD_LIMIT]
     for c in big:
         c.ok, c.note = False, f"payload {c.size} bytes > 1 MB"
     return checks
+
+
+ASK_STATUSES = {"answered", "clarify", "unknown"}
+
+
+def _ask_ok(out: dict) -> str | None:
+    if out.get("status") not in ASK_STATUSES:
+        return f"bad status: {out.get('status')}"
+    return None if out["status"] != "unknown" or out["suggestions"] else "unknown, no suggestions"
+
+
+# Five sample questions answered from engine numbers (PQ Q3); `their` / `our` = the context teams.
+ASK_SAMPLES = (
+    ("What is their record?", "team_record"),
+    ("How often do they take first dragon?", "first_objective"),
+    ("Who counters Rumble top?", "counters"),
+    ("What's our draft chance?", "draft_chance"),
+    ("What happens if we lose first dragon?", "swing"),
+)
+
+
+def _ask_answered(out: dict, intent: str) -> str | None:
+    if out.get("status") != "answered" or out.get("intent") != intent:
+        return f"want answered {intent}, got {out.get('status')} {out.get('intent')}"
+    if not out["parts"]:
+        return "no parts"
+    bad = [
+        p
+        for p in out["parts"]
+        if p["kind"] == "number" and p["n"] is not None and p["low_data"] != (p["n"] < 10)
+    ]
+    return f"low_data flag wrong on {len(bad)} parts" if bad else None
 
 
 def _override_ok(t: dict) -> str | None:

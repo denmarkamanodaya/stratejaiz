@@ -3,6 +3,21 @@
 Single source for what the hackathon rules and the policies they cite require, and how this project
 meets each one. Other docs point here instead of repeating it.
 
+**Live re-check 2026-11-24** (cloud9.devpost.com/rules, read in the owner's browser). The summary
+below still matches the live page. Points relevant to an in-app AI assistant:
+
+- **No rule bans AI features or third-party AI services.** "Third Party Integrations: If a Project
+  integrates any third-party SDK, APIs and/or data, Entrant must hold all rights, licenses, consents,
+  and permissions necessary…" So a model provider's terms must allow our use (data licence 4(c) adds
+  the no-training / no-retention condition).
+- **Judging may use "automated AI-driven analysis"** alongside judge panels.
+- **Eligible tools** now name JetBrains Air as well as JetBrains IDEs and Junie. The repo may commit
+  `.idea`, `.junie` or `.air` "as supporting evidence".
+- **"GRID data is optional."**
+- **The repo must be public, with a detectable open-source licence file.**
+- **Dates:** unchanged (submission closes Jan 12, 2027 11:00 PT; judging Jan 27 – Feb 3; winners
+  ~Feb 8).
+
 Sources, read 2026-11-20:
 - Devpost Official Rules (owner's saved copy of cloud9.devpost.com/rules);
 - Riot developer policies: general, game-specific, and the League "Game Policy" section;

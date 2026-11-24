@@ -1,0 +1,2177 @@
+{
+ "_doc": "Ask (engine mode) question set, PQ Q0. Questions only (public team and champion names); no data values. 'context' uses team names; tests map names to ids. Slots hold canonical names. holdout = run once by the lead (Q6), never tuned on.",
+ "questions": [
+  {
+   "id": "d001",
+   "split": "dev",
+   "question": "Fnatic record",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "team_record",
+    "slots": {
+     "team": "Fnatic"
+    }
+   }
+  },
+  {
+   "id": "d002",
+   "split": "dev",
+   "question": "what is T1's record",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "team_record",
+    "slots": {
+     "team": "T1"
+    }
+   }
+  },
+  {
+   "id": "d003",
+   "split": "dev",
+   "question": "how is Gen.G doing on patch 16.3",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "team_record",
+    "slots": {
+     "team": "Gen.G Esports",
+     "patch": "16.3"
+    }
+   }
+  },
+  {
+   "id": "d004",
+   "split": "dev",
+   "question": "their record",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "team_record",
+    "slots": {
+     "team": "Fnatic"
+    }
+   }
+  },
+  {
+   "id": "d005",
+   "split": "dev",
+   "question": "how are we doing this season",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "team_record",
+    "slots": {
+     "team": "Cloud9 Kia"
+    }
+   }
+  },
+  {
+   "id": "d006",
+   "split": "dev",
+   "question": "G2 win rate",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "team_record",
+    "slots": {
+     "team": "G2 Esports"
+    }
+   }
+  },
+  {
+   "id": "d007",
+   "split": "dev",
+   "question": "how does Cloud9 Kia do on red side",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "side_record",
+    "slots": {
+     "team": "Cloud9 Kia",
+     "side": "red"
+    }
+   }
+  },
+  {
+   "id": "d008",
+   "split": "dev",
+   "question": "T1 blue side win rate",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "side_record",
+    "slots": {
+     "team": "T1",
+     "side": "blue"
+    }
+   }
+  },
+  {
+   "id": "d009",
+   "split": "dev",
+   "question": "how do they play on blue",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "side_record",
+    "slots": {
+     "team": "Fnatic",
+     "side": "blue"
+    }
+   }
+  },
+  {
+   "id": "d010",
+   "split": "dev",
+   "question": "our record on red",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "side_record",
+    "slots": {
+     "team": "Cloud9 Kia",
+     "side": "red"
+    }
+   }
+  },
+  {
+   "id": "d011",
+   "split": "dev",
+   "question": "T1 vs Gen.G history",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "head_to_head",
+    "slots": {
+     "team": "T1",
+     "opp": "Gen.G Esports"
+    }
+   }
+  },
+  {
+   "id": "d012",
+   "split": "dev",
+   "question": "head to head Fnatic G2",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "head_to_head",
+    "slots": {
+     "team": "Fnatic",
+     "opp": "G2 Esports"
+    }
+   }
+  },
+  {
+   "id": "d013",
+   "split": "dev",
+   "question": "how have we done against them",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "head_to_head",
+    "slots": {
+     "team": "Cloud9 Kia",
+     "opp": "Fnatic"
+    }
+   }
+  },
+  {
+   "id": "d014",
+   "split": "dev",
+   "question": "Karmine Corp against Movistar KOI",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "head_to_head",
+    "slots": {
+     "team": "Karmine Corp",
+     "opp": "Movistar KOI"
+    }
+   }
+  },
+  {
+   "id": "d015",
+   "split": "dev",
+   "question": "how often do they take first dragon",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "first_objective",
+    "slots": {
+     "team": "Fnatic",
+     "objective": "dragon"
+    }
+   }
+  },
+  {
+   "id": "d016",
+   "split": "dev",
+   "question": "T1 first baron rate",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "first_objective",
+    "slots": {
+     "team": "T1",
+     "objective": "baron"
+    }
+   }
+  },
+  {
+   "id": "d017",
+   "split": "dev",
+   "question": "does Gen.G usually get first drake",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "first_objective",
+    "slots": {
+     "team": "Gen.G Esports",
+     "objective": "dragon"
+    }
+   }
+  },
+  {
+   "id": "d018",
+   "split": "dev",
+   "question": "our first baron rate",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "first_objective",
+    "slots": {
+     "team": "Cloud9 Kia",
+     "objective": "baron"
+    }
+   }
+  },
+  {
+   "id": "d019",
+   "split": "dev",
+   "question": "when do Fnatic take Herald",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "objective_timing",
+    "slots": {
+     "team": "Fnatic",
+     "objective": "herald"
+    }
+   }
+  },
+  {
+   "id": "d020",
+   "split": "dev",
+   "question": "what time do they usually take baron",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "objective_timing",
+    "slots": {
+     "team": "Fnatic",
+     "objective": "baron"
+    }
+   }
+  },
+  {
+   "id": "d021",
+   "split": "dev",
+   "question": "when does T1 take void grubs",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "objective_timing",
+    "slots": {
+     "team": "T1",
+     "objective": "grubs"
+    }
+   }
+  },
+  {
+   "id": "d022",
+   "split": "dev",
+   "question": "usual first dragon time for Hanwha Life",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "objective_timing",
+    "slots": {
+     "team": "Hanwha Life Esports",
+     "objective": "dragon"
+    }
+   }
+  },
+  {
+   "id": "d023",
+   "split": "dev",
+   "question": "which drakes do they fight for",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "dragon_elements",
+    "slots": {
+     "team": "Fnatic"
+    }
+   }
+  },
+  {
+   "id": "d024",
+   "split": "dev",
+   "question": "T1 dragon priorities",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "dragon_elements",
+    "slots": {
+     "team": "T1"
+    }
+   }
+  },
+  {
+   "id": "d025",
+   "split": "dev",
+   "question": "what elements does G2 give up",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "dragon_elements",
+    "slots": {
+     "team": "G2 Esports"
+    }
+   }
+  },
+  {
+   "id": "d026",
+   "split": "dev",
+   "question": "what do T1 do after winning a fight",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "after_fight",
+    "slots": {
+     "team": "T1"
+    }
+   }
+  },
+  {
+   "id": "d027",
+   "split": "dev",
+   "question": "after they win a teamfight what happens",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "after_fight",
+    "slots": {
+     "team": "Fnatic"
+    }
+   }
+  },
+  {
+   "id": "d028",
+   "split": "dev",
+   "question": "Fnatic follow up after an ace",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "after_fight",
+    "slots": {
+     "team": "Fnatic"
+    }
+   }
+  },
+  {
+   "id": "d029",
+   "split": "dev",
+   "question": "what happens if we lose first dragon",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "swing",
+    "slots": {
+     "trigger": "first_dragon_lost"
+    }
+   }
+  },
+  {
+   "id": "d030",
+   "split": "dev",
+   "question": "if we fall 1000 gold behind",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "swing",
+    "slots": {
+     "trigger": "gold_deficit_crossed_1000"
+    }
+   }
+  },
+  {
+   "id": "d031",
+   "split": "dev",
+   "question": "what do pros do when 1k gold ahead",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "swing",
+    "slots": {
+     "trigger": "gold_lead_crossed_1000"
+    }
+   }
+  },
+  {
+   "id": "d032",
+   "split": "dev",
+   "question": "our top laner dies before 10 minutes",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "swing",
+    "slots": {
+     "trigger": "death_top_before_10"
+    }
+   }
+  },
+  {
+   "id": "d033",
+   "split": "dev",
+   "question": "we get a kill in bot lane early",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "swing",
+    "slots": {
+     "trigger": "kill_bot_before_10"
+    }
+   }
+  },
+  {
+   "id": "d034",
+   "split": "dev",
+   "question": "who counters Rumble top",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "counters",
+    "slots": {
+     "champion": "Rumble",
+     "role": "top"
+    }
+   }
+  },
+  {
+   "id": "d035",
+   "split": "dev",
+   "question": "counter picks for Azir mid",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "counters",
+    "slots": {
+     "champion": "Azir",
+     "role": "mid"
+    }
+   }
+  },
+  {
+   "id": "d036",
+   "split": "dev",
+   "question": "what beats Xin Zhao in the jungle",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "counters",
+    "slots": {
+     "champion": "Xin Zhao",
+     "role": "jungle"
+    }
+   }
+  },
+  {
+   "id": "d037",
+   "split": "dev",
+   "question": "best answer to Kalista adc",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "counters",
+    "slots": {
+     "champion": "Kalista",
+     "role": "bot"
+    }
+   }
+  },
+  {
+   "id": "d038",
+   "split": "dev",
+   "question": "counters to rell support",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "counters",
+    "slots": {
+     "champion": "Rell",
+     "role": "support"
+    }
+   }
+  },
+  {
+   "id": "d039",
+   "split": "dev",
+   "question": "Gnar vs Rumble top",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "lane_matchup",
+    "slots": {
+     "champion": "Gnar",
+     "champion2": "Rumble",
+     "role": "top"
+    }
+   }
+  },
+  {
+   "id": "d040",
+   "split": "dev",
+   "question": "how does Taliyah do into Azir mid",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "lane_matchup",
+    "slots": {
+     "champion": "Taliyah",
+     "champion2": "Azir",
+     "role": "mid"
+    }
+   }
+  },
+  {
+   "id": "d041",
+   "split": "dev",
+   "question": "Ezreal against Varus bot lane",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "lane_matchup",
+    "slots": {
+     "champion": "Ezreal",
+     "champion2": "Varus",
+     "role": "bot"
+    }
+   }
+  },
+  {
+   "id": "d042",
+   "split": "dev",
+   "question": "how is Azir doing",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "champion_stats",
+    "slots": {
+     "champion": "Azir"
+    }
+   }
+  },
+  {
+   "id": "d043",
+   "split": "dev",
+   "question": "Rumble ban rate",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "champion_stats",
+    "slots": {
+     "champion": "Rumble"
+    }
+   }
+  },
+  {
+   "id": "d044",
+   "split": "dev",
+   "question": "ksante win rate on patch 16.4",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "champion_stats",
+    "slots": {
+     "champion": "K'Sante",
+     "patch": "16.4"
+    }
+   }
+  },
+  {
+   "id": "d045",
+   "split": "dev",
+   "question": "is Xin Zhao picked a lot",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "champion_stats",
+    "slots": {
+     "champion": "Xin Zhao"
+    }
+   }
+  },
+  {
+   "id": "d046",
+   "split": "dev",
+   "question": "what does Fnatic's top laner play",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "who_they_play",
+    "slots": {
+     "team": "Fnatic",
+     "role": "top"
+    }
+   }
+  },
+  {
+   "id": "d047",
+   "split": "dev",
+   "question": "T1 jungle picks",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "who_they_play",
+    "slots": {
+     "team": "T1",
+     "role": "jungle"
+    }
+   }
+  },
+  {
+   "id": "d048",
+   "split": "dev",
+   "question": "what champions do they play",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "who_they_play",
+    "slots": {
+     "team": "Fnatic"
+    }
+   }
+  },
+  {
+   "id": "d049",
+   "split": "dev",
+   "question": "their usual support picks",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "who_they_play",
+    "slots": {
+     "team": "Fnatic",
+     "role": "support"
+    }
+   }
+  },
+  {
+   "id": "d050",
+   "split": "dev",
+   "question": "Fnatic signature picks",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "team_comfort",
+    "slots": {
+     "team": "Fnatic"
+    }
+   }
+  },
+  {
+   "id": "d051",
+   "split": "dev",
+   "question": "what are T1's comfort champions",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "team_comfort",
+    "slots": {
+     "team": "T1"
+    }
+   }
+  },
+  {
+   "id": "d052",
+   "split": "dev",
+   "question": "which champions are they best on",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "team_comfort",
+    "slots": {
+     "team": "Fnatic"
+    }
+   }
+  },
+  {
+   "id": "d053",
+   "split": "dev",
+   "question": "what's our draft chance",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "draft_chance",
+    "slots": {
+     "team": "Cloud9 Kia",
+     "opp": "Fnatic"
+    }
+   }
+  },
+  {
+   "id": "d054",
+   "split": "dev",
+   "question": "why is our chance 53%",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "draft_chance",
+    "slots": {
+     "team": "Cloud9 Kia",
+     "opp": "Fnatic"
+    }
+   }
+  },
+  {
+   "id": "d055",
+   "split": "dev",
+   "question": "how good is our draft",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "draft_chance",
+    "slots": {
+     "team": "Cloud9 Kia",
+     "opp": "Fnatic"
+    }
+   }
+  },
+  {
+   "id": "d056",
+   "split": "dev",
+   "question": "how good is T1's early game",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "team_score",
+    "slots": {
+     "team": "T1",
+     "area": "early"
+    }
+   }
+  },
+  {
+   "id": "d057",
+   "split": "dev",
+   "question": "Fnatic teamfight score",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "team_score",
+    "slots": {
+     "team": "Fnatic",
+     "area": "teamfights"
+    }
+   }
+  },
+  {
+   "id": "d058",
+   "split": "dev",
+   "question": "how is their vision",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "team_score",
+    "slots": {
+     "team": "Fnatic",
+     "area": "vision"
+    }
+   }
+  },
+  {
+   "id": "d059",
+   "split": "dev",
+   "question": "overall team score for G2",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "team_score",
+    "slots": {
+     "team": "G2 Esports"
+    }
+   }
+  },
+  {
+   "id": "d060",
+   "split": "dev",
+   "question": "how is the draft chance computed",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "explain_formula",
+    "slots": {
+     "metric": "draft_chance"
+    }
+   }
+  },
+  {
+   "id": "d061",
+   "split": "dev",
+   "question": "what is the wilson interval",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "explain_formula",
+    "slots": {
+     "metric": "wilson"
+    }
+   }
+  },
+  {
+   "id": "d062",
+   "split": "dev",
+   "question": "how is the usage score calculated",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "explain_formula",
+    "slots": {
+     "metric": "usage_score"
+    }
+   }
+  },
+  {
+   "id": "d063",
+   "split": "dev",
+   "question": "explain the lane estimate",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "explain_formula",
+    "slots": {
+     "metric": "lane_estimate"
+    }
+   }
+  },
+  {
+   "id": "d064",
+   "split": "dev",
+   "question": "what does win after mean",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "explain_formula",
+    "slots": {
+     "metric": "win_after"
+    }
+   }
+  },
+  {
+   "id": "d065",
+   "split": "dev",
+   "question": "what can I ask",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "help",
+    "slots": {}
+   }
+  },
+  {
+   "id": "d066",
+   "split": "dev",
+   "question": "help",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "help",
+    "slots": {}
+   }
+  },
+  {
+   "id": "d067",
+   "split": "dev",
+   "question": "fnatik record",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "team_record",
+    "slots": {
+     "team": "Fnatic"
+    }
+   }
+  },
+  {
+   "id": "d068",
+   "split": "dev",
+   "question": "geng first dragon",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "first_objective",
+    "slots": {
+     "team": "Gen.G Esports",
+     "objective": "dragon"
+    }
+   }
+  },
+  {
+   "id": "d069",
+   "split": "dev",
+   "question": "c9 kia vs t1",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "head_to_head",
+    "slots": {
+     "team": "Cloud9 Kia",
+     "opp": "T1"
+    }
+   }
+  },
+  {
+   "id": "d070",
+   "split": "dev",
+   "question": "who counters rumbel top",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "counters",
+    "slots": {
+     "champion": "Rumble",
+     "role": "top"
+    }
+   }
+  },
+  {
+   "id": "d071",
+   "split": "dev",
+   "question": "record",
+   "context": {},
+   "expected": {
+    "status": "clarify",
+    "intent": "team_record",
+    "slots": {}
+   }
+  },
+  {
+   "id": "d072",
+   "split": "dev",
+   "question": "who counters Rumble",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "clarify",
+    "intent": "counters",
+    "slots": {
+     "champion": "Rumble"
+    }
+   }
+  },
+  {
+   "id": "d073",
+   "split": "dev",
+   "question": "first dragon rate",
+   "context": {},
+   "expected": {
+    "status": "clarify",
+    "intent": "first_objective",
+    "slots": {
+     "objective": "dragon"
+    }
+   }
+  },
+  {
+   "id": "d074",
+   "split": "dev",
+   "question": "what's our draft chance",
+   "context": {},
+   "expected": {
+    "status": "clarify",
+    "intent": "draft_chance",
+    "slots": {}
+   }
+  },
+  {
+   "id": "d075",
+   "split": "dev",
+   "question": "what's the weather tomorrow",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "unknown",
+    "intent": null,
+    "slots": {}
+   }
+  },
+  {
+   "id": "d076",
+   "split": "dev",
+   "question": "tell me a joke",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "unknown",
+    "intent": null,
+    "slots": {}
+   }
+  },
+  {
+   "id": "d077",
+   "split": "dev",
+   "question": "best pizza in town",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "unknown",
+    "intent": null,
+    "slots": {}
+   }
+  },
+  {
+   "id": "d078",
+   "split": "dev",
+   "question": "asdkjh qwe",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "unknown",
+    "intent": null,
+    "slots": {}
+   }
+  },
+  {
+   "id": "d079",
+   "split": "dev",
+   "question": "who will win worlds",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "unknown",
+    "intent": null,
+    "slots": {}
+   }
+  },
+  {
+   "id": "d080",
+   "split": "dev",
+   "question": "what is the meaning of life",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "unknown",
+    "intent": null,
+    "slots": {}
+   }
+  },
+  {
+   "id": "h001",
+   "split": "holdout",
+   "question": "show me Movistar KOI's record",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "team_record",
+    "slots": {
+     "team": "Movistar KOI"
+    }
+   }
+  },
+  {
+   "id": "h002",
+   "split": "holdout",
+   "question": "how many games has DRX won",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "team_record",
+    "slots": {
+     "team": "DRX"
+    }
+   }
+  },
+  {
+   "id": "h003",
+   "split": "holdout",
+   "question": "Dplus KIA results on 16.2",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "team_record",
+    "slots": {
+     "team": "Dplus KIA",
+     "patch": "16.2"
+    }
+   }
+  },
+  {
+   "id": "h004",
+   "split": "holdout",
+   "question": "red side record for KT Rolster",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "side_record",
+    "slots": {
+     "team": "KT Rolster",
+     "side": "red"
+    }
+   }
+  },
+  {
+   "id": "h005",
+   "split": "holdout",
+   "question": "how do we do as blue",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "side_record",
+    "slots": {
+     "team": "Cloud9 Kia",
+     "side": "blue"
+    }
+   }
+  },
+  {
+   "id": "h006",
+   "split": "holdout",
+   "question": "Fnatic versus Team Vitality",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "head_to_head",
+    "slots": {
+     "team": "Fnatic",
+     "opp": "Team Vitality"
+    }
+   }
+  },
+  {
+   "id": "h007",
+   "split": "holdout",
+   "question": "our history vs them",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "head_to_head",
+    "slots": {
+     "team": "Cloud9 Kia",
+     "opp": "Fnatic"
+    }
+   }
+  },
+  {
+   "id": "h008",
+   "split": "holdout",
+   "question": "do they get first baron often",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "first_objective",
+    "slots": {
+     "team": "Fnatic",
+     "objective": "baron"
+    }
+   }
+  },
+  {
+   "id": "h009",
+   "split": "holdout",
+   "question": "first drake rate for 100 Thieves",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "first_objective",
+    "slots": {
+     "team": "100 Thieves",
+     "objective": "dragon"
+    }
+   }
+  },
+  {
+   "id": "h010",
+   "split": "holdout",
+   "question": "Fnatic usual herald time",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "objective_timing",
+    "slots": {
+     "team": "Fnatic",
+     "objective": "herald"
+    }
+   }
+  },
+  {
+   "id": "h011",
+   "split": "holdout",
+   "question": "when do we usually take first baron",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "objective_timing",
+    "slots": {
+     "team": "Cloud9 Kia",
+     "objective": "baron"
+    }
+   }
+  },
+  {
+   "id": "h012",
+   "split": "holdout",
+   "question": "Gen.G drake elements",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "dragon_elements",
+    "slots": {
+     "team": "Gen.G Esports"
+    }
+   }
+  },
+  {
+   "id": "h013",
+   "split": "holdout",
+   "question": "do they care about ocean drake",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "dragon_elements",
+    "slots": {
+     "team": "Fnatic"
+    }
+   }
+  },
+  {
+   "id": "h014",
+   "split": "holdout",
+   "question": "Hanwha Life after a won fight",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "after_fight",
+    "slots": {
+     "team": "Hanwha Life Esports"
+    }
+   }
+  },
+  {
+   "id": "h015",
+   "split": "holdout",
+   "question": "what does Fnatic do once they win a fight",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "after_fight",
+    "slots": {
+     "team": "Fnatic"
+    }
+   }
+  },
+  {
+   "id": "h016",
+   "split": "holdout",
+   "question": "if we lose the first drake",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "swing",
+    "slots": {
+     "trigger": "first_dragon_lost"
+    }
+   }
+  },
+  {
+   "id": "h017",
+   "split": "holdout",
+   "question": "our mid dies before 10",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "swing",
+    "slots": {
+     "trigger": "death_mid_before_10"
+    }
+   }
+  },
+  {
+   "id": "h018",
+   "split": "holdout",
+   "question": "when we're a thousand gold up",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "swing",
+    "slots": {
+     "trigger": "gold_lead_crossed_1000"
+    }
+   }
+  },
+  {
+   "id": "h019",
+   "split": "holdout",
+   "question": "what counters Ezreal bot",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "counters",
+    "slots": {
+     "champion": "Ezreal",
+     "role": "bot"
+    }
+   }
+  },
+  {
+   "id": "h020",
+   "split": "holdout",
+   "question": "good picks into Vi jungle",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "counters",
+    "slots": {
+     "champion": "Vi",
+     "role": "jungle"
+    }
+   }
+  },
+  {
+   "id": "h021",
+   "split": "holdout",
+   "question": "Poppy support counters",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "counters",
+    "slots": {
+     "champion": "Poppy",
+     "role": "support"
+    }
+   }
+  },
+  {
+   "id": "h022",
+   "split": "holdout",
+   "question": "Ambessa versus Gnar in top",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "lane_matchup",
+    "slots": {
+     "champion": "Ambessa",
+     "champion2": "Gnar",
+     "role": "top"
+    }
+   }
+  },
+  {
+   "id": "h023",
+   "split": "holdout",
+   "question": "Kalista vs Ezreal bot",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "lane_matchup",
+    "slots": {
+     "champion": "Kalista",
+     "champion2": "Ezreal",
+     "role": "bot"
+    }
+   }
+  },
+  {
+   "id": "h024",
+   "split": "holdout",
+   "question": "Vi pick rate",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "champion_stats",
+    "slots": {
+     "champion": "Vi"
+    }
+   }
+  },
+  {
+   "id": "h025",
+   "split": "holdout",
+   "question": "how often is Kalista banned",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "champion_stats",
+    "slots": {
+     "champion": "Kalista"
+    }
+   }
+  },
+  {
+   "id": "h026",
+   "split": "holdout",
+   "question": "G2 mid lane champions",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "who_they_play",
+    "slots": {
+     "team": "G2 Esports",
+     "role": "mid"
+    }
+   }
+  },
+  {
+   "id": "h027",
+   "split": "holdout",
+   "question": "what do T1 usually pick in bot",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "who_they_play",
+    "slots": {
+     "team": "T1",
+     "role": "bot"
+    }
+   }
+  },
+  {
+   "id": "h028",
+   "split": "holdout",
+   "question": "Gen.G best champions",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "team_comfort",
+    "slots": {
+     "team": "Gen.G Esports"
+    }
+   }
+  },
+  {
+   "id": "h029",
+   "split": "holdout",
+   "question": "chance to win with this draft",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "draft_chance",
+    "slots": {
+     "team": "Cloud9 Kia",
+     "opp": "Fnatic"
+    }
+   }
+  },
+  {
+   "id": "h030",
+   "split": "holdout",
+   "question": "T1 objective score",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "team_score",
+    "slots": {
+     "team": "T1",
+     "area": "objectives"
+    }
+   }
+  },
+  {
+   "id": "h031",
+   "split": "holdout",
+   "question": "how strong are they in teamfights",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "team_score",
+    "slots": {
+     "team": "Fnatic",
+     "area": "teamfights"
+    }
+   }
+  },
+  {
+   "id": "h032",
+   "split": "holdout",
+   "question": "how is the team start computed",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "explain_formula",
+    "slots": {
+     "metric": "team_start"
+    }
+   }
+  },
+  {
+   "id": "h033",
+   "split": "holdout",
+   "question": "what does delta win mean",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "explain_formula",
+    "slots": {
+     "metric": "option_value"
+    }
+   }
+  },
+  {
+   "id": "h034",
+   "split": "holdout",
+   "question": "what questions can you answer",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "help",
+    "slots": {}
+   }
+  },
+  {
+   "id": "h035",
+   "split": "holdout",
+   "question": "t1 recrod",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "answered",
+    "intent": "team_record",
+    "slots": {
+     "team": "T1"
+    }
+   }
+  },
+  {
+   "id": "h036",
+   "split": "holdout",
+   "question": "side record",
+   "context": {},
+   "expected": {
+    "status": "clarify",
+    "intent": "side_record",
+    "slots": {}
+   }
+  },
+  {
+   "id": "h037",
+   "split": "holdout",
+   "question": "lane matchup Gnar",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "clarify",
+    "intent": "lane_matchup",
+    "slots": {
+     "champion": "Gnar"
+    }
+   }
+  },
+  {
+   "id": "h038",
+   "split": "holdout",
+   "question": "book a flight to Seoul",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "unknown",
+    "intent": null,
+    "slots": {}
+   }
+  },
+  {
+   "id": "h039",
+   "split": "holdout",
+   "question": "write me a poem",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "unknown",
+    "intent": null,
+    "slots": {}
+   }
+  },
+  {
+   "id": "h040",
+   "split": "holdout",
+   "question": "how tall is faker",
+   "context": {
+    "our_team": "Cloud9 Kia",
+    "their_team": "Fnatic",
+    "side": "blue",
+    "patch": null
+   },
+   "expected": {
+    "status": "unknown",
+    "intent": null,
+    "slots": {}
+   }
+  }
+ ]
+}

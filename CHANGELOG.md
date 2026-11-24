@@ -3,6 +3,10 @@
 All numbers in stratejaiz come from the engine and show their sample size (n). Decision numbers
 (D-N) refer to [`MEMORY.md`](MEMORY.md).
 
+## Unreleased
+
+- Ask stratejaiz: a drawer on every screen (`/` or the rail button) that answers plain-English questions from the engine, with no API key and no model. 17 question types (records, head-to-head, objectives, dragons, after-fight, Swings, counters, lane matchups, champion stats, team picks, draft chance, team scores, formulas, help). Every number carries its n and low-data flag and links to its screen; push-to-talk voice and read-aloud through the browser.
+
 ## v3.2.1 — 2026-11-24
 
 - Snowball and Comeback rates are the raw record behind their n (e.g. Fnatic leads converted 91.7%, 22 of 24, was a patch-weighted 99.8%).

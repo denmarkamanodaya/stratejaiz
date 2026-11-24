@@ -2,6 +2,16 @@
 
 Gotchas found while working with the data, newest first. Add a dated entry whenever something costs time.
 
+## 2026-11-24: Ask (engine mode)
+
+| Finding | Evidence | Rule |
+|---|---|---|
+| A 100% dev score said little about new phrasings | Parser 80/80 on the dev set; two fresh held-back sets of 40 scored 34/40 each (85%) | Keep a held-back set the parser author never sees; once it is scored and tuned on, it is burned: write a fresh one |
+| A count of the sample is not its own n | Draft answer showed "5 of 5 lanes [n 5 · low data]"; head-to-head showed "22 games [n 22]" | n is the base a rate is computed over; counts of the sample carry no n chip |
+| Option n must be the denominator | After-fight options showed Tower n 119 where the rate was over 237 fights | Test that option n equals the base, not the numerator |
+| Typo fixes that change a letter turn real words into keywords | going→doing, change→chance, store→score | Keyword typo fix allows only a swap or one missing / extra letter, 5+ letters |
+| A running server keeps old routes | `/v1/ask` returned 405 until `serve` restarted | Restart `serve` after engine route or handler changes before a Chrome check |
+
 ## 2026-11-23: untapped data and logos
 
 | Finding | Detail | Consequence |

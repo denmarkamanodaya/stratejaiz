@@ -1,0 +1,27 @@
+### Ask: a team record, teams from context (PQ, engine mode; Q1 stub answers "unknown")
+POST {{base}}/v1/ask
+Content-Type: application/json
+
+{"question": "What is their record?",
+ "context": {"our_team": "{{our_team}}", "their_team": "{{their_team}}", "side": "blue",
+             "patch": null, "screen": "stratejaiz"}}
+
+### Ask: counters for a champion in a role
+POST {{base}}/v1/ask
+Content-Type: application/json
+
+{"question": "Who counters Rumble top?", "context": {"screen": "champions"}}
+
+### Ask: draft chance from the current draft
+POST {{base}}/v1/ask
+Content-Type: application/json
+
+{"question": "What's our draft chance?",
+ "context": {"our_team": "{{our_team}}", "their_team": "{{their_team}}", "side": "blue",
+             "ours": [{"role": "top", "champion": "K'Sante"}, {"role": "jungle", "champion": "Xin Zhao"},
+                      {"role": "mid", "champion": "Azir"}, {"role": "bot", "champion": "Ezreal"},
+                      {"role": "support", "champion": "Rell"}],
+             "theirs": [{"role": "top", "champion": "Rumble"}, {"role": "jungle", "champion": "Vi"},
+                        {"role": "mid", "champion": "Orianna"}, {"role": "bot", "champion": "Kalista"},
+                        {"role": "support", "champion": "Rakan"}],
+             "screen": "stratejaiz/open"}}

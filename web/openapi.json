@@ -34,6 +34,347 @@
     "title": "Answer",
     "type": "object"
    },
+   "AskCite": {
+    "description": "A link to the screen a number comes from (a hash route such as `#orgs`).",
+    "properties": {
+     "href": {
+      "maxLength": 80,
+      "title": "Href",
+      "type": "string"
+     },
+     "label": {
+      "maxLength": 80,
+      "title": "Label",
+      "type": "string"
+     }
+    },
+    "required": [
+     "label",
+     "href"
+    ],
+    "title": "AskCite",
+    "type": "object"
+   },
+   "AskContext": {
+    "additionalProperties": false,
+    "description": "What the coach has on screen; fills slots the question leaves out (team ids, not names).",
+    "properties": {
+     "our_team": {
+      "anyOf": [
+       {
+        "maxLength": 20,
+        "minLength": 1,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Our Team"
+     },
+     "ours": {
+      "items": {
+       "$ref": "#/components/schemas/Pick"
+      },
+      "maxItems": 5,
+      "title": "Ours",
+      "type": "array"
+     },
+     "patch": {
+      "anyOf": [
+       {
+        "maxLength": 10,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Patch"
+     },
+     "screen": {
+      "anyOf": [
+       {
+        "maxLength": 40,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Screen"
+     },
+     "side": {
+      "anyOf": [
+       {
+        "enum": [
+         "blue",
+         "red"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Side"
+     },
+     "their_team": {
+      "anyOf": [
+       {
+        "maxLength": 20,
+        "minLength": 1,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Their Team"
+     },
+     "theirs": {
+      "items": {
+       "$ref": "#/components/schemas/Pick"
+      },
+      "maxItems": 5,
+      "title": "Theirs",
+      "type": "array"
+     }
+    },
+    "title": "AskContext",
+    "type": "object"
+   },
+   "AskOption": {
+    "description": "One ranked choice (\"Options, not orders\").",
+    "properties": {
+     "detail": {
+      "maxLength": 300,
+      "title": "Detail",
+      "type": "string"
+     },
+     "label": {
+      "maxLength": 80,
+      "title": "Label",
+      "type": "string"
+     },
+     "low_data": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Low Data"
+     },
+     "n": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "N"
+     }
+    },
+    "required": [
+     "label",
+     "detail"
+    ],
+    "title": "AskOption",
+    "type": "object"
+   },
+   "AskOut": {
+    "description": "The answer: status, the intent and slots read, typed parts, options, cites, suggestions.",
+    "properties": {
+     "cites": {
+      "items": {
+       "$ref": "#/components/schemas/AskCite"
+      },
+      "maxItems": 10,
+      "title": "Cites",
+      "type": "array"
+     },
+     "intent": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "e.g. team_record; null when unknown",
+      "title": "Intent"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "e.g. 'Using all data (no patch given)'",
+      "title": "Note"
+     },
+     "options": {
+      "items": {
+       "$ref": "#/components/schemas/AskOption"
+      },
+      "maxItems": 10,
+      "title": "Options",
+      "type": "array"
+     },
+     "parts": {
+      "description": "answered only",
+      "items": {
+       "$ref": "#/components/schemas/AskPart"
+      },
+      "maxItems": 40,
+      "title": "Parts",
+      "type": "array"
+     },
+     "slots": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "description": "resolved entities, for 'I read this as\u2026'",
+      "title": "Slots",
+      "type": "object"
+     },
+     "status": {
+      "enum": [
+       "answered",
+       "clarify",
+       "unknown"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "suggestions": {
+      "description": "clarify / unknown: full example questions to click",
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 10,
+      "title": "Suggestions",
+      "type": "array"
+     }
+    },
+    "required": [
+     "status",
+     "intent",
+     "slots",
+     "parts",
+     "options",
+     "cites",
+     "suggestions",
+     "note"
+    ],
+    "title": "AskOut",
+    "type": "object"
+   },
+   "AskPart": {
+    "description": "One piece of an answer: fixed template text, or a number copied from engine facts.",
+    "properties": {
+     "kind": {
+      "enum": [
+       "text",
+       "number"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "low_data": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Low Data"
+     },
+     "n": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "N"
+     },
+     "text": {
+      "maxLength": 300,
+      "title": "Text",
+      "type": "string"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "enum": [
+         "pct",
+         "pts",
+         "games",
+         "clock",
+         "gold",
+         "count"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     }
+    },
+    "required": [
+     "kind",
+     "text"
+    ],
+    "title": "AskPart",
+    "type": "object"
+   },
+   "AskRequest": {
+    "additionalProperties": false,
+    "description": "One plain-words question plus the on-screen context.",
+    "properties": {
+     "context": {
+      "$ref": "#/components/schemas/AskContext"
+     },
+     "question": {
+      "maxLength": 300,
+      "minLength": 1,
+      "title": "Question",
+      "type": "string"
+     }
+    },
+    "required": [
+     "question"
+    ],
+    "title": "AskRequest",
+    "type": "object"
+   },
    "BanOption": {
     "properties": {
      "base_wr": {
@@ -11269,6 +11610,44 @@
  },
  "openapi": "3.1.0",
  "paths": {
+  "/v1/ask": {
+   "post": {
+    "operationId": "ask_route_v1_ask_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AskRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AskOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Ask Route"
+   }
+  },
   "/v1/champions": {
    "get": {
     "operationId": "champion_stats_v1_champions_get",

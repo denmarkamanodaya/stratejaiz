@@ -1906,3 +1906,72 @@ class WinPathsOut(BaseModel):
     best_basis: str = Field(
         default="", description="how `best` is chosen (win chance once the route lands)"
     )
+
+
+# --- Ask stratejaiz, engine mode (PQ Q1, D-158) ---
+
+AskStatus = Literal["answered", "clarify", "unknown"]
+AskUnit = Literal["pct", "pts", "games", "clock", "gold", "count"]
+
+
+class AskContext(BaseModel):
+    """What the coach has on screen; fills slots the question leaves out (team ids, not names)."""
+
+    model_config = ConfigDict(extra="forbid")
+    our_team: str | None = Field(default=None, min_length=1, max_length=20)
+    their_team: str | None = Field(default=None, min_length=1, max_length=20)
+    side: Side | None = None
+    patch: str | None = Field(default=None, max_length=10)
+    ours: list[Pick] = Field(default_factory=list, max_length=5)
+    theirs: list[Pick] = Field(default_factory=list, max_length=5)
+    screen: str | None = Field(default=None, max_length=40)
+
+
+class AskRequest(BaseModel):
+    """One plain-words question plus the on-screen context."""
+
+    model_config = ConfigDict(extra="forbid")
+    question: str = Field(min_length=1, max_length=300)
+    context: AskContext = Field(default_factory=AskContext)
+
+
+class AskPart(BaseModel):
+    """One piece of an answer: fixed template text, or a number copied from engine facts."""
+
+    kind: Literal["text", "number"]
+    text: str = Field(max_length=300)
+    value: float | None = None
+    unit: AskUnit | None = None
+    n: int | None = None
+    low_data: bool | None = None
+
+
+class AskOption(BaseModel):
+    """One ranked choice ("Options, not orders")."""
+
+    label: str = Field(max_length=80)
+    detail: str = Field(max_length=300)
+    n: int | None = None
+    low_data: bool | None = None
+
+
+class AskCite(BaseModel):
+    """A link to the screen a number comes from (a hash route such as `#orgs`)."""
+
+    label: str = Field(max_length=80)
+    href: str = Field(max_length=80)
+
+
+class AskOut(BaseModel):
+    """The answer: status, the intent and slots read, typed parts, options, cites, suggestions."""
+
+    status: AskStatus
+    intent: str | None = Field(description="e.g. team_record; null when unknown")
+    slots: dict[str, str] = Field(description="resolved entities, for 'I read this as…'")
+    parts: list[AskPart] = Field(max_length=40, description="answered only")
+    options: list[AskOption] = Field(max_length=10)
+    cites: list[AskCite] = Field(max_length=10)
+    suggestions: list[str] = Field(
+        max_length=10, description="clarify / unknown: full example questions to click"
+    )
+    note: str | None = Field(description="e.g. 'Using all data (no patch given)'")

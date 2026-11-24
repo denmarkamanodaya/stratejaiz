@@ -24,6 +24,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from stratejaiz import settings as settings_mod
+from stratejaiz.advise import ask as ask_mod
 from stratejaiz.advise import (
     champions,
     draft_analysis,
@@ -53,6 +54,8 @@ from stratejaiz.advise.vision import vision_report
 from stratejaiz.advise.win_paths import win_paths
 from stratejaiz.api import auth, exports
 from stratejaiz.api.schemas import (
+    AskOut,
+    AskRequest,
     BuildsOut,
     BuildsRequest,
     ChampionLabOut,
@@ -543,6 +546,11 @@ def create_app(
             body.series_picks,
             body.patch,
         )
+
+    @app.post("/v1/ask", response_model=AskOut)
+    def ask_route(body: AskRequest) -> dict[str, Any]:
+        # Read-only; the question text is never logged (PQ privacy rule).
+        return ask_mod.ask(ctx, body.question, body.context.model_dump())
 
     @app.post("/v1/draft/board", response_model=DraftBoardOut)
     def draft_board(body: DraftRequest) -> dict[str, Any]:

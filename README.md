@@ -59,6 +59,9 @@ It also answers single questions, recomputing on every change:
   head against every opponent.
 - **Settings:** tune the usage score, lane blending and the story's power weights, with a live
   preview.
+- **Ask:** press `/` on any screen and ask in plain words (or hold the mic and say it): "who
+  counters Rumble top?", "what do T1 do after winning a fight?". Answers come from the engine with
+  no AI model and no API key; every number shows its sample size and links to its screen.
 
 Everything is computed from professional match data recorded event by event by GRID. A Claude model
 writes the plan in plain words from the engine's numbers. It never invents a statistic.

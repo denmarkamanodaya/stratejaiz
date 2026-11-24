@@ -1,6 +1,6 @@
 # STATUS
 
-Last updated: 2026-11-23. Deadline: **Jan 12, 2027 11:00 PT** (Jan 13 03:00 AWST). Target: submitted
+Last updated: 2026-11-24. Deadline: **Jan 12, 2027 11:00 PT** (Jan 13 03:00 AWST). Target: submitted
 by **Jan 11**. Rules summary: [`docs/05-rules-and-judging.md`](docs/05-rules-and-judging.md).
 
 ## Phases
@@ -21,10 +21,13 @@ by **Jan 11**. Rules summary: [`docs/05-rules-and-judging.md`](docs/05-rules-and
 | PA | Ad-hoc ingest + review + **Turnaround** (lost game → revised plan; hosted app; parallel teammate) | Dec 30–Jan 5 | Planned | [phase-a](docs/phases/phase-a-adhoc-review.md) |
 | PR | Riot API enrichment (high-elo solo queue: roles, skill order, runes, per-minute frames, priors) | Crawler Nov 28; overnight crawls Nov 28–Dec 6; mapped in P2 | Planned | [phase-r](docs/phases/phase-r-riot-api.md) |
 | PU | Coach Board UI redesign (U1–U6; UI only, mock approved 2026-11-23, D-97) | Jan 2–7 (parallel with P9) | Planned | [phase-u](docs/phases/phase-u-ui-redesign.md) |
+| PQ | Ask stratejaiz, engine mode (no API key): drawer + voice, 17 intents, digit-free templates | Nov 24 | Done 2026-11-24. Held-back phrasing accuracy 95% (set 3; target 90%) | [phase-q](docs/phases/phase-q-ask-engine.md) |
 
 ## Next step
 
 **Next (2026-11-23, owner):** further owner-led refinements (the owner plans to revisit the score computation), then PA (Turnaround). AWS deploy waits on the owner's profile and `.env` secrets; JetBrains evidence still needs real Junie / AI Assistant tasks (D-99). Work through D-118 is pushed; Work through D-121 is pushed; D-122 (storytelling redesign) is built locally, not yet committed. Next from the audit: stage/recency filter; then PA.
+
+**2026-11-24 Ask stratejaiz (engine mode, D-158/D-159) done.** 363 tests, e2e 52/52, web build clean. Parser: dev 80/80; held-back sets 34/40, 34/40, then 38/40 (95%) after a second fix round.
 
 **2026-11-24 Snowball / Comeback rates are the raw record behind their n (D-157). Pushed as v3.2.1.** 263 tests, e2e 46/46.
 

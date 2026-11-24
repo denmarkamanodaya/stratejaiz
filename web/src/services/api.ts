@@ -40,6 +40,10 @@ export type TeamChampionRow = S["TeamChampionRow"];
 export type DraftBoard = S["DraftBoardOut"];
 export type BanOption = S["BanOption"];
 export type PickOption = S["PickOption"];
+export type AskRequest = S["AskRequest"];
+export type AskContext = S["AskContext"];
+export type AskOut = S["AskOut"];
+export type AskPart = S["AskPart"];
 
 
 export class ApiError extends Error {
@@ -131,6 +135,7 @@ export const api = {
     request<CounterRow[]>("POST", "/v1/counter/into", body, signal),
   draftBoard: (body: S["DraftRequest"], signal?: AbortSignal) =>
     request<DraftBoard>("POST", "/v1/draft/board", body, signal),
+  ask: (body: AskRequest, signal?: AbortSignal) => request<AskOut>("POST", "/v1/ask", body, signal),
   exportUrl: (kind: "prep" | "scout" | "draft", fmt: "md" | "csv", params: Record<string, string>) =>
     `${BASE}/v1/export/${kind}.${fmt}?${new URLSearchParams(params).toString()}`,
 };

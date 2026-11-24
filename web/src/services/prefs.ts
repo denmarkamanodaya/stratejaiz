@@ -1,16 +1,17 @@
-// Appearance preferences (D-152): theme, motion and the first patch filter, saved per browser.
+// Appearance preferences (D-152): theme, motion, the first patch filter and Ask's read-aloud toggle
+// (PQ Q5), saved per browser.
 // The only place these keys touch localStorage; reads and writes never throw.
 export type Theme = "system" | "dark" | "light";
 export type Motion = "full" | "reduced";
 export type PatchScope = "all" | "latest";
-export interface Prefs { theme: Theme; motion: Motion; patchScope: PatchScope }
+export interface Prefs { theme: Theme; motion: Motion; patchScope: PatchScope; readAloud: boolean }
 
 const KEY = "stratejaiz.prefs.v1";
 const osReduced = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
-/** Saved preferences, or the defaults (System theme, motion from the OS, all data). */
+/** Saved preferences, or the defaults (System theme, motion from the OS, all data, read-aloud off). */
 export function loadPrefs(): Prefs {
-  const fallback: Prefs = { theme: "system", motion: osReduced() ? "reduced" : "full", patchScope: "all" };
+  const fallback: Prefs = { theme: "system", motion: osReduced() ? "reduced" : "full", patchScope: "all", readAloud: false };
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) ?? "null") as Partial<Prefs> | null;
     if (!raw) return fallback;
@@ -18,6 +19,7 @@ export function loadPrefs(): Prefs {
       theme: raw.theme === "dark" || raw.theme === "light" ? raw.theme : "system",
       motion: raw.motion === "reduced" || raw.motion === "full" ? raw.motion : fallback.motion,
       patchScope: raw.patchScope === "latest" ? "latest" : "all",
+      readAloud: raw.readAloud === true,
     };
   } catch { return fallback; }
 }

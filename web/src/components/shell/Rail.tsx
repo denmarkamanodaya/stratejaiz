@@ -9,8 +9,8 @@ export const SCREENS = [
 ] as const;
 export type Screen = (typeof SCREENS)[number]["key"];
 
-/** Left icon rail; each screen has its own #hash so it can be bookmarked. */
-export function Rail({ current }: { current: Screen }) {
+/** Left icon rail; each screen has its own #hash so it can be bookmarked. Ask (PQ) sits at the foot. */
+export function Rail({ current, onAsk, askOpen }: { current: Screen; onAsk: () => void; askOpen: boolean }) {
   const link = (s: (typeof SCREENS)[number]) => (
     <a key={s.key} className="nav" href={`#${s.key}`} aria-current={s.key === current ? "page" : undefined}>
       <Icon name={s.icon as IconName} />{s.label}
@@ -23,6 +23,9 @@ export function Rail({ current }: { current: Screen }) {
       <span className="rail-sep" aria-hidden="true" />
       <span className="rail-group">Library</span>
       {SCREENS.filter((s) => s.group === "library").map(link)}
+      <button type="button" className="nav ask-launch" onClick={onAsk} aria-expanded={askOpen} aria-keyshortcuts="/" title="Ask stratejaiz (/)">
+        <Icon name="help" />Ask<kbd>/</kbd>
+      </button>
     </nav>
   );
 }
