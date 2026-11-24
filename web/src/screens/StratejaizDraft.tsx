@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { SetupState } from "../components/Setup";
 import { Portrait } from "../components/Icons";
 import { StartExplain } from "../components/draft/StartExplain";
+import { HudGauge } from "../components/ui/HudGauge";
 import { BuildLabDrawer, PickBuild, useBuilds, type LabTarget } from "../components/match/BuildLab";
 import { Playbook } from "../components/draft/Playbook";
 import { RolePicker, type Suggestion } from "../components/draft/RolePicker";
@@ -156,7 +157,6 @@ export function StratejaizDraftScreen({ meta, setup, onSetup }: { meta: Meta; se
     ? `${lastPick.who === "ours" ? "they" : "we"} pick ${ROLE_NAME[lastPick.role] ?? lastPick.role}` : null;
   const prev = trail.length >= 2 ? trail[trail.length - 2]! : null;
   const done = seq.length >= 10;
-  const C = 2 * Math.PI * 52;
 
   return (
     <div className="v2 mo">
@@ -184,14 +184,9 @@ export function StratejaizDraftScreen({ meta, setup, onSetup }: { meta: Meta; se
           </div>
         </div>
         <div className="v2-score" aria-label="Chance to win the draft">
-          <div className="v2-ring">
-            <svg viewBox="0 0 120 120" aria-hidden="true">
-              <circle cx={60} cy={60} r={52} fill="none" stroke="var(--panel-2)" strokeWidth={10} />
-              <circle cx={60} cy={60} r={52} fill="none" stroke="var(--us)" strokeWidth={10} strokeLinecap="round" strokeDasharray={C}
-                strokeDashoffset={wc == null ? C : C * (1 - wc)} className="v2-arc" />
-            </svg>
+          <HudGauge value={wc} color="var(--us)">
             <span className="v2-val"><span><b className="num">{wc == null ? "–" : (wc * 100).toFixed(1)}</b><span>{seq.length === 0 ? "% start" : "% our chance"}</span></span></span>
-          </div>
+          </HudGauge>
           <div className="v2-parts">
             <span className="kicker">Our chance with this draft <InfoTip label="About our chance with this draft" text={CHANCE_TIP} /></span>
             <span className={`mo-delta${prev != null && wc != null && wc < prev ? " down" : ""}`}>

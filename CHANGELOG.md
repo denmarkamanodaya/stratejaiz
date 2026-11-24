@@ -3,6 +3,11 @@
 All numbers in stratejaiz come from the engine and show their sample size (n). Decision numbers
 (D-N) refer to [`MEMORY.md`](MEMORY.md).
 
+## v3.1.0 — 2026-11-24
+
+- New interface: the Analyst Console design system. New fonts, graphite surfaces with one Ember accent, square corners, cut-corner primary buttons, mono labels and numbers, Ember tabs and rail, a chart grid; dark and light themes both at WCAG AA contrast.
+- No round shapes: cut-corner tree nodes, an octagon gauge for the chances, diagonal-cut bar ends, diamond pins and markers.
+
 ## v3.0.0 — 2026-11-24
 
 - Settings redesigned: theme (System / Dark / Light), motion and first patch filter; six more engine values (lane push / survive, draft team records and linked-teams gate, dragon thresholds, insights false-discovery rate); a fixed-rules table; a formula library with a calculator per formula.

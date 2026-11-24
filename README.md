@@ -65,7 +65,7 @@ writes the plan in plain words from the engine's numbers. It never invents a sta
 
 ## Status
 
-Version **v3.0.0** ([release notes](CHANGELOG.md)). Working locally: Stratejaiz (scouting report, draft coach, game plan with Play the plan), Champions, Orgs and Settings (desktop and laptop). Turnaround (upload a lost game) and the hosted
+Version **v3.1.0** ([release notes](CHANGELOG.md)). Working locally: Stratejaiz (scouting report, draft coach, game plan with Play the plan), Champions, Orgs and Settings (desktop and laptop). Turnaround (upload a lost game) and the hosted
 demo come next. See [`STATUS.md`](STATUS.md) and [`docs/`](docs/).
 
 ## Running it

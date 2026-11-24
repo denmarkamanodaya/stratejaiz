@@ -7,14 +7,14 @@ import { useMounted } from "./motion";
 /** Win-chance gauge: a half ring from 0 to 100% with the 50% mark; the arc grows in on mount. */
 function Gauge({ p }: { p: number }) {
   const on = useMounted(p);
-  const r = 110, len = Math.PI * r;
+  // Angular half-gauge (D-154): a bevelled arch, square caps, filled left to right.
+  const d = "M20 140 V70 L70 20 H190 L240 70 V140";
   return (
     <svg className="st-gauge" viewBox="0 0 260 150" role="img" aria-label={`Draft win chance ${pct(p, 1)}`}>
-      <path d="M20 130 A110 110 0 0 1 240 130" fill="none" stroke="var(--line)" strokeWidth="16" strokeLinecap="round" />
-      <path d="M20 130 A110 110 0 0 1 240 130" fill="none" stroke="var(--us)" strokeWidth="16" strokeLinecap="round"
-        strokeDasharray={len} strokeDashoffset={on ? len * (1 - p) : len} className="st-gauge-arc" />
-      <line x1="130" y1="8" x2="130" y2="32" stroke="var(--muted)" strokeWidth="2" />
-      <text x="130" y="6" textAnchor="middle" fontSize="11" fill="var(--muted)">50%</text>
+      <path d={d} fill="none" stroke="var(--line)" strokeWidth="16" strokeLinejoin="miter" />
+      <path d={d} fill="none" stroke="var(--us)" strokeWidth="16" strokeLinejoin="miter" pathLength={100}
+        strokeDasharray={100} strokeDashoffset={on ? 100 * (1 - p) : 100} className="st-gauge-arc" />
+      <line x1="130" y1="4" x2="130" y2="30" stroke="var(--muted)" strokeWidth="2" />
     </svg>
   );
 }

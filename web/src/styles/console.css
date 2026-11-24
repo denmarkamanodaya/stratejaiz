@@ -1,0 +1,86 @@
+/* Analyst Console layer (D-153): the approved design system applied on top of the screen sheets.
+   Loaded last. One accent (Ember) for action, selection and focus; blue and red stay as sides;
+   numbers and labels in mono; corners cut on primary actions only (clip-path never sits on a
+   container, so dropdowns and tooltips are never clipped). */
+
+body { font: 14px/1.55 var(--f-body); -webkit-font-smoothing: antialiased; }
+:focus-visible { outline: 2px solid var(--ember); outline-offset: 2px; }
+.num, .mono { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+
+/* Telemetry labels: small mono caps with tracking. */
+.kicker, .st-kicker, .lbl, .rail-group, .tl { font: 500 10.5px/1.2 var(--f-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--faint); }
+.n { font-family: var(--f-mono); }
+
+/* Headings: Chakra Petch. */
+.v2-h2 { font: 700 34px/1.05 var(--f-display); letter-spacing: 0.01em; }
+.v2-h3, .st-h2 { font-family: var(--f-display); font-weight: 600; letter-spacing: 0.01em; }
+.ph h2 { font: 600 14px/1 var(--f-display); letter-spacing: 0.08em; }
+
+/* Primary actions: chamfered Ember, display caps. */
+.iconbtn.primary, .v2-analyze, .mo-plan-btn, .mo-go, .st-play {
+  background: var(--ember); border-color: var(--ember); color: var(--on-ember);
+  clip-path: var(--chamfer); border-radius: 0;
+  font-family: var(--f-display); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+}
+.iconbtn.primary:hover, .v2-analyze:hover:not(:disabled), .mo-plan-btn:hover, .mo-go:hover, .st-play:hover { filter: brightness(1.08); }
+.iconbtn { font-family: var(--f-body); }
+.iconbtn:hover { background: var(--panel-2); }
+
+/* Rail: Ember marker on the current screen; the logo is the chamfered mark. */
+.logo { background: var(--ember); color: var(--on-ember); border-radius: 0; clip-path: polygon(0 0, 100% 0, 100% 70%, 70% 100%, 0 100%); font-family: var(--f-display); }
+.nav { font-family: var(--f-mono); font-weight: 500; letter-spacing: 0.08em; font-size: 9.5px; border-left: 2px solid transparent; border-radius: 0; }
+.nav[aria-current="page"] { background: var(--panel-2); color: var(--fg); border-left-color: var(--ember); }
+
+/* Tabs: display caps, mono step index, Ember underline. */
+.st-nav { gap: 0; }
+.st-nav button { padding: 12px 18px 11px; font: 600 14px var(--f-display); letter-spacing: 0.04em; text-transform: uppercase; color: var(--faint); }
+.st-nav button:hover { color: var(--fg); }
+.st-nav button[aria-current="page"] { color: var(--fg); border-bottom-color: var(--ember); }
+.st-nav button[aria-current="page"] .step { color: var(--ember); }
+.st-nav .step { font: 500 10.5px var(--f-mono); color: var(--faint); }
+.mo-tabs button { font: 600 13px var(--f-display); letter-spacing: 0.04em; text-transform: uppercase; color: var(--faint); }
+.mo-tabs button[aria-selected="true"] { color: var(--fg); border-bottom-color: var(--ember); }
+
+/* Selection in chips and segmented controls: Ember outline on a soft fill (no inverted pills). */
+.rolechip[aria-pressed="true"], .st-pills button[aria-pressed="true"], .st-whatif button[aria-pressed="true"],
+.ift-view button[aria-pressed="true"], .sg-chips button[aria-pressed="true"], .seg button[aria-pressed="true"] {
+  background: var(--ember-soft); color: var(--fg); border-color: var(--ember);
+}
+.sg-seg button[aria-pressed="true"] { background: var(--panel-2); color: var(--fg); box-shadow: inset 0 -2px 0 var(--ember); }
+.st-pills button, .st-whatif button, .ift-view button, .sg-chips button { font-family: var(--f-mono); font-weight: 500; font-size: 12px; }
+
+/* Low data: striped warn chip. */
+.n.low { color: var(--warn); border-color: var(--warn); background: repeating-linear-gradient(135deg, transparent 0 4px, var(--warn-soft) 4px 6px); }
+
+/* Charts sit on the 8 px grid. */
+.st-chart > svg, .ob-clock svg, .ift-tree, .st-line {
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 8px 8px;
+}
+
+/* Tooltips and drawers: raised surface, square. */
+.st-tip { background: var(--panel-2); border-radius: 0; font-size: 12.5px; }
+.drawer { border-radius: 0; }
+.st-end.us { fill: var(--us); }
+.nav { font-size: 8.5px; letter-spacing: 0.02em; }
+.v2-swap { border-radius: var(--r); }
+
+/* D-154: no round shapes. Bar fills end in the same diagonal cut as the primary buttons
+   (top-right; bars that grow leftwards cut top-left). Badges and numbered pins are bevelled. */
+.tug i, .meter i, .lt-mix-bar i, .dh-bar i, .bf-fbar i, .pw-fill, .st-el .track i, .st-colbar i, .st-fbar .track i,
+.is-cmp .fill, .sr-track i, .lab-bar i, .v2-bar i, .wp-bar i, .pb2-track i, .mr-r i, .ch2-meter i, .ift-band {
+  border-radius: 0; clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 100%, 0 100%);
+}
+.mr-l i { border-radius: 0; clip-path: polygon(7px 0, 100% 0, 100% 100%, 0 100%); }
+.st-el .track, .tug, .v2-bar, .wp-bar, .pb2-track, .ch2-meter, .lab-bar, .dh-bar, .pw-bar, .st-fbar .track { border-radius: 0; }
+.st-pinno { border-radius: 0; clip-path: polygon(0 0, calc(100% - 5px) 0, 100% 5px, 100% 100%, 0 100%); }
+.ift-br { stroke-linecap: butt; }
+.v2-arc, .st-gauge-arc { transition: stroke-dashoffset 0.9s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.v2-ring svg { transform: none; }
+.mo-dots i { border-radius: 0; transform: rotate(45deg) scale(.85); }
+.ob-no { border-radius: 0; clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%); }
+/* D-154: the remaining circles. Dots and markers become diamonds; round buttons and portraits square off. */
+.bdot, .s2-legend i, .dst-phase .dot, .rc i, .dot, .risk i, .ift-trig i, .pw-wp i { border-radius: 0; transform: rotate(45deg) scale(0.85); }
+.dp-dw .pt, .st-tug .dot { border-radius: 0; transform: translateX(-50%) rotate(45deg) scale(0.85); }
+.mb-swap, .v2-swap, .play, .info-btn, .v2-ck, .dm-ring { border-radius: var(--r); }
+.pp .c .chip-img, .s2r-av .chip-img, .og2-champ .chip-img { border-radius: var(--r); }

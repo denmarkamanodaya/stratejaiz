@@ -8,6 +8,7 @@ import { ACTION_LABEL, clock, pct, signedPct } from "../../lib/format";
 import { type IfThen, type Phase, TRIGGER_LABEL } from "../../lib/plan";
 import { N } from "../ui/N";
 import { ReplyFork } from "./story/DecisionPanel";
+import { chamferBox } from "../../lib/shapes";
 
 /** Next-move words for the opponent's own cards (fight follow-ups, D-118). */
 const THEIR_NEXT: Record<string, string> = {
@@ -110,14 +111,14 @@ function Tree({ card, their, open, onOpen, compact = false }: TreeProps) {
   const sx = (s: number) => rx + 10 + (Math.min(s, 2100) / 2100) * (rw - 20);
   return (
     <svg viewBox="0 0 770 300" className={`ift-tree ${tone}`} role="img" aria-label={`Tree: ${labelOf(card)}`}>
-      <rect x={rx} y={ry - rh / 2} width={rw} height={rh} rx={14} className="ift-root" />
+      <path d={chamferBox(rx, ry - rh / 2, rw, rh, 12)} className="ift-root" />
       <text x={rx + 14} y={ry - 24} className="ift-k">{them ? `IF · ${their.toUpperCase()}'S GAMES` : "IF · ALL PROS"}</text>
       <foreignObject x={rx + 14} y={ry - 18} width={rw - 24} height={40}><div className="ift-root-l">{labelOf(card)}</div></foreignObject>
       <text x={rx + 14} y={ry + 36} className="ift-m">{card.dwp_mean == null ? `n ${card.n}` : `Δ win ${signedPct(card.dwp_mean)} · n ${card.n}`}{card.low_data ? " · low data" : ""}</text>
       {card.when && (
         <g>
           <line x1={rx + 10} x2={rx + rw - 10} y1={ry + rh / 2 + 20} y2={ry + rh / 2 + 20} className="ift-strip" />
-          <rect x={sx(card.when[0]!)} y={ry + rh / 2 + 16} width={Math.max(4, sx(card.when[2]!) - sx(card.when[0]!))} height={8} rx={4} className="ift-band" />
+          <rect x={sx(card.when[0]!)} y={ry + rh / 2 + 16} width={Math.max(4, sx(card.when[2]!) - sx(card.when[0]!))} height={8} className="ift-band" />
           <circle cx={sx(card.when[1]!)} cy={ry + rh / 2 + 20} r={4} className="ift-dot" />
           <text x={rx + 10} y={ry + rh / 2 + 40} className="ift-m">usually {clock(card.when[1]!)} (half between {clock(card.when[0]!)}–{clock(card.when[2]!)})</text>
         </g>
@@ -139,7 +140,7 @@ function Tree({ card, their, open, onOpen, compact = false }: TreeProps) {
             )}
             <g className={`ift-leaf${clickable ? " click" : ""}${open === i ? " on" : ""}${i === best ? " best" : ""}`}
               {...(clickable ? { role: "button", tabIndex: 0, onClick: () => onOpen(i), onKeyDown: (e: React.KeyboardEvent) => { if (e.key === "Enter") onOpen(i); } } : {})}>
-              <rect x={lx} y={ly - lh / 2} width={lw} height={lh} rx={12} />
+              <path d={chamferBox(lx, ly - lh / 2, lw, lh, 10)} />
               {i === best && <text x={lx + lw - 12} y={ly - lh / 2 + 15} textAnchor="end" className="ift-best">{them ? "MOST LIKELY" : "BEST ON AVERAGE"}</text>}
               <text x={lx + 14} y={ly - 6} className="ift-name">{moveOf(card, x.action)}</text>
               <text x={lx + 14} y={ly + 13} className="ift-m">{pct(x.share)} of {them ? "their games" : "games"}{x.n != null ? ` · n ${x.n}` : ""}{x.n != null && x.n < 10 ? " · low data" : ""}</text>

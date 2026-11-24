@@ -3,6 +3,7 @@ import { ACTION_LABEL, clock, pct, signedPct } from "../../lib/format";
 import { OBJ_LABEL, SPIKE_LABEL } from "../../lib/markers";
 import type { Phase } from "../../lib/plan";
 import { curveAt } from "../../lib/formulas";
+import { diamond } from "../../lib/shapes";
 import { momentum } from "../../lib/story";
 import { useMounted, useTip } from "./motion";
 
@@ -125,19 +126,19 @@ export function StoryChart({ plan, base, current, t, onPhase }: StoryChartProps)
           <g key={p}><line x1={L} x2={W - R} y1={Y(p)} y2={Y(p)} stroke="var(--line)" strokeDasharray={p === 0.5 ? undefined : "2 5"} />
             <text x={L - 6} y={Y(p) + 4} textAnchor="end" className="st-tick">{Math.round(p * 100)}%</text></g>
         ))}
-        <path d={`${pathOf(steps)} L${X(END_MIN)} ${BOT} L${X(0)} ${BOT} Z`} fill="var(--gold)" opacity={on ? 0.1 : 0} className="st-fade" />
+        <path d={`${pathOf(steps)} L${X(END_MIN)} ${BOT} L${X(0)} ${BOT} Z`} fill="var(--us)" opacity={on ? 0.1 : 0} className="st-fade" />
         {alt && <path d={gap} fill="var(--them)" opacity={0.14} />}
         {alt && <path d={pathOf(alt, altFrom)} fill="none" stroke="var(--them)" strokeWidth={2} strokeDasharray="6 5" />}
-        <path d={pathOf(steps)} fill="none" stroke="var(--gold)" strokeWidth={2.6} pathLength={100} className={`st-draw${on ? " on" : ""}`} />
-        <text x={W - R - 4} y={Y(endWp) - 9} textAnchor="end" className="st-end gold">our plan {pct(endWp)}</text>
+        <path d={pathOf(steps)} fill="none" stroke="var(--us)" strokeWidth={2.6} pathLength={100} className={`st-draw${on ? " on" : ""}`} />
+        <text x={W - R - 4} y={Y(endWp) - 9} textAnchor="end" className="st-end us">our plan {pct(endWp)}</text>
         {altEnd != null && <text x={W - R - 4} y={Y(altEnd) + 18} textAnchor="end" className="st-end them">what-if {pct(altEnd)}</text>}
         <text x={W - R - 4} y={Y(0.5) - 5} textAnchor="end" className="st-tick">even 50%</text>
         {placed.map((p) => (
           <g key={`${p.kind}${p.t}${p.title}`} className={`st-pin ${p.kind}`} style={{ animationDelay: `${300 + (p.no ?? 0) * 45}ms` }}>
             {p.no != null && <line x1={p.x} x2={p.x} y1={p.y} y2={BOT} className="st-pin-stem" />}
             {p.no != null
-              ? <><circle cx={p.x} cy={p.y} r={10.5} className="st-pin-c" /><text x={p.x} y={p.y + 4} textAnchor="middle" className="st-pin-n">{p.no}</text></>
-              : <circle cx={p.x} cy={p.y} r={3.5} className="st-pin-dot" />}
+              ? <><path d={diamond(p.x, p.y, 13)} className="st-pin-c" /><text x={p.x} y={p.y + 4} textAnchor="middle" className="st-pin-n">{p.no}</text></>
+              : <path d={diamond(p.x, p.y, 4.5)} className="st-pin-dot" />}
           </g>
         ))}
         <line x1={X(t / 60)} x2={X(t / 60)} y1={TOP - 22} y2={BOT} stroke="var(--fg)" strokeWidth={1.5} strokeDasharray="3 3" className="st-playhead" />

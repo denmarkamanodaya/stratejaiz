@@ -8,6 +8,7 @@ import { clock, pct } from "../../lib/format";
 import { BaronFightsPanel } from "../plan/BaronFightsPanel";
 import { DragonsPanel } from "../plan/DragonsPanel";
 import { N } from "../ui/N";
+import { diamond } from "../../lib/shapes";
 import { useMounted, useTip } from "./motion";
 
 const LANE_NAME: Record<string, string> = { top: "Top", mid: "Mid", bot: "Bot", river: "River", other: "Jungle" };
@@ -95,7 +96,7 @@ function ObjectiveClock({ pins }: { pins: ClockPin[] }) {
             <g key={p.name} className="st-pin them ob-pin" onMouseMove={(e) => show(e, <><b>{p.no} · {p.name}</b><br />them ~{clock(p.t)}{p.lg != null && <> · league ~{clock(p.lg)} ({d! < 0 ? `${clock(-d!)} earlier` : `${clock(d!)} later`})</>}{p.n != null && <> · n {p.n}</>}<br />{p.note}</>)} onMouseLeave={hide}>
               {p.lg != null && <line x1={X(p.lg)} x2={X(p.lg)} y1={AX - 10} y2={AX + 10} stroke="var(--muted)" strokeWidth={2} />}
               <line x1={X(p.t)} x2={X(p.t)} y1={y + 11} y2={AX} className="st-pin-stem" />
-              <circle cx={X(p.t)} cy={y} r={11} className="st-pin-c" />
+              <path d={diamond(X(p.t), y, 13)} className="st-pin-c" />
               <text x={X(p.t)} y={y + 4} textAnchor="middle" className="st-pin-n">{p.no}</text>
               <text x={X(p.t) + 16} y={y + 4} className="st-mark-label">{p.name} ~{clock(p.t)}</text>
             </g>

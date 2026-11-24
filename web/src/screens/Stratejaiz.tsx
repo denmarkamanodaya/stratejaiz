@@ -4,6 +4,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { ComfortChips } from "../components/draft/TheirComfort";
 import { TeamPicker } from "../components/ui/TeamPicker";
+import { HudGauge } from "../components/ui/HudGauge";
 import { newestFirst } from "../lib/patches";
 import { loadPrefs } from "../services/prefs";
 import type { SetupState } from "../components/Setup";
@@ -52,18 +53,12 @@ function Duel({ metric, rel }: { metric: string; rel: number | null | undefined 
 
 /** Ring gauge of the overall score, 0-100; the arc grows on load. */
 function Ring({ value }: { value: number | null }) {
-  const C = 2 * Math.PI * 52;
   const [on, setOn] = useState(false);
   useEffect(() => { const id = requestAnimationFrame(() => setOn(true)); return () => cancelAnimationFrame(id); }, []);
   return (
-    <div className="v2-ring">
-      <svg viewBox="0 0 120 120" aria-hidden="true">
-        <circle cx={60} cy={60} r={52} fill="none" stroke="var(--panel-2)" strokeWidth={10} />
-        <circle cx={60} cy={60} r={52} fill="none" stroke="var(--them)" strokeWidth={10} strokeLinecap="round"
-          strokeDasharray={C} strokeDashoffset={on && value != null ? C * (1 - value / 100) : C} className="v2-arc" />
-      </svg>
+    <HudGauge value={on && value != null ? value / 100 : null} color="var(--them)">
       <span className="v2-val"><span><b className="num">{value ?? "–"}</b><span>of 100 · form</span></span></span>
-    </div>
+    </HudGauge>
   );
 }
 

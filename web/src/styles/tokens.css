@@ -1,31 +1,48 @@
-/* Design tokens from the approved Coach Board concept (docs/design/coach-board-mock.html, D-97).
-   Light accents are darkened from the mock so text on panels reaches 4.5:1 (WCAG AA).
-   Dark first; the light palette applies on a light OS setting or data-theme="light". */
+/* Design tokens: Analyst Console (D-153, docs approved as the console-design artifact).
+   Graphite surfaces with a cool bias; Ember is the only brand colour (action, selection, focus);
+   blue and red mean sides. Every text colour meets 4.5:1 on its surface in both themes.
+   Dark first; the light palette applies on a light OS setting or data-theme="light".
+   --gold is kept as an alias of --ember so older rules pick up the new accent. */
 :root {
-  --bg: #0d1218; --panel: #141b24; --panel-2: #1a2330; --line: #243041; --fg: #e6edf5; --muted: #8696a9;
-  --us: #2fa8e6; --them: #e5534b; --gold: #d8b25a; --good: #3ecf8e; --warn: #f0a83a; --ward: #f0c94a; --infernal: #ef6a3a; --ocean: #2fb8b0; --mountain: #b08a5a; --cloud: #9ec7e8; --hextech: #9b7cf0; --chemtech: #7ccf4a; --baron: #b06ce8; --bad: #ef5d5d;
-  --us-soft: rgba(47, 168, 230, 0.16); --them-soft: rgba(229, 83, 75, 0.16); --gold-soft: rgba(216, 178, 90, 0.14);
-  --good-soft: rgba(62, 207, 142, 0.14); --warn-soft: rgba(240, 168, 58, 0.14);
-  --on-accent: #06131c; --on-gold: #1a1406; --scrim: rgba(8, 12, 18, 0.72); --on-scrim: #ffffff; --map-bg: #0b1016;
-  --f-display: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
-  --f-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --f-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
-  --r: 10px;
+  --bg: #0a0d12; --panel: #11161d; --panel-2: #18202a; --line: #253041; --line-soft: #1a222d;
+  --fg: #e7ecf2; --muted: #a3aebc; --faint: #7a8696;
+  --ember: #ff6b1a; --on-ember: #0a0d12; --ember-soft: rgba(255, 107, 26, 0.14);
+  --us: #3b9eff; --them: #ff4d5a; --good: #34d399; --warn: #f5b83d; --bad: #ff4d5a; --ward: #f0c94a;
+  --infernal: #f26b3a; --ocean: #2cb5ae; --mountain: #b48a5a; --cloud: #9fc4e6; --hextech: #9b7cf0; --chemtech: #7ccb4a; --baron: #b06ce8;
+  --us-soft: rgba(59, 158, 255, 0.16); --them-soft: rgba(255, 77, 90, 0.16);
+  --good-soft: rgba(52, 211, 153, 0.14); --warn-soft: rgba(245, 184, 61, 0.14);
+  --gold: var(--ember); --gold-soft: var(--ember-soft); --on-gold: var(--on-ember);
+  --on-accent: #0a0d12; --scrim: rgba(6, 9, 13, 0.74); --on-scrim: #ffffff; --map-bg: #080b10;
+  --grid: rgba(255, 255, 255, 0.035);
+  --f-display: "Chakra Petch", "Arial Narrow", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --r: 2px;
+  --notch: 9px;
+  --chamfer: polygon(0 0, calc(100% - var(--notch)) 0, 100% var(--notch), 100% 100%, 0 100%);
   color-scheme: dark;
 }
 @media (prefers-color-scheme: light) {
   :root:not([data-theme="dark"]) {
-    --bg: #eef2f6; --panel: #ffffff; --panel-2: #f4f7fa; --line: #d8e0e9; --fg: #15202c; --muted: #56647a;
-    --us: #0f6fa6; --them: #c9342c; --gold: #8a6408; --good: #11784b; --warn: #8f5a05; --ward: #9a6f00; --infernal: #c4471a; --ocean: #12817b; --mountain: #82602f; --cloud: #4a86b8; --hextech: #6a4bd0; --chemtech: #4a8f1f; --baron: #7a3fb8; --bad: #c73a3a;
-    --us-soft: rgba(22, 131, 194, 0.12); --them-soft: rgba(201, 52, 44, 0.1); --gold-soft: rgba(169, 123, 18, 0.12);
-    --good-soft: rgba(23, 151, 95, 0.12); --warn-soft: rgba(184, 115, 10, 0.12); --on-accent: #ffffff;
+    --bg: #f4f5f7; --panel: #ffffff; --panel-2: #f0f2f5; --line: #d5dbe3; --line-soft: #e6eaef;
+    --fg: #0d131a; --muted: #4a5563; --faint: #646f7e;
+    --ember: #b84705; --on-ember: #ffffff; --ember-soft: rgba(184, 71, 5, 0.1);
+    --us: #1a6fd1; --them: #cf2a39; --good: #0f7a52; --warn: #946000; --bad: #cf2a39; --ward: #9a6f00;
+    --infernal: #c4471a; --ocean: #12817b; --mountain: #82602f; --cloud: #4a86b8; --hextech: #6a4bd0; --chemtech: #4a8f1f; --baron: #7a3fb8;
+    --us-soft: rgba(26, 111, 209, 0.12); --them-soft: rgba(207, 42, 57, 0.1);
+    --good-soft: rgba(15, 122, 82, 0.12); --warn-soft: rgba(148, 96, 0, 0.12);
+    --on-accent: #ffffff; --grid: rgba(13, 19, 26, 0.045);
     color-scheme: light;
   }
 }
 :root[data-theme="light"] {
-  --bg: #eef2f6; --panel: #ffffff; --panel-2: #f4f7fa; --line: #d8e0e9; --fg: #15202c; --muted: #56647a;
-  --us: #0f6fa6; --them: #c9342c; --gold: #8a6408; --good: #11784b; --warn: #8f5a05; --ward: #9a6f00; --infernal: #c4471a; --ocean: #12817b; --mountain: #82602f; --cloud: #4a86b8; --hextech: #6a4bd0; --chemtech: #4a8f1f; --baron: #7a3fb8; --bad: #c73a3a;
-  --us-soft: rgba(22, 131, 194, 0.12); --them-soft: rgba(201, 52, 44, 0.1); --gold-soft: rgba(169, 123, 18, 0.12);
-  --good-soft: rgba(23, 151, 95, 0.12); --warn-soft: rgba(184, 115, 10, 0.12); --on-accent: #ffffff;
+  --bg: #f4f5f7; --panel: #ffffff; --panel-2: #f0f2f5; --line: #d5dbe3; --line-soft: #e6eaef;
+  --fg: #0d131a; --muted: #4a5563; --faint: #646f7e;
+  --ember: #b84705; --on-ember: #ffffff; --ember-soft: rgba(184, 71, 5, 0.1);
+  --us: #1a6fd1; --them: #cf2a39; --good: #0f7a52; --warn: #946000; --bad: #cf2a39; --ward: #9a6f00;
+  --infernal: #c4471a; --ocean: #12817b; --mountain: #82602f; --cloud: #4a86b8; --hextech: #6a4bd0; --chemtech: #4a8f1f; --baron: #7a3fb8;
+  --us-soft: rgba(26, 111, 209, 0.12); --them-soft: rgba(207, 42, 57, 0.1);
+  --good-soft: rgba(15, 122, 82, 0.12); --warn-soft: rgba(148, 96, 0, 0.12);
+  --on-accent: #ffffff; --grid: rgba(13, 19, 26, 0.045);
   color-scheme: light;
 }

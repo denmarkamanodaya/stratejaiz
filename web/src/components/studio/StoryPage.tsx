@@ -28,7 +28,7 @@ export function StoryPage({ plan, base, current, t, scenario, loading, onPhase, 
       </div>
       <StoryChart plan={plan} base={base ?? null} current={current} t={t} onPhase={onPhase} />
       <div className="st-legendline">
-        <span><i style={{ background: "var(--gold)" }} />win chance if our plan works</span>
+        <span><i style={{ background: "var(--us)" }} />win chance if our plan works</span>
         <span><i style={{ background: "var(--muted)" }} />even game</span>
         <span><i style={{ background: "var(--them)" }} />what-if path (shaded gap = its cost)</span>
         <span><b className="st-pinno gold">1</b>our move</span>

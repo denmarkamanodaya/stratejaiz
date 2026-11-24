@@ -1,10 +1,10 @@
 /* Match Prep pieces shared with the Game plan (D-110): map, minute detail, players, habits, scrubber. */
 
-.mapwrap { position: relative; aspect-ratio: 1; width: min(66vh, 860px); max-width: 100%; border-radius: 8px; overflow: hidden; background: var(--map-bg); }
+.mapwrap { position: relative; aspect-ratio: 1; width: min(66vh, 860px); max-width: 100%; border-radius: var(--r); overflow: hidden; background: var(--map-bg); }
 .mapwrap svg.map { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .map image.minimap { filter: saturate(0.35) brightness(0.55) contrast(1.05); }
 .maptools { display: flex; gap: 6px; flex-wrap: wrap; }
-.tog { display: inline-flex; align-items: center; gap: 6px; padding: 6px 9px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2);
+.tog { display: inline-flex; align-items: center; gap: 6px; padding: 6px 9px; border-radius: var(--r); border: 1px solid var(--line); background: var(--panel-2);
   font-size: 12px; color: var(--muted); }
 .tog[aria-pressed="true"] { color: var(--fg); border-color: var(--muted); }
 .tog .dot { width: 9px; height: 9px; }
@@ -15,12 +15,12 @@
 .now p { margin: 6px 0 0; font-size: 13.5px; max-width: 60ch; }
 .now .state { display: flex; align-items: center; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
 .moves { display: flex; flex-direction: column; gap: 8px; }
-.move { display: grid; grid-template-columns: 26px 40px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px; border-radius: 9px;
+.move { display: grid; grid-template-columns: 26px 40px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px; border-radius: var(--r);
   border: 1px solid var(--line); background: var(--panel-2); }
 .move.best { border-color: color-mix(in srgb, var(--gold) 60%, transparent); background: var(--gold-soft); }
 .rank { font: 700 18px/1 var(--f-display); color: var(--muted); text-align: center; }
 .best .rank { color: var(--gold); }
-.aicon { width: 40px; height: 40px; border-radius: 9px; display: grid; place-items: center; background: var(--panel); border: 1px solid var(--line); }
+.aicon { width: 40px; height: 40px; border-radius: var(--r); display: grid; place-items: center; background: var(--panel); border: 1px solid var(--line); }
 .aicon svg.i { width: 22px; height: 22px; }
 .move b { display: block; font-weight: 600; }
 .move .sub { font-size: 12px; color: var(--muted); }
@@ -29,11 +29,11 @@
 .dwp.neg { color: var(--bad); }
 .dwp small { display: block; margin-top: 4px; }
 .line-steps { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 12px; font-size: 12px; color: var(--muted); }
-.step { display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; border-radius: 99px; background: var(--panel-2); border: 1px solid var(--line); color: var(--fg); }
+.step { display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; border-radius: var(--r); background: var(--panel-2); border: 1px solid var(--line); color: var(--fg); }
 .step svg.i { width: 13px; height: 13px; }
 
 /* Lane bar (Counters, Orgs, Champions) */
-.tug { height: 6px; border-radius: 99px; background: var(--them); overflow: hidden; display: block; }
+.tug { height: 6px; border-radius: var(--r); background: var(--them); overflow: hidden; display: block; }
 .tug i { display: block; height: 100%; background: var(--us); }
 .pct { font: 700 16px/1 var(--f-display); }
 .pct.us { color: var(--us); }
@@ -57,7 +57,7 @@
 .pdetail { padding: 10px 6px 12px 52px; border-bottom: 1px solid var(--line); font-size: 12.5px; display: grid; gap: 6px; color: var(--muted); }
 .pdetail b { color: var(--fg); font-weight: 600; }
 .enemy { display: grid; gap: 8px; }
-.erow { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 6px; border-radius: 8px; }
+.erow { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 6px; border-radius: var(--r); }
 .erow:nth-child(odd) { background: var(--panel-2); }
 .erow b { font-weight: 600; display: block; }
 .erow .habit { font-size: 12px; color: var(--muted); }
@@ -71,7 +71,7 @@
 .play { width: 38px; height: 38px; border-radius: 50%; border: 0; background: var(--gold); color: var(--on-gold); display: grid; place-items: center; flex: none; }
 .play svg.i { fill: currentColor; stroke: none; }
 .track { position: relative; flex: 1; height: calc(54px + var(--extra-rows, 0) * 24px); min-width: 0; }
-.phases { position: absolute; left: 0; right: 0; top: calc(30px + var(--extra-rows, 0) * 24px); height: 6px; display: flex; border-radius: 99px; overflow: hidden; }
+.phases { position: absolute; left: 0; right: 0; top: calc(30px + var(--extra-rows, 0) * 24px); height: 6px; display: flex; border-radius: var(--r); overflow: hidden; }
 .phases span { height: 100%; }
 .phases .p0 { background: color-mix(in srgb, var(--us) 35%, var(--line)); }
 .phases .p1 { background: color-mix(in srgb, var(--gold) 35%, var(--line)); }
@@ -79,12 +79,12 @@
 .phlbl { position: absolute; top: calc(40px + var(--extra-rows, 0) * 24px); font: 600 9px var(--f-display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
 .ev { position: absolute; top: calc((var(--extra-rows, 0) - var(--row, 0)) * 24px); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 2px; border: 0;
   background: none; padding: 0; z-index: 2; }
-.ev .e { width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; background: var(--panel-2); border: 1px solid var(--line); overflow: hidden; }
+.ev .e { width: 22px; height: 22px; border-radius: var(--r); display: grid; place-items: center; background: var(--panel-2); border: 1px solid var(--line); overflow: hidden; }
 .ev .e svg.i { width: 13px; height: 13px; }
 .ev.dec .e { transform: rotate(45deg) scale(0.72); background: var(--gold); border-color: var(--gold); }
 .ev.us .e { border-color: var(--us); }
 .ev.th .e { border-color: var(--them); }
-.ev .more { position: absolute; top: -6px; right: -10px; font: 600 9px/1 var(--f-mono); padding: 1px 3px; border-radius: 4px;
+.ev .more { position: absolute; top: -6px; right: -10px; font: 600 9px/1 var(--f-mono); padding: 1px 3px; border-radius: var(--r);
   background: var(--gold); color: var(--on-gold); }
 .ev .stem { width: 1px; height: calc(6px + var(--row, 0) * 24px); background: var(--line); }
 .track input[type="range"] { position: absolute; left: 0; right: 0; top: calc(22px + var(--extra-rows, 0) * 24px); width: 100%; margin: 0; height: 22px; background: transparent;
