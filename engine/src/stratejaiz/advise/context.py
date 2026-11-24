@@ -6,7 +6,10 @@ hosted demo bundle can hold aggregates only (D-42).
 
 from __future__ import annotations
 
+import copy
+import json
 import pickle
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -18,6 +21,7 @@ from stratejaiz.planner.engine import Engine, load_engine
 from stratejaiz.settings import Settings, defaults, load_settings
 
 ROLES = ("top", "jungle", "mid", "bot", "support")
+CACHE_MAX = 4096  # entries; the oldest go first (cleared whenever Settings change)
 
 
 class AdviceError(ValueError):
@@ -53,6 +57,32 @@ class Context:
     def check_team(self, team_id: str) -> None:
         if team_id not in self.team_names:
             raise AdviceError("UNKNOWN_TEAM", f"unknown team id: {team_id}")
+
+
+def cache_key(*parts: Any) -> str:
+    """A stable cache key for plain JSON-like arguments (picks, sequences, settings-free inputs)."""
+    return json.dumps(parts, sort_keys=True, default=str, separators=(",", ":"))
+
+
+def memo[T](ctx: Any, key: str, build: Callable[[], T]) -> T:
+    """`build()` once per key and Settings in `ctx.cache` (LRU, CACHE_MAX entries). Lists and
+    dicts come back as deep copies so a caller can't change the cached value; DataFrames are
+    immutable and shared. Contexts without a cache (test fakes) just build."""
+    cache = getattr(ctx, "cache", None)
+    if cache is None:
+        return build()
+    settings = getattr(ctx, "settings", None)
+    if settings is not None:  # values depend on Settings: a changed setting can't hit a stale entry
+        key = f"{settings.model_dump_json()}|{key}"
+    if key in cache:
+        value = cache.pop(key)
+        cache[key] = value
+    else:
+        value = build()
+        cache[key] = value
+        while len(cache) > CACHE_MAX:
+            cache.pop(next(iter(cache)))
+    return copy.deepcopy(value) if isinstance(value, (list, dict)) else value
 
 
 def load_context(var_dir: Path) -> Context:

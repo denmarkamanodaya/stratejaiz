@@ -10,7 +10,7 @@ from collections.abc import Mapping
 
 import numpy as np
 
-from stratejaiz.advise.context import AdviceError
+from stratejaiz.advise.context import AdviceError, Context, memo
 from stratejaiz.ml.features import FEATURE_NAMES
 
 OVERRIDABLE = frozenset(FEATURE_NAMES) - {"t", "side_blue", "season16"}
@@ -30,3 +30,12 @@ def state_vector(t: int, side: str, overrides: Mapping[str, float] | None = None
 def even_states(times: list[int], side: str) -> np.ndarray:
     """Even states for a list of clocks (the WP header of the timeline)."""
     return np.vstack([state_vector(t, side) for t in times])
+
+
+def start_wp(ctx: Context, side: str) -> float:
+    """M1 win chance of an even game at 0:00 on `side` (memoised: it only depends on the model)."""
+    return memo(
+        ctx,
+        f"start_wp:{side}",
+        lambda: float(ctx.engine.m1.predict(state_vector(0, side).reshape(1, -1))[0]),
+    )

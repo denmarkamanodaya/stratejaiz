@@ -10,6 +10,7 @@ area is a percentile against every team with at least LOW_DATA_N games in the da
     draft comfort  picks-weighted edge of their champions over other teams' record on them
 
 percentile = share of qualifying teams below the value, ties counted half (so 50 = middle).
+             Rate areas (objectives, teamfights) are shrunk toward the league first (D-136).
 overall    = mean of the available area percentiles. It describes how they have played (form),
              not a prediction. Every area carries its n; under LOW_DATA_N is flagged, never hidden.
 """
@@ -20,6 +21,7 @@ from typing import Any
 
 import polars as pl
 
+from stratejaiz.advise.certainty import eb_strength, shrink
 from stratejaiz.advise.context import Context
 from stratejaiz.advise.team_champions import team_records
 
@@ -109,6 +111,24 @@ def _show(area: str, v: float) -> str:
     return f"{round(v * 100)}%"
 
 
+SHAPE_MINUTES = (10, 15, 20, 25)
+RATE_AREAS = {"objectives", "teamfights"}  # shares out of n games or fights (shrunk before ranking)
+
+
+def _shape(ctx: Context, team_id: str) -> dict[str, Any]:
+    """Game shape (D-135): the team's average gold lead at 10, 15, 20 and 25 minutes."""
+    row = ctx.table("team_identity").filter(pl.col("team_id") == team_id)
+    if not row.height:
+        return {"shape": [], "shape_n": 0}
+    r = row.row(0, named=True)
+    points = [
+        {"minute": m, "gold_diff": round(float(r[f"gd{m}"]), 1)}
+        for m in SHAPE_MINUTES
+        if r.get(f"gd{m}") is not None
+    ]
+    return {"shape": points, "shape_n": int(r["n"])}
+
+
 def scorecard(ctx: Context, team_id: str) -> dict[str, Any]:
     """The team's five area percentiles and their mean (all patches)."""
     ctx.check_team(team_id)
@@ -142,6 +162,18 @@ def scorecard(ctx: Context, team_id: str) -> dict[str, Any]:
         pool = f.filter(pl.col("n") >= LOW_DATA_N, pl.col("team_id") != team_id)
         others = pool["value"].to_list()
         league = float(pool["value"].mean()) if pool.height else None
+        mine_rank, method = value, METHOD[key]
+        if key in RATE_AREAS and pool.height >= 3:
+            # A4: rates are pulled toward the league by an empirical-Bayes K before ranking, so a
+            # short lucky run does not top the table (the shown value stays the raw rate).
+            qual = f.filter(pl.col("n") >= LOW_DATA_N)
+            k = eb_strength((qual["value"] * qual["n"]).to_list(), qual["n"].to_list())
+            mean = float(qual["value"].mean())
+            mine_rank = shrink(value * n, n, mean, k)
+            others = [
+                shrink(v * g, g, mean, k) for v, g in zip(others, pool["n"].to_list(), strict=True)
+            ]
+            method = f"{method} Ranked after pulling each team toward the league by {k:.0f} games."
         areas.append(
             {
                 "key": key,
@@ -150,11 +182,11 @@ def scorecard(ctx: Context, team_id: str) -> dict[str, Any]:
                 "display": _show(key, value),
                 "league": None if league is None else round(league, 4),
                 "league_display": None if league is None else _show(key, league),
-                "percentile": round(percentile(value, others) * 100),
+                "percentile": round(percentile(mine_rank, others) * 100),
                 "n": n,
                 "low_data": n < LOW_DATA_N,
                 "teams": len(others),
-                "method": METHOD[key],
+                "method": method,
             }
         )
     scored = [a["percentile"] for a in areas if a["percentile"] is not None]
@@ -164,6 +196,7 @@ def scorecard(ctx: Context, team_id: str) -> dict[str, Any]:
         "team_id": team_id,
         "team": ctx.team_names.get(team_id, team_id),
         "games": games,
+        **_shape(ctx, team_id),
         "overall": round(sum(scored) / len(scored)) if scored else None,
         "areas": areas,
         "low_data": games < LOW_DATA_N,

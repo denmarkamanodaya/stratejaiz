@@ -14,7 +14,7 @@ import polars as pl
 from stratejaiz.advise.context import Context
 from stratejaiz.advise.state import state_vector
 from stratejaiz.planner.options import root_options
-from stratejaiz.planner.search import Line, plan
+from stratejaiz.planner.search import Line, plan, reply_outcomes
 
 K_SIMILAR = 50
 CAVEAT = "Pros who took this in similar states; objective moves assume the take succeeded."
@@ -39,6 +39,28 @@ def _line(line: Line) -> dict[str, Any]:
     }
 
 
+# What "it fails" means for a move, as a state change the win model can score (D-140). Moves
+# without a clear failure state get none (the web says so instead of guessing).
+FAIL_STATES = {
+    "dragon": ("They take the dragon instead", {"dragons_enemy": 1}),
+    "baron": ("They take Baron instead", {"baron_enemy": 1}),
+    "skirmish": ("We lose the skirmish (a kill behind)", {"kills_diff": -1}),
+}
+
+
+def _fail(
+    ctx: Context, action: str, t: int, side: str, overrides: dict[str, float] | None
+) -> dict[str, Any] | None:
+    spec = FAIL_STATES.get(action)
+    if spec is None:
+        return None
+    label, change = spec
+    base = dict(overrides or {})
+    merged = {k: base.get(k, 0.0) + v for k, v in change.items()}
+    wp = float(ctx.engine.m1.predict(state_vector(t, side, {**base, **merged}).reshape(1, -1))[0])
+    return {"label": label, "wp": round(wp, 4)}
+
+
 def options_at(
     ctx: Context,
     our_team: str,
@@ -54,6 +76,7 @@ def options_at(
     state = state_vector(t, side, overrides)
     p = plan(ctx.engine, state, their_team)
     opts = root_options(ctx.engine, state, our_team)
+    replies = reply_outcomes(ctx.engine, state, their_team)
     out = {
         "t": t,
         "start_wp": round(p.start_wp, 4),
@@ -68,6 +91,8 @@ def options_at(
                 "ci90": [round(o.ci90[0], 4), round(o.ci90[1], 4)],
                 "n": o.n,
                 "share_of_similar_teams": round(o.propensity, 3),
+                "replies": replies.get(o.action, []),
+                "fail": _fail(ctx, o.action, t, side, overrides),
             }
             for o in opts
         ],

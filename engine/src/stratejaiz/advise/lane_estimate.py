@@ -18,7 +18,7 @@ import polars as pl
 
 from stratejaiz.advise.context import Context
 from stratejaiz.advise.lanes import lane_report
-from stratejaiz.advise.state import state_vector
+from stratejaiz.advise.state import start_wp
 from stratejaiz.settings import LaneSettings, UsageSettings
 
 LOW_DATA_N = 10
@@ -104,7 +104,7 @@ def estimate(
     report = lane_report(ctx, role, ours, theirs, side)
     f_ours = form(ctx, sides[0], teams[0], role, ours, usage, lane)
     f_theirs = form(ctx, sides[1], teams[1], role, theirs, usage, lane)
-    side_edge = float(ctx.engine.m1.predict(state_vector(0, side).reshape(1, -1))[0]) - 0.5
+    side_edge = start_wp(ctx, side) - 0.5
     prior = prior_of(side_edge, f_ours["form"], f_theirs["form"])
     weight = min(f_ours["games"], f_theirs["games"], lane.form_prior_games)
     n_match = report["n"]

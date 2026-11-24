@@ -96,6 +96,7 @@ def _most_played(
                 ),
                 top["champion"],
             )
+            | {"trials": games}  # the share is out of all their games, not the champion's
         )
     return out
 
@@ -157,12 +158,8 @@ def _one_trick_and_depth(
         )
         .with_columns((pl.col("top_games") / pl.col("role_games")).alias("top_share"))
     )
-    league = per.filter(
-        pl.col("team_id").map_elements(
-            lambda t: tg.get(t, 0) >= DEPTH_MIN_GAMES, return_dtype=pl.Boolean
-        ),
-        pl.col("team_id") != team,
-    )
+    eligible = [t for t, g in tg.items() if g >= DEPTH_MIN_GAMES and t != team]
+    league = per.filter(pl.col("team_id").is_in(eligible))
     out = []
     for role in ROLES:
         mine = per.filter(pl.col("team_id") == team, pl.col("role") == role)

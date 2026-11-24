@@ -1,5 +1,7 @@
 import { useEffect } from "react";
 import type { Insight } from "../../services/api";
+import { ReceiptChip } from "../match/StoryUpgrades";
+import { CERT_TIP } from "./InsightStory";
 import { N } from "../ui/N";
 
 interface EvidenceDrawerProps { insight: Insight | null; open: boolean; onClose: () => void; children?: React.ReactNode; title?: string }
@@ -28,10 +30,20 @@ export function EvidenceDrawer({ insight, open, onClose, children, title }: Evid
               </table>
             </div>
             <div className="ev-method"><b>How it is computed.</b> {insight.evidence.method}</div>
-            <p className="st-faint">
-              Ranked by how far it sits from its baseline ({insight.base_label}) and how many games back it:
-              effect {insight.effect.toFixed(2)} × confidence {insight.confidence.toFixed(2)} = {insight.score.toFixed(2)}. {insight.n != null && <N n={insight.n} lowData={insight.low_data} />} What pros did, not orders.
-            </p>
+            <ReceiptChip r={insight.evidence.receipt} />
+            {insight.ci_low != null && insight.ci_high != null ? (
+              <p className="st-faint">
+                95% range {Math.round(insight.ci_low * 100)}–{Math.round(insight.ci_high * 100)}% against {insight.base_label}.
+                Ranked by the certain gap, the distance from the baseline to the near edge of that range: {insight.score.toFixed(2)}.
+                {insight.certainty && <> <b className={`cert ${insight.certainty}`}>{insight.certainty}</b> {CERT_TIP[insight.certainty]}</>}
+                {" "}{insight.n != null && <N n={insight.n} lowData={insight.low_data} />} What pros did, not orders.
+              </p>
+            ) : (
+              <p className="st-faint">
+                Ranked by how far it sits from its baseline ({insight.base_label}) and how many games back it:
+                effect {insight.effect.toFixed(2)} × confidence {insight.confidence.toFixed(2)} = {insight.score.toFixed(2)}. No range: we hold no per-game spread for this measure. {insight.n != null && <N n={insight.n} lowData={insight.low_data} />} What pros did, not orders.
+              </p>
+            )}
           </div>
         )}
         {open && !insight && (

@@ -23,7 +23,7 @@ type Score = S["DraftScoreOut"];
 const DEBOUNCE_MS = 150;
 const PICK_SLOTS = ORDER.map((s, i) => (s.kind === "pick" ? i : -1)).filter((i) => i >= 0); // the ten picks in pro order
 const LABELS = ["B1", "R1", "R2", "B2", "B3", "R3", "R4", "B4", "B5", "R5"];
-const CHANCE_TIP = "Our estimated chance to win this game with these picks. It starts from the blue or red side win rate, then each lane where both teams have picked adds or takes away its edge. It changes with every pick. Not the same as their record, which is how often they won in general.";
+const CHANCE_TIP = "Our estimated chance to win this game with these picks. Before any pick it is the side's starting chance: the win model's chance for an even game on blue or red side (blue sides win slightly more pro games). Each lane where both teams have picked then adds or takes away its edge. Not the same as their record, which is how often they won in general.";
 const pts = (d: number) => `${d >= 0 ? "+" : "−"}${Math.abs(d * 100).toFixed(1)} pts`;
 
 /** The picks made so far, in pro order, with who made each and its role. */
@@ -54,7 +54,7 @@ export function MatchV2OpenScreen({ meta, setup, onSetup }: { meta: Meta; setup:
   const [board, setBoard] = useState<DraftBoard | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [trail, setTrail] = useState<number[]>([]);
-  const [tab, setTab] = useState<"series" | "bans" | "playbook">("series");
+  const [tab, setTab] = useState<"series" | "bans" | "playbook">("playbook");
   const [lab, setLab] = useState<LabTarget | null>(null);
   const [open, setOpen] = useState<{ who: "ours" | "theirs"; role: Role } | null>(null);
   const [patches, setPatches] = useState<string[]>([]);
@@ -188,7 +188,7 @@ export function MatchV2OpenScreen({ meta, setup, onSetup }: { meta: Meta; setup:
               <circle cx={60} cy={60} r={52} fill="none" stroke="var(--us)" strokeWidth={10} strokeLinecap="round" strokeDasharray={C}
                 strokeDashoffset={wc == null ? C : C * (1 - wc)} className="v2-arc" />
             </svg>
-            <span className="v2-val"><span><b className="num">{wc == null ? "–" : (wc * 100).toFixed(1)}</b><span>% our chance</span></span></span>
+            <span className="v2-val"><span><b className="num">{wc == null ? "–" : (wc * 100).toFixed(1)}</b><span>{seq.length === 0 ? `% ${draft.ourSide} side start` : "% our chance"}</span></span></span>
           </div>
           <div className="v2-parts">
             <span className="kicker">Our chance with this draft <InfoTip label="About our chance with this draft" text={CHANCE_TIP} /></span>
@@ -202,6 +202,7 @@ export function MatchV2OpenScreen({ meta, setup, onSetup }: { meta: Meta; setup:
               {trail.map((w, k) => <circle key={k} cx={6 + (k / 10) * 248} cy={34 - ((w - 0.47) / 0.14) * 30} r={3} fill="var(--us)" />)}
             </svg>
             <span className="kicker" style={{ fontSize: 10 }}>One dot per pick · dashed line = start</span>
+            {done && <a className="mo-plan-btn" href="#match2/plan">Open game plan →</a>}
           </div>
         </div>
       </section>
@@ -257,10 +258,10 @@ export function MatchV2OpenScreen({ meta, setup, onSetup }: { meta: Meta; setup:
           })}
         </div>
 
-        {coach && <CoachPanel coach={coach} seq={seq} theirName={theirName} onPick={pick} onUndo={undo} onReset={reset} />}
+        {coach && <CoachPanel coach={coach} seq={seq} theirName={theirName} onPick={pick} />}
 
         <div className="mo-tabs" role="tablist">
-          {([["series", "Fearless series"], ["bans", "Ban options"], ["playbook", "Their playbook"]] as const).map(([k, l]) => (
+          {([["playbook", "Their playbook"], ["bans", "Ban options"], ["series", "Fearless series"]] as const).map(([k, l]) => (
             <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{l}</button>
           ))}
         </div>
@@ -268,11 +269,9 @@ export function MatchV2OpenScreen({ meta, setup, onSetup }: { meta: Meta; setup:
           onResult={(g, result) => onSetup({ ...setup, series: setup.series.map((d, i) => (i === g ? { ...d, result } : d)) })}
           onRemoveLast={() => { const rest = setup.series.slice(0, -1); onSetup({ ...setup, series: rest, seriesPicks: rest.map(lockedBy), gameNumber: rest.length + 1 }); }} />}
         {tab === "bans" && (board ? <BanOptions bans={board.ban_suggestions} game={setup.gameNumber} theirName={theirName} loading={false} /> : <div className="panel skeleton">Loading ban options…</div>)}
-        {tab === "playbook" && <Playbook team={setup.theirTeam} patch={patch} />}
+        {tab === "playbook" && <Playbook team={setup.theirTeam} patch={patch} forDraft />}
         <div className="mo-next">
-          <a className={`mo-plan-btn${done ? "" : " off"}`} href={done ? "#match2/plan" : undefined} aria-disabled={!done}
-            onClick={(e) => { if (!done) e.preventDefault(); }}>Open game plan →</a>
-          <span className="meta">{done ? "All 10 picks are in." : `${seq.length} of 10 picks done`}</span>
+          <span className="meta">{done ? "All 10 picks are in. Open the game plan from the chance panel above." : `${seq.length} of 10 picks done`}</span>
           <span className="grow" />
           {done && <button type="button" className="iconbtn" onClick={finishGame}>Finish game {setup.gameNumber} (lock its picks for Fearless)</button>}
         </div>
@@ -283,16 +282,10 @@ export function MatchV2OpenScreen({ meta, setup, onSetup }: { meta: Meta; setup:
   );
 }
 
-function CoachPanel({ coach, seq, theirName, onPick, onUndo, onReset }: {
+function CoachPanel({ coach, seq, theirName, onPick }: {
   coach: Coach; seq: { who: string; champion: string; role: string }[]; theirName: string;
-  onPick: (champion: string, role: string) => void; onUndo: () => void; onReset: () => void;
+  onPick: (champion: string, role: string) => void;
 }) {
-  const ctl = (
-    <div className="mo-ctl">
-      <button type="button" className="iconbtn" disabled={!seq.length} onClick={onUndo}>Undo</button>
-      <button type="button" className="iconbtn" disabled={!seq.length} onClick={onReset}>Reset draft</button>
-    </div>
-  );
   const drift = coach.drift && (
     <div className="mo-drift"><b>Unusual pick</b>
       <span>{theirName} rarely picks {coach.drift.champion} for {ROLE_NAME[coach.drift.role] ?? coach.drift.role} ({pct(coach.drift.share)} of their games <N n={coach.drift.games} lowData={coach.drift.games < 10} />).
@@ -300,9 +293,7 @@ function CoachPanel({ coach, seq, theirName, onPick, onUndo, onReset }: {
   );
   if (coach.step >= 10) {
     return (
-      <div className="mo-coach"><div className="mo-now"><span className="kicker">Draft done</span><h4>Our chance with this draft: {pct(coach.win_chance, 1)} <InfoTip label="About our chance with this draft" text={CHANCE_TIP} /></h4>
-        <a className="mo-plan-btn" href="#match2/plan">Open game plan →</a>
-        <p className="mo-why">See how each pick moved the chance on the right. Undo to try something else.</p>{ctl}</div><div className="mo-side">{drift}</div></div>
+      drift ? <div className="mo-coach"><div className="mo-side">{drift}</div></div> : null
     );
   }
   if (coach.who === "ours") {

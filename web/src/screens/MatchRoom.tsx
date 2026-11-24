@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { MapView } from "../components/MapView";
 import { StoryRibbon } from "../components/plan/StoryRibbon";
 import { StoryStage } from "../components/plan/StoryStage";
+import { WinPaths } from "../components/match/StoryUpgrades";
 import type { StoryFrames } from "../lib/storyFrames";
 import { VisionPanel } from "../components/plan/VisionPanel";
 import { BriefPage } from "../components/studio/BriefPage";
@@ -23,7 +24,7 @@ import type { SetupState } from "../components/Setup";
 import { InsightStory } from "../components/story/InsightStory";
 import type { Role } from "../services/api";
 import { N } from "../components/ui/N";
-import { ApiError, api, type Decision, type GamePlan, type Meta, type Timeline, type Vision, type Dragons, type Fights, type Duels, type Insight, type InsightsOut } from "../services/api";
+import { ApiError, api, type Decision, type GamePlan, type Meta, type Timeline, type Vision, type Dragons, type Fights, type Duels, type Insight, type InsightsOut, type S } from "../services/api";
 import { assignRoles, emptyDraft, isComplete, picksOf } from "../lib/draft";
 import { clock, pct } from "../lib/format";
 import type { MapGeometry } from "../lib/map";
@@ -170,6 +171,17 @@ export function MatchRoomScreen({ meta, setup, onSetup, mode, onMode, zone, only
   const overrideT = scen?.t ?? null;
   const overrides = scen?.overrides ?? {};
 
+  // Win paths (D-137): three routes to a win for these comps, on the Game story page.
+  const [winPaths, setWinPaths] = useState<S["WinPathsOut"] | null>(null);
+  const [route, setRoute] = useState<string | null>(null);
+  useEffect(() => {
+    if (!plan) return;
+    const ctrl = new AbortController();
+    api.winPaths(request(setup), ctrl.signal).then((w) => { setWinPaths(w); setRoute(null); })
+      .catch(() => { if (!ctrl.signal.aborted) setWinPaths(null); });
+    return () => ctrl.abort();
+  }, [plan ? `${setup.ourTeam}|${setup.theirTeam}|${setup.side}` : ""]);
+
   // Play the plan v2 (D-133): champion frames for the animated story, fetched when the story opens.
   const [storyFrames, setStoryFrames] = useState<StoryFrames | null>(null);
   const storyKey = JSON.stringify([setup.ourTeam, setup.theirTeam, setup.ours, setup.theirs, setup.side]);
@@ -262,7 +274,10 @@ export function MatchRoomScreen({ meta, setup, onSetup, mode, onMode, zone, only
     beatRef.current = j;
     setBeatI(j);
     setIndex(Math.min(70, Math.floor(b.t / STEP_S)));
+    // Decision moments on the V2 game plan page (D-140): Play pauses until Continue, so the
+    // decision never flashes past; other beats hold HOLD_MS.
     holdRef.current = Date.now() + HOLD_MS / speed;
+    if (only === "plan" && b.kind === "decision") setPlaying(false);
   };
   const openStory = () => {
     setStoryOpen(true);
@@ -333,6 +348,20 @@ export function MatchRoomScreen({ meta, setup, onSetup, mode, onMode, zone, only
   const mapLayers = { jungler: mapLayer === "jungler", safe: mapLayer === "danger", threat: mapLayer === "danger" };
   const currentBeat = beatI !== null ? plan?.story[beatI] ?? null : null;
   const showCaption = currentBeat !== null && t - currentBeat.t <= CAPTION_S && t >= Math.floor(currentBeat.t / STEP_S) * STEP_S;
+  // The scrubber: a sticky dock in Match v1; inside Play the plan on the V2 page (D-141).
+  const track = plan && timeline ? (
+    <TimelineTrack markers={markers} index={index} playing={playing} onIndex={scrubTo} onPlay={togglePlay}
+          top={<StoryRibbon plan={plan} t={t} onSeek={(s) => scrubTo(Math.max(0, Math.min(70, Math.floor(s / STEP_S))))}
+            onDecision={only === "plan" ? (i) => { openStory(); enterBeat(i); } : undefined} currentBeat={beatI} />}
+          tip={showCaption && currentBeat ? `${clock(currentBeat.t)} · ${captionOf(currentBeat, plan.phases).text}` : undefined}
+          controls={
+            <span className="story-ctrl">
+              <button type="button" className="tog" onClick={() => stepBeat(-1)} aria-label="Previous beat">◀ Prev</button>
+              <button type="button" className="tog" onClick={() => stepBeat(1)} aria-label="Next beat">Next ▶</button>
+              {[1, 2].map((s) => <button key={s} type="button" className="tog" aria-pressed={speed === s} onClick={() => setSpeed(s)}>{s}×</button>)}
+            </span>
+          } />
+  ) : null;
 
   const teamName = (id: string) => String(meta.teams.find((x) => String(x.team_id) === id)?.name ?? id);
   const [ourName, theirName] = [teamName(setup.ourTeam), teamName(setup.theirTeam)];
@@ -423,6 +452,8 @@ export function MatchRoomScreen({ meta, setup, onSetup, mode, onMode, zone, only
               <StoryStage plan={plan} story={storyFrames} frame={frame} t={t} beatI={beatI} showCaption={showCaption}
                 geometry={meta.map as unknown as MapGeometry} side={setup.side} threats={threats}
                 scenario={scenario} loading={loading} onScenario={setScenario}
+                decisions={only === "plan"} onContinue={() => { holdRef.current = 0; setPlaying(true); }}
+                track={only === "plan" ? track : undefined}
                 onBeat={(i) => { setPlaying(false); enterBeat(i); }} onClose={() => { setPlaying(false); setStoryOpen(false); }} />
             )}
           </div>
@@ -436,6 +467,7 @@ export function MatchRoomScreen({ meta, setup, onSetup, mode, onMode, zone, only
           </nav>
           <div key={page} className="st-enter">
             {page === "brief" && <BriefPage plan={plan} insights={story} onOpen={openInsight} onAll={openAll} onStory={() => goPage("story")} />}
+            {page === "story" && <WinPaths data={winPaths} chosen={route} onChoose={setRoute} />}
             {page === "story" && (
               <StoryPage plan={plan} current={current} t={t} scenario={scenario} loading={loading} onPhase={jumpTo} onScenario={setScenario} onPlay={togglePlay}>
                 <details className="panel gp-detail st-more-panel">
@@ -461,7 +493,7 @@ export function MatchRoomScreen({ meta, setup, onSetup, mode, onMode, zone, only
 
   const planOnly = only === "plan";
   return (
-    <div className="room" style={planReady && (planOnly || !collapsed.plan) ? { paddingBottom: 150 } : undefined}>
+    <div className="room" style={planReady && !planOnly && !collapsed.plan ? { paddingBottom: 150 } : undefined}>
       {!planOnly && head}
       {!planOnly && <nav className="zonenav" aria-label="Match zones">
         {ZONES.map(([k, label], i) => <a key={k} href={`#zone-${k}`} onClick={(e) => { e.preventDefault(); jump(k); }}>{i + 1} · {label}</a>)}
@@ -481,16 +513,7 @@ export function MatchRoomScreen({ meta, setup, onSetup, mode, onMode, zone, only
         <ObjectivesPage dragons={dragons} fights={fights} />
       </EvidenceDrawer>
       <BuildLabDrawer target={lab} onClose={() => setLab(null)} />
-      {planReady && (planOnly ? draftDone : !collapsed.plan) && plan && timeline && <TimelineTrack markers={markers} index={index} playing={playing} onIndex={scrubTo} onPlay={togglePlay}
-        top={<StoryRibbon plan={plan} t={t} onSeek={(s) => scrubTo(Math.max(0, Math.min(70, Math.floor(s / STEP_S))))} />}
-        tip={showCaption && currentBeat ? `${clock(currentBeat.t)} · ${captionOf(currentBeat, plan.phases).text}` : undefined}
-        controls={
-          <span className="story-ctrl">
-            <button type="button" className="tog" onClick={() => stepBeat(-1)} aria-label="Previous beat">◀ Prev</button>
-            <button type="button" className="tog" onClick={() => stepBeat(1)} aria-label="Next beat">Next ▶</button>
-            {[1, 2].map((s) => <button key={s} type="button" className="tog" aria-pressed={speed === s} onClick={() => setSpeed(s)}>{s}×</button>)}
-          </span>
-        } />}
+      {planReady && !planOnly && !collapsed.plan && track}
     </div>
   );
 }

@@ -1680,17 +1680,37 @@ def test_most_played_card_compares_the_top_share_with_an_even_spread():
 # -- Play the plan v2 story frames (D-133) --------------------------------------------------
 
 
-def test_team_power_rises_when_a_spike_is_reached_and_counts_gold_and_levels():
-    from stratejaiz.advise.story_frames import team_power
+def test_team_totals_count_gold_average_level_and_spikes_reached():
+    from stratejaiz.advise.story_frames import team_totals
 
     frame = {"gold": 5000, "level": 10.0}
     players = [{"frames": [frame], "spikes": [{"t": 600}]}, {"frames": [frame], "spikes": []}]
-    before = team_power(players, 0, 599, 0.6, 1.5)
-    after = team_power(players, 0, 600, 0.6, 1.5)
-    # 10,000 gold = 10, levels 20 x 0.6 = 12, spikes 0 or 1 x 1.5
-    assert before["power"] == pytest.approx(22.0)
-    assert after["power"] == pytest.approx(23.5)
-    assert after["spikes"] == 1 and after["level"] == 10.0
+    assert team_totals(players, 0, 599) == {"gold": 10000, "level": 10.0, "spikes": 0}
+    assert team_totals(players, 0, 600)["spikes"] == 1
+
+
+def test_power_curve_feeds_the_gold_gap_to_the_win_model():
+    from types import SimpleNamespace
+
+    import numpy as np
+
+    from stratejaiz.advise.story_frames import TIMES, power_curve
+    from stratejaiz.ml.features import FEATURE_NAMES
+
+    gi = FEATURE_NAMES.index("gold_diff")
+    seen = {}
+
+    class M1:
+        def predict(self, x):
+            seen["rows"] = x.shape[0]
+            return 0.5 + x[:, gi] / 10000
+
+    ctx = SimpleNamespace(engine=SimpleNamespace(m1=M1()))
+    diffs = [0.0] * len(TIMES)
+    diffs[30] = 1500.0
+    curve = power_curve(ctx, diffs, "blue")
+    assert seen["rows"] == len(TIMES)  # one batched call
+    assert curve[0] == 0.5 and curve[30] == 0.65 and np.isclose(curve[31], 0.5)
 
 
 def test_inventory_keeps_one_pair_of_boots_and_one_dorans_starter():
@@ -1723,3 +1743,287 @@ def test_story_frames_route_returns_ten_players_with_71_frames_and_power(real_ap
             <= 1
         )
     assert len(d["power"]) == 71 and all(0 <= x["share"] <= 1 for x in d["power"])
+    # A bigger expected gold lead never lowers our win chance at the same clock.
+    gap = [x["ours"]["gold"] - x["theirs"]["gold"] for x in d["power"]]
+    assert (d["power"][-1]["share"] > 0.5) == (gap[-1] > 0) or abs(gap[-1]) < 300
+
+
+# -- Shared memo cache (v2.1 compute) -------------------------------------------------------
+
+
+def test_memo_builds_once_returns_copies_and_keys_on_settings():
+    from types import SimpleNamespace
+
+    from stratejaiz.advise.context import memo
+    from stratejaiz.settings import Settings, UsageSettings
+
+    ctx = SimpleNamespace(cache={}, settings=Settings())
+    calls = []
+
+    def build():
+        calls.append(1)
+        return [{"x": 1}]
+
+    first = memo(ctx, "k", build)
+    first[0]["x"] = 99  # a caller changing its copy must not change the cache
+    assert memo(ctx, "k", build) == [{"x": 1}] and len(calls) == 1
+    ctx.settings = Settings(usage=UsageSettings(prior_games=40))
+    memo(ctx, "k", build)
+    assert len(calls) == 2  # new settings, new entry
+
+
+def test_phase_label_matches_the_polars_phase_cut_points():
+    from stratejaiz.stats.inputs import phase_label, phase_of
+
+    clocks = [0, 359, 360, 839, 840, 1199, 1200, 2100]
+    expected = pl.DataFrame({"t": clocks}).select(phase_of(pl.col("t")).alias("p"))["p"].to_list()
+    assert (
+        [phase_label(t) for t in clocks]
+        == expected
+        == ["0-6", "0-6", "6-14", "6-14", "14-20", "14-20", "20+", "20+"]
+    )
+
+
+# -- Story upgrades: thesis, shape, receipts (D-135) ----------------------------------------
+
+
+def _card(kind, category, value, baseline, n, score, phase=None, element=None):
+    c = {
+        "id": f"{kind}:{category}",
+        "kind": kind,
+        "category": category,
+        "value": value,
+        "baseline": baseline,
+        "n": n,
+        "low_data": n < 10,
+        "score": score,
+        "headline": f"{category} card",
+    }
+    if phase:
+        c["phase"] = phase
+    if element:
+        c["element"] = element
+    return c
+
+
+def test_thesis_picks_the_best_well_sampled_card_per_phase_and_writes_one_sentence():
+    from stratejaiz.advise.thesis import thesis
+
+    cards = [
+        _card("dragon", "Dragons", 0.66, 0.5, 41, 1.2, element="Infernal"),
+        _card("dragon", "Dragons", 0.8, 0.5, 6, 2.0, element="Ocean"),  # n < 10: never a chapter
+        _card("fights", "Teamfights", 0.61, 0.5, 69, 0.9, phase="mid"),
+        _card("snowball", "Comebacks", 0.04, 0.14, 54, 0.8),
+        _card("baron", "Baron", 3.5, 3.0, 33, 0.1),  # below the score floor
+    ]
+    t = thesis("FURIA", cards)
+    assert t["text"] == (
+        "FURIA fight for Infernal drakes, win mid-game fights and rarely come back from behind."
+    )
+    assert [c["phase"] for c in t["chapters"]] == ["laning", "mid", "late"]
+    assert [c["tone"] for c in t["chapters"]] == ["them", "them", "us"]
+
+
+def test_thesis_is_none_without_a_clear_finding():
+    from stratejaiz.advise.thesis import thesis
+
+    assert thesis("X", [_card("fights", "Teamfights", 0.52, 0.5, 40, 0.1, phase="mid")]) is None
+
+
+@pytest.mark.skipif(not HAS_MODELS, reason="var/ artefacts not built")
+def test_scorecard_shape_and_receipts_on_scouting_cards(real_app):
+    app, ctx, (a, b) = real_app
+    card = json.loads(call(app, "GET", f"/v1/teams/{b}/scorecard")[2])
+    assert [p["minute"] for p in card["shape"]] == [10, 15, 20, 25] and card["shape_n"] > 0
+    ours, theirs = _real_comps(ctx)
+    body = {"our_team": a, "their_team": b, "ours": ours, "theirs": theirs}
+    for scope in ("opponent", "heroes"):
+        d = json.loads(call(app, "POST", "/v1/insights", {**body, "scope": scope})[2])
+        for i in d["story"]:
+            r = i["evidence"]["receipt"]
+            assert r["games"] >= 0 and r["patches"] and isinstance(r["fresh"], bool)
+    opp = json.loads(call(app, "POST", "/v1/insights", {**body, "scope": "opponent"})[2])
+    assert opp["thesis"] is None or opp["thesis"]["text"].startswith(ctx.team_names[b])
+
+
+# -- Visible certainty (D-136) --------------------------------------------------------------
+
+
+def test_wilson_interval_matches_the_textbook_values_and_widens_with_small_n():
+    from stratejaiz.advise.certainty import wilson
+
+    lo, hi = wilson(0.5, 100)
+    assert lo == pytest.approx(0.4038, abs=1e-3) and hi == pytest.approx(0.5962, abs=1e-3)
+    small = wilson(7 / 8, 8)
+    assert small[1] - small[0] > hi - lo  # 7/8 is far less sure than 50/100
+
+
+def test_certain_gap_is_zero_when_the_interval_covers_the_baseline():
+    from stratejaiz.advise.certainty import certain_gap
+
+    assert certain_gap(0.55, 0.7, 0.5) == pytest.approx(0.05)
+    assert certain_gap(0.2, 0.35, 0.5) == pytest.approx(0.15)
+    assert certain_gap(0.45, 0.6, 0.5) == 0.0
+
+
+def test_benjamini_hochberg_rejects_only_what_survives_the_step_up_rule():
+    from stratejaiz.advise.certainty import bh_reject
+
+    # m = 4, q = 0.1: thresholds 0.025, 0.05, 0.075, 0.1 -> only the smallest passes,
+    # though three are under 0.1 one by one
+    assert bh_reject([0.01, 0.06, 0.08, 0.5]) == [True, False, False, False]
+    assert bh_reject([0.01, 0.04, 0.2, 0.5]) == [True, True, False, False]
+    assert bh_reject([0.3, 0.5]) == [False, False]
+
+
+def test_certify_ranks_a_small_lucky_sample_below_a_large_clear_one():
+    from stratejaiz.advise.certainty import certify
+    from stratejaiz.advise.insights import rank
+
+    def card(kind, value, base, n):
+        return {
+            "id": kind + str(n),
+            "kind": kind,
+            "value": value,
+            "baseline": base,
+            "n": n,
+            "low_data": n < 10,
+            "score": 9.0,
+            "effect": 9.0,
+            "confidence": 1.0,
+        }
+
+    lucky = card("comfort", 5 / 6, 0.5, 6)
+    solid = card("fights", 0.66, 0.5, 200)
+    other = {**card("baron", 3.5, 3.0, 30), "score": 0.4}  # not a rate: no interval
+    story, _ = rank(certify([lucky, solid, other]))
+    assert [c["id"] for c in story] == ["fights200", "baron30", "comfort6"]
+    assert solid["certainty"] == "clear" and lucky["certainty"] == "maybe"
+    assert lucky["score"] == 0.0 and solid["score"] > 0  # its interval covers the baseline
+    assert other.get("certainty") is None and lucky["raw_score"] == 9.0
+
+
+def test_eb_strength_is_large_when_the_spread_is_all_noise_and_small_when_teams_differ():
+    from stratejaiz.advise.certainty import EB_MAX, eb_strength
+
+    assert eb_strength([10, 10, 10, 10], [20, 20, 20, 20]) == EB_MAX
+    k = eb_strength([2, 18, 4, 16, 10], [20, 20, 20, 20, 20])
+    assert 2 <= k < 10
+
+
+def test_heroes_cards_merge_per_champion_keeping_the_strongest():
+    from stratejaiz.advise.certainty import merge_by_champion
+
+    cards = [
+        {"kind": "comfort", "champion": "Xin Zhao", "score": 0.2, "headline": "comfort"},
+        {"kind": "most_played", "champion": "Xin Zhao", "score": 0.5, "headline": "most"},
+        {"kind": "pool_depth", "champion": "Xin Zhao", "score": 0.3, "headline": "pool"},
+    ]
+    out = merge_by_champion(cards)
+    merged = next(c for c in out if c["kind"] == "most_played")
+    assert merged["facts"] == ["comfort"] and len(out) == 2
+
+
+# -- What changed and win paths (D-137) -----------------------------------------------------
+
+
+def test_difference_interval_is_clear_only_when_it_excludes_zero():
+    from stratejaiz.advise.changes import diff_interval
+
+    d, _lo, hi = diff_interval(3, 12, 27, 42)  # 25% recently vs 64% before
+    assert d == pytest.approx(0.25 - 27 / 42) and hi < 0
+    _d2, lo2, hi2 = diff_interval(5, 12, 20, 42)
+    assert lo2 < 0 < hi2  # a small sample can't separate 42% from 48%
+
+
+@pytest.mark.skipif(not HAS_MODELS, reason="var/ artefacts not built")
+def test_changes_and_win_paths_routes_return_labelled_data(real_app):
+    app, ctx, (a, b) = real_app
+    ch = json.loads(call(app, "GET", f"/v1/teams/{b}/changes")[2])
+    for i in ch["items"]:
+        assert (i["certainty"] == "clear") == (i["ci_low"] > 0 or i["ci_high"] < 0)
+        assert i["series"] and i["low_data"] == (min(i["n_recent"], i["n_before"]) < 10)
+    ours, theirs = _real_comps(ctx)
+    body = {"our_team": a, "their_team": b, "ours": ours, "theirs": theirs}
+    wp = json.loads(call(app, "POST", "/v1/match/win-paths", body)[2])
+    assert [r["key"] for r in wp["routes"]] == ["skirmish", "objectives", "scaling"]
+    assert wp["best"] == max(wp["routes"], key=lambda r: (r["wp_start"], r["wp"]))["key"]
+    assert all(0 <= r["wp"] <= 1 and r["n"] >= 0 for r in wp["routes"])
+
+
+def test_mirror_to_blue_swaps_bases_and_keeps_top_lane_top():
+    from stratejaiz.model.zones import MAP_MAX, zone_of
+    from stratejaiz.stats.maps import mirror_to_blue
+
+    def mirror(x, y):
+        mx, my = mirror_to_blue(pl.lit(x), pl.lit(y))
+        return pl.select(mx).item(), pl.select(my).item()
+
+    assert mirror(MAP_MAX, MAP_MAX) == (0, 0)  # red base -> blue base
+    top_red = (1200.0, 12500.0)  # top lane near the red side
+    assert zone_of(*top_red) == "top_lane" and zone_of(*mirror(*top_red)) == "top_lane"
+    assert mirror(*mirror(*top_red)) == top_red  # mirroring twice is the identity
+
+
+@pytest.mark.skipif(not HAS_MODELS, reason="var/ artefacts not built")
+def test_story_spots_put_each_team_on_its_own_side(real_app):
+    from stratejaiz.advise.story_frames import story_frames
+    from stratejaiz.model.zones import MAP_MAX
+
+    _, ctx, _ = real_app
+    ours, theirs = _real_comps(ctx)
+    blue = story_frames(ctx, ours, theirs, "blue")
+    red = story_frames(ctx, ours, theirs, "red")
+    b = next(p for p in blue["players"] if p["team"] == "ours" and p["spots"])
+    r = next(p for p in red["players"] if p["team"] == "ours" and p["role"] == b["role"])
+    sb, sr = b["spots"][0], r["spots"][0]
+    assert (sr["x"], sr["y"]) == (round(MAP_MAX - sb["y"]), round(MAP_MAX - sb["x"])) or abs(
+        sr["x"] - (MAP_MAX - sb["y"])
+    ) <= 1
+
+
+# -- Team styles: fast and slow starts (D-139) ----------------------------------------------
+
+
+def test_classify_puts_kills_above_the_league_median_in_fast():
+    from stratejaiz.stats.styles import classify
+
+    got = pl.DataFrame({"k": [0, 1, 2, 5]}).select(classify(pl.col("k"), 1.0).alias("s"))["s"]
+    assert got.to_list() == ["slow", "slow", "fast", "fast"]
+
+
+@pytest.mark.skipif(not HAS_MODELS, reason="var/ artefacts not built")
+def test_playbook_styles_split_all_the_teams_games(real_app):
+    app, ctx, (_, b) = real_app
+    book = json.loads(call(app, "GET", f"/v1/draft/playbook?team={b}")[2])
+    styles = {s["style"]: s for s in book["styles"]}
+    games = int(ctx.table("teams").filter(pl.col("team_id") == b)["games"][0])
+    assert set(styles) <= {"fast", "slow"} and sum(s["games"] for s in styles.values()) == games
+    assert book["kills10_cut"] is not None
+    for s in styles.values():
+        assert s["low_data"] == (s["n"] < 10) and 0 <= (s["first_dragon"] or 0) <= 1
+
+
+# -- Decision moments (D-140) ---------------------------------------------------------------
+
+
+@pytest.mark.skipif(not HAS_MODELS, reason="var/ artefacts not built")
+def test_plan_options_carry_reply_outcomes_and_failure_states(real_app):
+    from stratejaiz.advise.planning import FAIL_STATES
+
+    app, ctx, (a, b) = real_app
+    ours, theirs = _real_comps(ctx)
+    body = {"our_team": a, "their_team": b, "ours": ours, "theirs": theirs}
+    gp = json.loads(call(app, "POST", "/v1/match/plan", body)[2])
+    seen_reply = False
+    for ph in gp["phases"]:
+        for o in ph["options"]:
+            if o["replies"]:
+                seen_reply = True
+                assert sum(r["p"] for r in o["replies"]) == pytest.approx(1.0, abs=0.01)
+                assert all(0 <= r["wp"] <= 1 for r in o["replies"])
+            # a failure value exists exactly for the moves with a defined failure state
+            assert (o["fail"] is not None) == (o["action"] in FAIL_STATES)
+            if o["fail"] and o["action"] == "dragon":
+                assert o["fail"]["wp"] < o["wp_after"]  # losing the dragon is worse than taking it
+    assert seen_reply

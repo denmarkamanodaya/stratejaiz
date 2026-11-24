@@ -141,6 +141,13 @@ def run_checks(client: Client, password: str | None, auth_on: bool) -> list[Chec
     )
     record("timeline", "POST", "/v1/match/timeline", match, validate=timeline_ok)
     record(
+        "win paths",
+        "POST",
+        "/v1/match/win-paths",
+        match,
+        validate=lambda d: None if len(d["routes"]) == 3 else "no routes",
+    )
+    record(
         "story frames",
         "POST",
         "/v1/match/story-frames",
@@ -193,6 +200,20 @@ def run_checks(client: Client, password: str | None, auth_on: bool) -> list[Chec
         validate=lambda d: (
             None if d["overall"] is not None and len(d["areas"]) == 5 else "no score"
         ),
+    )
+    record(
+        "playbook styles",
+        "GET",
+        f"/v1/draft/playbook?team={b}",
+        None,
+        validate=lambda d: None if d["styles"] else "no styles",
+    )
+    record(
+        "team changes",
+        "GET",
+        f"/v1/teams/{b}/changes",
+        None,
+        validate=lambda d: None if "items" in d else "no changes",
     )
     record(
         "draft story (done)",

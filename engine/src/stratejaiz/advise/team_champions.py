@@ -13,7 +13,7 @@ from typing import Any
 
 import polars as pl
 
-from stratejaiz.advise.context import AdviceError, Context
+from stratejaiz.advise.context import AdviceError, Context, cache_key, memo
 from stratejaiz.stats.core import shrunk_rate
 
 LOW_DATA_N = 10
@@ -42,6 +42,10 @@ def _base_rates(ctx: Context, patch: str | None) -> pl.DataFrame:
 
 def team_records(ctx: Context, patch: str | None = None) -> pl.DataFrame:
     """Every (team, champion) with picks: picks, wins, win rate, shrunk rate, base rate, edge."""
+    return memo(ctx, cache_key("team_records", patch), lambda: _team_records(ctx, patch))
+
+
+def _team_records(ctx: Context, patch: str | None) -> pl.DataFrame:
     rows = (
         _window(ctx.table("team_champion_stats"), patch)
         .group_by("team_id", "champion")

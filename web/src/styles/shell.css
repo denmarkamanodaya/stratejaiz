@@ -120,3 +120,5 @@ footer { font-size: 11px; color: var(--muted); max-width: 110ch; }
 .nav[aria-current="page"] .nav-step { color: var(--gold); }
 .rail-sep { width: 36px; height: 1px; background: var(--line); margin: 8px 0 4px; }
 .rail-group { font: 600 9px var(--f-body); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 2px; }
+.nav.off { opacity: 0.4; cursor: not-allowed; }
+.nav.off:hover { background: none; color: var(--muted); }

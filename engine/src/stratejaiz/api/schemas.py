@@ -175,6 +175,15 @@ class LineOut(BaseModel):
     steps: list[Step]
 
 
+class ReplyOutcome(Reply):
+    wp: float = Field(description="our win chance after this reply (M1 at its next state)")
+
+
+class FailOutcome(BaseModel):
+    label: str
+    wp: float
+
+
 class OptionOut(BaseModel):
     action: str
     wp_after: float
@@ -182,6 +191,8 @@ class OptionOut(BaseModel):
     ci90: list[float]
     n: int
     share_of_similar_teams: float
+    replies: list[ReplyOutcome] = Field(default_factory=list)  # D-140: their answers to this move
+    fail: FailOutcome | None = None  # D-140: our win chance if this move fails
 
 
 class DecisionOut(BaseModel):
@@ -558,6 +569,23 @@ class Play(BaseModel):
     value: float | None = None
 
 
+class StyleSummary(BaseModel):
+    """How their games go when they start fast or slow (D-139)."""
+
+    style: Literal["fast", "slow"]
+    games: int
+    win_rate: float | None
+    gd15: float | None
+    first_dragon: float | None
+    first_herald: float | None
+    first_grub: float | None
+    first_tower: float | None
+    avg_duration_s: float | None
+    kills10: float | None
+    n: int
+    low_data: bool
+
+
 class PlaybookOut(BaseModel):
     team_id: str
     team: str
@@ -568,6 +596,8 @@ class PlaybookOut(BaseModel):
     plays: list[Play]
     signature_picks: list[TeamChampionRow]
     bans: list[OrgChampion]
+    styles: list[StyleSummary] = Field(default_factory=list)
+    kills10_cut: float | None = Field(None, description="league median team kills at 10:00")
 
 
 class DraftScoreRequest(BaseModel):
@@ -684,17 +714,10 @@ class LaneSettingsIO(BaseModel):
     min_player_games: int = Field(ge=1, le=20)
 
 
-class StorySettingsIO(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    power_level_weight: float = Field(ge=0.0, le=5.0)
-    power_spike_weight: float = Field(ge=0.0, le=10.0)
-
-
 class SettingsIO(BaseModel):
     model_config = ConfigDict(extra="forbid")
     usage: UsageSettingsIO
     lane: LaneSettingsIO | None = None  # omitted = keep the current lane settings
-    story: StorySettingsIO | None = None  # omitted = keep the current story settings
 
 
 class SettingsOut(BaseModel):
@@ -1275,11 +1298,21 @@ class InsightsRequest(MatchRequest):
     scope: Literal["opponent", "plan", "heroes"] = "opponent"
 
 
+class Receipt(BaseModel):
+    """Where a card's numbers come from (D-135)."""
+
+    games: int
+    patches: str
+    last_game: str | None
+    fresh: bool = Field(description="some of these games fall in the two newest patches")
+
+
 class Evidence(BaseModel):
     title: str
     cols: list[str]
     rows: list[list[str]]
     method: str
+    receipt: Receipt | None = None
 
 
 class Insight(BaseModel):
@@ -1299,6 +1332,11 @@ class Insight(BaseModel):
     score: float
     evidence: Evidence
     champion: str | None = None  # the champion the card is about (Heroes insights)
+    phase: str | None = None  # the game phase a card belongs to, when it has one (thesis)
+    ci_low: float | None = None  # 95% Wilson interval for rate cards (D-136)
+    ci_high: float | None = None
+    certainty: Literal["clear", "maybe"] | None = None  # BH at 10% FDR; None = not a rate
+    facts: list[str] = Field(default_factory=list)  # other findings on the same champion (Heroes)
 
 
 class DraftInsight(Insight):
@@ -1455,13 +1493,39 @@ class ScoreArea(BaseModel):
     method: str
 
 
+class ShapePoint(BaseModel):
+    minute: int
+    gold_diff: float = Field(description="their average gold lead at this minute")
+
+
 class ScorecardOut(BaseModel):
     team_id: str
     team: str
     games: int
+    shape: list[ShapePoint] = Field(default_factory=list)
+    shape_n: int = 0
     overall: int | None = Field(description="mean of the area percentiles (form, not a forecast)")
     areas: list[ScoreArea]
     low_data: bool
+
+
+class ThesisChapter(BaseModel):
+    phase: Literal["laning", "mid", "late"]
+    label: str
+    title: str
+    headline: str
+    n: int | None
+    low_data: bool
+    tone: Literal["us", "them"]
+    card_id: str
+    certainty: Literal["clear", "maybe"] | None = None
+
+
+class Thesis(BaseModel):
+    """One sentence and up to three chapters from the opponent cards (D-135)."""
+
+    text: str
+    chapters: list[ThesisChapter]
 
 
 class InsightsOut(BaseModel):
@@ -1470,6 +1534,7 @@ class InsightsOut(BaseModel):
     lead: str
     story: list[Insight]
     quiet: list[Insight]
+    thesis: Thesis | None = None
 
 
 # -- Build Lab -----------------------------------------------------------------------------
@@ -1598,6 +1663,15 @@ class StoryZone(BaseModel):
     low_data: bool
 
 
+class StorySpot(BaseModel):
+    phase: str
+    x: int
+    y: int
+    share: float = Field(description="share of the phase's kills and deaths in the top hexes")
+    n: int
+    low_data: bool
+
+
 class StorySpike(BaseModel):
     spike: str
     label: str
@@ -1613,6 +1687,7 @@ class StoryPlayer(BaseModel):
     champion: str
     frames: list[StoryPlayerFrame]
     zones: list[StoryZone]
+    spots: list[StorySpot] = Field(default_factory=list)
     spikes: list[StorySpike]
     n: int
     low_data: bool
@@ -1622,14 +1697,13 @@ class TeamPower(BaseModel):
     gold: int
     level: float
     spikes: int
-    power: float
 
 
 class PowerPoint(BaseModel):
     t: int
     ours: TeamPower
     theirs: TeamPower
-    share: float = Field(description="our share of the two teams' power, 0-1")
+    share: float = Field(description="our win chance from the expected gold gap at t (M1), 0-1")
 
 
 class StoryFramesOut(BaseModel):
@@ -1637,3 +1711,65 @@ class StoryFramesOut(BaseModel):
     step_s: int
     players: list[StoryPlayer]
     power: list[PowerPoint]
+
+
+# --- What changed and win paths (D-137) ---
+
+
+class SeriesPoint(BaseModel):
+    patch: str
+    value: float | None
+    n: int
+
+
+class ChangeItem(BaseModel):
+    kind: str
+    label: str
+    recent: float
+    before: float
+    delta: float
+    ci_low: float
+    ci_high: float
+    certainty: Literal["clear", "maybe"]
+    n_recent: int
+    n_before: int
+    low_data: bool
+    series: list[SeriesPoint]
+
+
+class NewPick(BaseModel):
+    role: Role
+    champion: str
+    picks: int
+    role_games: int
+    low_data: bool
+
+
+class ChangesOut(BaseModel):
+    recent: str | None
+    before: str | None
+    items: list[ChangeItem]
+    new_picks: list[NewPick] = Field(default_factory=list)
+
+
+class RouteStep(BaseModel):
+    t: int
+    action: str
+    dwp: float
+    n: int
+
+
+class WinRoute(BaseModel):
+    key: str
+    label: str
+    t: int
+    overrides: dict[str, float]
+    wp_start: float = Field(description="win chance once the route lands (M1 at that state)")
+    wp: float = Field(description="win chance after the planner's best line from there")
+    steps: list[RouteStep]
+    n: int
+
+
+class WinPathsOut(BaseModel):
+    routes: list[WinRoute]
+    best: str

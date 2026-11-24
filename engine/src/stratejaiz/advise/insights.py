@@ -22,16 +22,18 @@ from typing import Any
 import polars as pl
 
 from stratejaiz.advise.bench import player_duels
+from stratejaiz.advise.certainty import SHARE_SCALE, certify, merge_by_champion
 from stratejaiz.advise.context import ROLES, Context
 from stratejaiz.advise.dragons import dragons_report
 from stratejaiz.advise.fights import fights_report
+from stratejaiz.advise.receipt import with_receipts
 from stratejaiz.advise.team_champions import signature_picks
+from stratejaiz.advise.thesis import thesis
 from stratejaiz.stats.vision import LEAGUE
 
 LOW_DATA_N = 10
 STORY_SIZE = 5
 MAX_PER_KIND = 2
-SHARE_SCALE = 0.10  # a 10-point gap in a share or win rate = effect 1
 MIN_HERALD_SHARE = 0.15  # Herald lanes they rarely use are not a habit worth a card
 
 ROLE_WORD = {
@@ -249,19 +251,18 @@ def _dragons(ctx: Context, team: str, side: str, k: float) -> list[dict[str, Any
             if e["share"] >= 0.5
             else f"They give up {el} drakes: only {share} taken."
         )
-        out.append(
-            _insight(
-                "dragon",
-                "them",
-                "Dragons",
-                share,
-                text,
-                (e["share"], 0.5, "even 50%", e["drakes"]),
-                k,
-                ev,
-                SHARE_SCALE,
-            )
+        card = _insight(
+            "dragon",
+            "them",
+            "Dragons",
+            share,
+            text,
+            (e["share"], 0.5, "even 50%", e["drakes"]),
+            k,
+            ev,
+            SHARE_SCALE,
         )
+        out.append({**card, "element": el})
     h = d["herald"]
     lg = {x["lane"]: x["league_share"] for x in d["herald"]["lanes"]}
     hrows = [
@@ -321,19 +322,18 @@ def _fights(ctx: Context, team: str, name: str, side: str, k: float) -> list[dic
             continue
         label = {"laning": "laning", "mid": "mid-game", "late": "late"}[p["phase"]]
         won = pct(p["win_share"])
-        out.append(
-            _insight(
-                "fights",
-                "them",
-                "Teamfights",
-                won,
-                f"They win {won} of {label} teamfights.",
-                (p["win_share"], 0.5, "even 50%", p["wins"] + p["losses"]),
-                k,
-                ev,
-                SHARE_SCALE,
-            )
+        card = _insight(
+            "fights",
+            "them",
+            "Teamfights",
+            won,
+            f"They win {won} of {label} teamfights.",
+            (p["win_share"], 0.5, "even 50%", p["wins"] + p["losses"]),
+            k,
+            ev,
+            SHARE_SCALE,
         )
+        out.append({**card, "phase": p["phase"]})
     return out
 
 
@@ -406,18 +406,22 @@ def _players(
             else:
                 word = "more" if m["value"] >= m["role_avg"] else "less"
             out.append(
-                _insight(
-                    "player",
-                    "us" if team == "ours" else "them",
-                    "Player",
-                    side["player"],
-                    f"{whose} {ROLE_WORD[d['role']]} {side['player']}: {word} "
-                    f"{METRIC_WORD[m['metric']]} than the role ({m['value']} vs {m['role_avg']}).",
-                    (m["value"], m["role_avg"], f"role {m['role_avg']}", side["games"]),
-                    k,
-                    ev,
-                    SHARE_SCALE if m["metric"] in SHARE_METRICS else None,
-                )
+                {
+                    "metric": m["metric"],
+                    **_insight(
+                        "player",
+                        "us" if team == "ours" else "them",
+                        "Player",
+                        side["player"],
+                        f"{whose} {ROLE_WORD[d['role']]} {side['player']}: {word} "
+                        f"{METRIC_WORD[m['metric']]} than the role "
+                        f"({m['value']} vs {m['role_avg']}).",
+                        (m["value"], m["role_avg"], f"role {m['role_avg']}", side["games"]),
+                        k,
+                        ev,
+                        SHARE_SCALE if m["metric"] in SHARE_METRICS else None,
+                    ),
+                }
             )
     return out
 
@@ -538,7 +542,8 @@ def _plan(plan: dict[str, Any], k: float) -> list[dict[str, Any]]:
 
 def rank(items: list[dict[str, Any]], size: int = STORY_SIZE) -> tuple[list[dict], list[dict]]:
     """Story = the top `size` by score, at most two of one kind; the rest is the quiet line."""
-    ordered = sorted(items, key=lambda i: (-i["score"], i["low_data"]))
+    tier = {"clear": 0, None: 1, "maybe": 2}  # D-136: certain findings first, "maybe" last
+    ordered = sorted(items, key=lambda i: (tier[i.get("certainty")], -i["score"], i["low_data"]))
     story: list[dict] = []
     quiet: list[dict] = []
     per_kind: dict[str, int] = {}
@@ -569,7 +574,8 @@ def insights(
     if scope == "heroes":
         from stratejaiz.advise.hero_insights import hero_cards  # avoids a circular import
 
-        items = hero_cards(ctx, their_team, name, k, _comfort(ctx, their_team, k))
+        cards = hero_cards(ctx, their_team, name, k, _comfort(ctx, their_team, k))
+        items = merge_by_champion(certify(with_receipts(ctx, their_team, cards)))
         headline = f"{name}'s heroes"
         lead = f"Champion habits of {name}, from their own games."
         story, quiet = rank(items)
@@ -587,6 +593,10 @@ def insights(
         games, wins = (int(t["games"][0]), int(t["wins"][0])) if t.height else (0, 0)
         headline = f"Scouting {name}"
         lead = f"{name} won {wins} of {games} games ({pct(wins / games if games else None)})."
+        items = certify(with_receipts(ctx, their_team, items))
+        story, quiet = rank(items)
+        out = {"scope": scope, "headline": headline, "lead": lead, "story": story, "quiet": quiet}
+        return {**out, "thesis": thesis(name, items)}
     else:
         items = _plan(plan or {}, k) + _players(ctx, match, k, "ours")
         est = (plan or {}).get("estimate", {})

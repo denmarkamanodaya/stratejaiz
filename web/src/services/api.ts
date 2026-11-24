@@ -115,6 +115,10 @@ export const api = {
   vision: (team: string, side: "blue" | "red", signal?: AbortSignal) =>
     request<Vision>("GET", `/v1/vision/${encodeURIComponent(team)}?side=${side}`, undefined, signal),
   plan: (body: GamePlanRequest, signal?: AbortSignal) => request<GamePlan>("POST", "/v1/match/plan", body, signal),
+  winPaths: (body: S["MatchRequest"], signal?: AbortSignal) =>
+    request<S["WinPathsOut"]>("POST", "/v1/match/win-paths", body, signal),
+  teamChanges: (team: string, signal?: AbortSignal) =>
+    request<S["ChangesOut"]>("GET", `/v1/teams/${encodeURIComponent(team)}/changes`, undefined, signal),
   storyFrames: (body: S["MatchRequest"], signal?: AbortSignal) =>
     request<S["StoryFramesOut"]>("POST", "/v1/match/story-frames", body, signal),
   timeline: (body: TimelineRequest, signal?: AbortSignal) =>

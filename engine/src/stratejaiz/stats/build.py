@@ -25,6 +25,7 @@ from stratejaiz.stats import (
     meta,
     objectives,
     profiles,
+    styles,
     synergy,
     teams,
     vision,
@@ -69,6 +70,7 @@ def compute_suff(s: Silver) -> dict[str, pl.DataFrame]:
     out.update(teams.team_suff(s))
     out.update(teams.head_to_head_suff(s))
     out["heatmaps"] = maps.heatmaps_suff(s)
+    out["fight_spots"] = maps.fight_spots_suff(s)
     out.update(maps.jungle_paths_suff(s))
     out["jungler_location"] = maps.jungler_location_suff(s)
     out.update(maps.gank_windows_suff(s))
@@ -117,6 +119,8 @@ def finalise(suff: dict[str, pl.DataFrame], s: Silver, ref_patch: str) -> dict[s
         {k: suff[k] for k in ("h2h_summary", "h2h_picks", "h2h_game_bans")}, w
     )
     g["heatmaps"] = maps.heatmaps_final(suff["heatmaps"], w)
+    g["fight_spots"] = maps.heatmaps_final(suff["fight_spots"], w)  # same shape, blue view
+    g["team_styles"] = styles.team_styles(s)  # raw counts from silver, all patches (D-139)
     jsuff = {
         k: suff[k] for k in ("jungle_start", "jungle_path3", "jungle_first_gank", "jungle_games")
     }

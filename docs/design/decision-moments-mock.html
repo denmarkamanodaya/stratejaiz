@@ -1,0 +1,272 @@
+<title>stratejaiz Decision Moments</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: one decision moment of Play the plan. Banner on top; map with option arrows (left) and the decision panel (right); fork + outcomes under the panel; decision spine on the ribbon below. Coach Board tokens. */
+:root {
+  --bg: #0d1218; --panel: #141b24; --panel-2: #1a2330; --line: #243041; --fg: #e6edf5; --muted: #8696a9;
+  --us: #2fa8e6; --them: #e5534b; --gold: #d8b25a; --good: #3ecf8e; --warn: #f0a83a; --grey: #8b97a8;
+  --gold-soft: rgba(216,178,90,.16); --us-soft: rgba(47,168,230,.16); --them-soft: rgba(229,83,75,.16); --scrim: rgba(3,6,10,.6);
+  --f-display: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
+  --f-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) {
+  --bg: #eef2f6; --panel: #ffffff; --panel-2: #f4f7fa; --line: #d8e0e9; --fg: #15202c; --muted: #56647a;
+  --us: #0f6fa6; --them: #c9342c; --gold: #8a6408; --good: #11784b; --warn: #8f5a05; --grey: #6a7789;
+  --gold-soft: rgba(138,100,8,.12); --us-soft: rgba(22,131,194,.12); --them-soft: rgba(201,52,44,.1); --scrim: rgba(10,16,24,.45); color-scheme: light;
+} }
+:root[data-theme="light"] {
+  --bg: #eef2f6; --panel: #ffffff; --panel-2: #f4f7fa; --line: #d8e0e9; --fg: #15202c; --muted: #56647a;
+  --us: #0f6fa6; --them: #c9342c; --gold: #8a6408; --good: #11784b; --warn: #8f5a05; --grey: #6a7789;
+  --gold-soft: rgba(138,100,8,.12); --us-soft: rgba(22,131,194,.12); --them-soft: rgba(201,52,44,.1); --scrim: rgba(10,16,24,.45); color-scheme: light;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--f-body); font-size: 14px; }
+.wrap { max-width: 1380px; margin: 0 auto; padding-block: 18px 32px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 14px; }
+.flag { justify-self: start; font-size: 11px; color: var(--gold); border: 1px dashed var(--gold); border-radius: 999px; padding: 2px 10px; }
+.kicker { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.num { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+.n { font-family: var(--f-mono); font-size: 10px; border: 1px solid var(--line); border-radius: 5px; padding: 0 5px; color: var(--muted); white-space: nowrap; }
+.n.low { color: var(--warn); border-color: var(--warn); border-style: dashed; }
+button { font: inherit; color: inherit; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+h1 { font-family: var(--f-display); font-size: 30px; margin: 2px 0 0; text-wrap: balance; }
+.notes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.notes div { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 12.5px; }
+.notes b { display: block; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--gold); margin-bottom: 2px; }
+
+/* Banner */
+.banner { display: flex; align-items: center; gap: 14px; padding: 12px 16px; border-radius: 12px; background: linear-gradient(90deg, var(--gold-soft), transparent 70%), var(--panel); border: 1px solid var(--gold); }
+.banner .ring { width: 44px; height: 44px; flex: none; }
+.banner .ring circle { fill: none; stroke-width: 4; }
+.banner h2 { margin: 0; font: 700 24px/1.1 var(--f-display); }
+.banner .sub { color: var(--muted); font-size: 13px; }
+.banner .go { margin-left: auto; display: flex; gap: 8px; }
+.banner .go .primary { background: var(--gold); color: #1a1406; border-color: var(--gold); font-weight: 600; }
+
+/* Stage */
+.stage { display: grid; grid-template-columns: minmax(0, 1fr) 460px; gap: 14px; align-items: start; }
+.mapcard { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px; display: grid; gap: 8px; }
+.map { position: relative; width: 100%; max-width: 100%; aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: #0b1016; }
+.map img.base { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .5; }
+.map svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tok { position: absolute; width: 7.5%; aspect-ratio: 1; transform: translate(-50%, -50%); }
+.tok img { width: 100%; height: 100%; border-radius: 50%; border: 2px solid var(--us); display: block; background: var(--bg); }
+.tok.them img { border-color: var(--them); }
+.tok.dim { opacity: .45; }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 11.5px; color: var(--muted); }
+.legend i { display: inline-block; width: 18px; height: 3px; vertical-align: middle; margin-right: 5px; border-radius: 2px; }
+
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; display: grid; gap: 12px; }
+.why { font-size: 14px; line-height: 1.5; padding: 10px 12px; border-radius: 10px; background: var(--panel-2); border-left: 3px solid var(--gold); }
+.opts { display: grid; gap: 8px; }
+.opt { text-align: left; display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--line); }
+.opt[aria-pressed="true"] { border-color: var(--gold); box-shadow: 0 0 0 3px var(--gold-soft); }
+.opt .ic { width: 34px; height: 34px; border-radius: 8px; display: grid; place-items: center; font: 700 15px var(--f-display); background: var(--panel); border: 1px solid var(--line); }
+.opt .t { display: grid; gap: 4px; min-width: 0; }
+.opt .t b { font-size: 14px; }
+.opt .tag { font-size: 10px; letter-spacing: .06em; text-transform: uppercase; padding: 0 6px; border-radius: 99px; border: 1px solid currentColor; margin-left: 6px; }
+.opt .tag.best { color: var(--gold); } .opt .tag.maybe { color: var(--warn); border-style: dashed; }
+.dw { position: relative; height: 14px; }
+.dw .axis { position: absolute; left: 0; right: 0; top: 6px; height: 2px; background: var(--line); }
+.dw .zero { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--muted); }
+.dw .rng { position: absolute; top: 3px; height: 8px; border-radius: 4px; background: var(--gold-soft); border: 1px solid var(--gold); }
+.dw .pt { position: absolute; top: 1px; width: 12px; height: 12px; border-radius: 50%; background: var(--gold); transform: translateX(-50%); border: 2px solid var(--panel-2); }
+.opt.grey .dw .rng { border-color: var(--grey); background: transparent; } .opt.grey .dw .pt { background: var(--grey); }
+.opt .meta { font-size: 11.5px; color: var(--muted); }
+.opt .v { text-align: right; display: grid; gap: 2px; }
+.opt .v b { font: 700 22px/1 var(--f-display); }
+.opt .v.pos b { color: var(--good); }
+
+.fork svg { width: 100%; height: auto; display: block; }
+.outs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.out { padding: 10px 12px; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--line); display: grid; gap: 2px; }
+.out b { font: 700 24px/1 var(--f-display); }
+.out.ok b { color: var(--good); } .out.bad b { color: var(--them); }
+.out small { color: var(--muted); font-size: 11.5px; }
+.back { justify-self: start; font-size: 12px; color: var(--us); background: none; border: 0; padding: 0; text-decoration: underline; }
+
+/* Power bar mini */
+.pw { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 8px 14px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); font-size: 12px; }
+.pw .track { position: relative; height: 10px; border-radius: 5px; background: var(--line); }
+.pw .track .base { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--muted); }
+.pw .track .dot { position: absolute; top: -4px; width: 18px; height: 18px; border-radius: 50%; background: var(--gold); transform: translateX(-50%); border: 2px solid var(--panel); transition: left .5s ease; }
+.pw .track .ghost { position: absolute; top: -2px; width: 14px; height: 14px; border-radius: 50%; border: 2px dashed var(--muted); transform: translateX(-50%); }
+
+/* Ribbon */
+.ribbon { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: grid; gap: 6px; }
+.ribbon svg { width: 100%; height: auto; display: block; }
+.pop { position: fixed; z-index: 20; pointer-events: none; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; font-size: 12px; max-width: 260px; box-shadow: 0 12px 30px var(--scrim); }
+
+@media (max-width: 1100px) { .stage { grid-template-columns: minmax(0, 1fr); } .notes { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 600px) { .notes { grid-template-columns: 1fr; } .banner { flex-wrap: wrap; } .banner .go { margin-left: 0; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+
+<div class="wrap">
+  <span class="flag">Mock · example numbers, not real data</span>
+  <div>
+    <span class="kicker">Play the plan · decision moments</span>
+    <h1>A decision you can see: options, their answer, and what follows</h1>
+  </div>
+  <div class="notes">
+    <div><b>1 · Pause and mark it</b>The story stops in a gold Decision state with a longer hold, so a choice never scrolls past like a normal beat.</div>
+    <div><b>2 · All options at once</b>Top three moves on the map as arrows and as cards: win-chance change with its range, how often pros chose it, n.</div>
+    <div><b>3 · Their answer</b>For the picked option, a fork to their most likely replies and where each leaves our win chance.</div>
+    <div><b>4 · Try another</b>Click any option to preview its arrow, fork and the win-chance marker. Play still follows the plan's line.</div>
+  </div>
+
+  <section class="banner" aria-live="polite">
+    <svg class="ring" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="18" stroke="var(--line)"/><circle id="ringArc" cx="22" cy="22" r="18" stroke="var(--gold)" stroke-dasharray="113" stroke-dashoffset="30" transform="rotate(-90 22 22)" stroke-linecap="round"/></svg>
+    <div><span class="kicker" style="color:var(--gold)">Decision · 15:00 · mid game</span><h2 id="bannerTitle">Three ways to play the next 3 minutes</h2>
+      <span class="sub">Their jungler was last seen top side. Dragon spawns in 0:20; Herald is up.</span></div>
+    <div class="go"><button type="button" id="replay">Replay 10 s</button><button type="button" class="primary" id="cont">Continue ▶</button></div>
+  </section>
+
+  <section class="pw" aria-label="Win chance">
+    <span class="kicker">Win chance</span>
+    <div class="track"><span class="base" style="left:50%"></span><span class="ghost" id="ghost" style="left:57%" title="Before the decision 57.6%"></span><span class="dot" id="wpDot" style="left:62.8%"></span></div>
+    <span class="num" id="wpText">62.8% if dragon lands · was 57.6%</span>
+  </section>
+
+  <div class="stage">
+    <section class="mapcard">
+      <div class="map" id="map"><img class="base" id="mapimg" alt="Summoner's Rift"><svg id="arrows" viewBox="0 0 100 100" preserveAspectRatio="none"></svg></div>
+      <div class="legend"><span><i style="background:var(--gold)"></i>selected option</span><span><i style="background:var(--grey)"></i>other options</span><span><i style="background:var(--them)"></i>their likely reply</span><span>label = win-chance change</span></div>
+    </section>
+
+    <aside class="panel" aria-label="Decision">
+      <div class="why" id="why"></div>
+      <div class="opts" id="opts"></div>
+      <div class="fork"><span class="kicker" id="forkTitle">Their likely answer</span><svg id="fork" viewBox="0 0 420 170" role="img" aria-label="Their likely replies"></svg></div>
+      <div class="outs" id="outs"></div>
+      <button type="button" class="back" id="back" hidden>Back to the best option</button>
+    </aside>
+  </div>
+
+  <section class="ribbon" aria-label="Decision spine">
+    <span class="kicker">The game's decisions · diamond size = win-chance change · hover to preview</span>
+    <svg id="spine" viewBox="0 0 1000 90"></svg>
+  </section>
+</div>
+<div class="pop" id="pop" hidden></div>
+
+<script>
+const FILES = {"Renekton":"Renekton.png","Wukong":"MonkeyKing.png","Taliyah":"Taliyah.png","Ezreal":"Ezreal.png","Rakan":"Rakan.png","Rumble":"Rumble.png","Xin Zhao":"XinZhao.png","Ahri":"Ahri.png","Jhin":"Jhin.png","Neeko":"Neeko.png"};
+const ICONS = null;
+const MAP = null;
+const $ = (id) => document.getElementById(id);
+const pct = (v, d = 1) => `${(v * 100).toFixed(d)}%`;
+const sgn = (v) => `${v >= 0 ? "+" : "−"}${Math.abs(v * 100).toFixed(1)}`;
+
+// Example decision at 15:00 (shape of plan.phases[].options + line replies)
+const START = 0.576;
+const OPTIONS = [
+  { key: "dragon", label: "Take dragon", icon: "D", dwp: 0.052, ci: [0.021, 0.080], share: 0.41, n: 69, to: [67, 71], from: [52, 60],
+    replies: [{ r: "Contest dragon", p: 0.46, n: 32, wp: 0.611 }, { r: "Take Herald", p: 0.31, n: 21, wp: 0.648 }, { r: "Reset and farm", p: 0.23, n: 16, wp: 0.659 }],
+    fail: { label: "We lose first dragon", wp: 0.541 } },
+  { key: "herald", label: "Take Rift Herald", icon: "H", dwp: 0.031, ci: [-0.004, 0.066], share: 0.27, n: 36, to: [33, 30], from: [44, 46],
+    replies: [{ r: "Take dragon", p: 0.52, n: 19, wp: 0.590 }, { r: "Contest Herald", p: 0.30, n: 11, wp: 0.612 }, { r: "Push bot", p: 0.18, n: 6, wp: 0.630 }],
+    fail: null },
+  { key: "tower_bot", label: "Plates / tower bot", icon: "T", dwp: 0.018, ci: [-0.012, 0.047], share: 0.19, n: 23, to: [80, 84], from: [70, 74],
+    replies: [{ r: "Take dragon", p: 0.58, n: 13, wp: 0.583 }, { r: "Collapse bot", p: 0.27, n: 6, wp: 0.571 }, { r: "Take Herald", p: 0.15, n: 4, wp: 0.602 }],
+    fail: null },
+];
+const TOKENS = [["Renekton", 22, 30, "us"], ["Wukong", 50, 60, "us"], ["Taliyah", 47, 52, "us"], ["Ezreal", 72, 78, "us"], ["Rakan", 70, 74, "us"],
+  ["Rumble", 26, 20, "them"], ["Xin Zhao", 34, 34, "them"], ["Ahri", 55, 45, "them"], ["Jhin", 82, 70, "them"], ["Neeko", 80, 68, "them"]];
+const SPINE = [{ t: 360, a: "Take dragon", dwp: 0.094, n: 37 }, { t: 900, a: "Take dragon", dwp: 0.052, n: 69, now: true }, { t: 1500, a: "Take dragon", dwp: 0.029, n: 49 }, { t: 1680, a: "Take Baron", dwp: 0.061, n: 26 }, { t: 2040, a: "Take Baron", dwp: 0.018, n: 9 }];
+let pick = "dragon";
+
+TOKENS.forEach(([c, x, y, side]) => { const d = document.createElement("div"); d.className = `tok ${side}${side === "us" ? "" : " dim"}`; d.style.left = x + "%"; d.style.top = y + "%"; d.innerHTML = `<img alt="${c}" src="${ICONS?.[c] ?? ""}">`; $("map").appendChild(d); });
+$("mapimg").src = MAP ?? "";
+
+function arrows() {
+  const o = OPTIONS.find((x) => x.key === pick);
+  const jg = TOKENS.find((t) => t[0] === "Xin Zhao");
+  let s = `<defs>${["gold", "grey", "them"].map((c) => `<marker id="ah-${c}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--${c})"/></marker>`).join("")}</defs>`;
+  s += `<rect width="100" height="100" fill="var(--scrim)" opacity=".35"/>`;
+  for (const x of OPTIONS) {
+    const sel = x.key === pick, c = sel ? "gold" : "grey";
+    const [x1, y1] = x.from, [x2, y2] = x.to;
+    s += `<path d="M${x1},${y1} Q${(x1 + x2) / 2 + 4},${(y1 + y2) / 2 - 6} ${x2},${y2}" fill="none" stroke="var(--${c})" stroke-width="${sel ? 1.1 : .6}" ${sel ? "" : 'stroke-dasharray="2 1.5"'} marker-end="url(#ah-${c})" opacity="${sel ? 1 : .8}"/>`;
+    s += `<circle cx="${x2}" cy="${y2}" r="${sel ? 5.5 : 4}" fill="var(--panel)" fill-opacity=".85" stroke="var(--${c})" stroke-width="${sel ? .8 : .5}"/>`;
+    s += `<text x="${x2}" y="${y2 + 1.2}" text-anchor="middle" font-size="${sel ? 3.2 : 2.6}" font-weight="700" fill="var(--${sel ? "good" : "grey"})" font-family="JetBrains Mono, monospace">${sgn(x.dwp)}</text>`;
+    s += `<text x="${x2}" y="${y2 + (sel ? 8.5 : 7)}" text-anchor="middle" font-size="2.6" fill="var(--fg)">${x.label}</text>`;
+  }
+  const top = o.replies[0];
+  s += `<path d="M${jg[1]},${jg[2]} Q${(jg[1] + o.to[0]) / 2 - 8},${(jg[2] + o.to[1]) / 2} ${o.to[0] - 3},${o.to[1] - 3}" fill="none" stroke="var(--them)" stroke-width=".7" stroke-dasharray="1.5 1.2" marker-end="url(#ah-them)"/>`;
+  s += `<text x="${(jg[1] + o.to[0]) / 2 - 9}" y="${(jg[2] + o.to[1]) / 2 - 1}" font-size="2.6" fill="var(--them)" font-weight="600">${top.r} ${pct(top.p, 0)}</text>`;
+  $("arrows").innerHTML = s;
+}
+
+function cards() {
+  const lo = -0.03, hi = 0.11, X = (v) => ((v - lo) / (hi - lo)) * 100;
+  $("opts").innerHTML = OPTIONS.map((o, i) => {
+    const crosses = o.ci[0] <= 0;
+    return `<button type="button" class="opt ${o.key === pick ? "" : "grey"}" aria-pressed="${o.key === pick}" data-k="${o.key}">
+      <span class="ic">${o.icon}</span>
+      <span class="t"><b>${o.label}${i === 0 ? '<span class="tag best">best on average</span>' : ""}${crosses ? '<span class="tag maybe">could go either way</span>' : ""}</b>
+        <span class="dw" title="90% range ${sgn(o.ci[0])} to ${sgn(o.ci[1])}"><span class="axis"></span><span class="zero" style="left:${X(0)}%"></span><span class="rng" style="left:${X(o.ci[0])}%;width:${X(o.ci[1]) - X(o.ci[0])}%"></span><span class="pt" style="left:${X(o.dwp)}%"></span></span>
+        <span class="meta">pros in this spot chose it ${pct(o.share, 0)} · range ${sgn(o.ci[0])} to ${sgn(o.ci[1])} <span class="n${o.n < 10 ? " low" : ""}">n ${o.n}</span></span></span>
+      <span class="v pos"><b class="num">${sgn(o.dwp)}</b><small class="meta">win chance</small></span></button>`;
+  }).join("");
+  document.querySelectorAll(".opt").forEach((b) => {
+    b.addEventListener("click", () => { pick = b.dataset.k; draw(); });
+    b.addEventListener("mouseenter", () => { const p = pick; pick = b.dataset.k; arrows(); pick = p; });
+    b.addEventListener("mouseleave", () => arrows());
+  });
+}
+
+function fork() {
+  const o = OPTIONS.find((x) => x.key === pick), after = START + o.dwp;
+  $("forkTitle").textContent = `Their likely answer to "${o.label}"`;
+  const y0 = 85, ys = [30, 85, 140], x0 = 70, x1 = 210, x2 = 330;
+  let s = `<circle cx="${x0}" cy="${y0}" r="26" fill="var(--panel-2)" stroke="var(--gold)" stroke-width="2"/><text x="${x0}" y="${y0 - 2}" text-anchor="middle" font-size="16" font-weight="700" fill="var(--fg)" font-family="Barlow Condensed">${pct(after, 0)}</text><text x="${x0}" y="${y0 + 13}" text-anchor="middle" font-size="9" fill="var(--muted)">if it lands</text>`;
+  o.replies.forEach((r, i) => {
+    const w = 1 + r.p * 9, delta = r.wp - after;
+    s += `<path d="M${x0 + 26},${y0} C${x0 + 80},${y0} ${x1 - 70},${ys[i]} ${x1 - 8},${ys[i]}" fill="none" stroke="var(--them)" stroke-opacity=".7" stroke-width="${w}"/>`;
+    s += `<text x="${x1}" y="${ys[i] - 4}" font-size="12" font-weight="600" fill="var(--fg)">${r.r}</text><text x="${x1}" y="${ys[i] + 11}" font-size="10" fill="var(--muted)">${pct(r.p, 0)} of the time · n ${r.n}</text>`;
+    s += `<text x="${x2 + 60}" y="${ys[i] + 4}" text-anchor="end" font-size="18" font-weight="700" fill="var(--${delta >= 0 ? "good" : "them"})" font-family="Barlow Condensed">${pct(r.wp, 0)}</text>`;
+  });
+  s += `<text x="${x2 + 60}" y="12" text-anchor="end" font-size="9" fill="var(--muted)">our win chance after</text>`;
+  $("fork").innerHTML = s;
+}
+
+function outs() {
+  const o = OPTIONS.find((x) => x.key === pick), after = START + o.dwp;
+  $("outs").innerHTML = `<div class="out ok"><span class="kicker">If it lands</span><b class="num">${pct(after)}</b><small>${sgn(o.dwp)} from ${pct(START)}</small></div>` +
+    (o.fail ? `<div class="out bad"><span class="kicker">If it fails</span><b class="num">${pct(o.fail.wp)}</b><small>"${o.fail.label}" scenario</small></div>`
+      : `<div class="out"><span class="kicker">If it fails</span><b class="num">–</b><small>no failure scenario for this move yet</small></div>`);
+  $("why").innerHTML = pick === "dragon"
+    ? `<b>Why dragon:</b> it adds the most win chance here (${sgn(o.dwp)}, range ${sgn(o.ci[0])} to ${sgn(o.ci[1])}), and ${pct(o.share, 0)} of pro teams in this spot took it. <span class="n">n ${o.n}</span>`
+    : `<b>${o.label}:</b> ${sgn(o.dwp)} on average, but its range reaches below zero, so it could go either way. ${pct(o.share, 0)} of pro teams in this spot chose it. <span class="n">n ${o.n}</span>`;
+  $("wpDot").style.left = (after * 100) + "%";
+  $("wpText").textContent = `${pct(after)} if ${o.label.toLowerCase()} lands · was ${pct(START)}`;
+  $("back").hidden = pick === "dragon";
+  $("bannerTitle").textContent = pick === "dragon" ? "Three ways to play the next 3 minutes" : `Previewing: ${o.label}`;
+}
+
+function spine() {
+  const X = (t) => 30 + (t / 2100) * 940;
+  let s = `<line x1="30" x2="970" y1="44" y2="44" stroke="var(--line)" stroke-width="2"/>`;
+  [0, 600, 1200, 1800].forEach((t) => { s += `<text x="${X(t)}" y="84" font-size="11" fill="var(--muted)" font-family="JetBrains Mono, monospace">${t / 60}:00</text>`; });
+  SPINE.forEach((d, i) => {
+    const r = 6 + d.dwp * 120, cx = X(d.t);
+    s += `<g class="sp" data-i="${i}" style="cursor:pointer"><path d="M${cx},${44 - r} L${cx + r},44 L${cx},${44 + r} L${cx - r},44 Z" fill="${d.now ? "var(--gold)" : "var(--panel-2)"}" stroke="var(--gold)" stroke-width="2"/>
+      <text x="${cx}" y="${44 - r - 6}" text-anchor="middle" font-size="11" fill="var(--fg)">${d.a} ${sgn(d.dwp)}</text></g>`;
+  });
+  $("spine").innerHTML = s;
+  document.querySelectorAll(".sp").forEach((g) => {
+    g.addEventListener("mousemove", (e) => { const d = SPINE[+g.dataset.i]; const p = $("pop"); p.hidden = false; p.innerHTML = `<b>${Math.floor(d.t / 60)}:00 · ${d.a}</b><br>${sgn(d.dwp)} win chance · <span class="n${d.n < 10 ? " low" : ""}">n ${d.n}</span><br><span style="color:var(--muted)">Click to jump to this decision</span>`; p.style.left = Math.min(innerWidth - 270, e.clientX + 14) + "px"; p.style.top = (e.clientY + 14) + "px"; });
+    g.addEventListener("mouseleave", () => { $("pop").hidden = true; });
+  });
+}
+
+function draw() { arrows(); cards(); fork(); outs(); }
+$("back").addEventListener("click", () => { pick = "dragon"; draw(); });
+let k = 30; setInterval(() => { k = (k + 1) % 113; $("ringArc").setAttribute("stroke-dashoffset", String(k)); }, 120);
+draw(); spine();
+</script>

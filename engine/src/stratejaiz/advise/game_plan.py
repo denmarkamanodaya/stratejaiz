@@ -14,7 +14,7 @@ from typing import Any
 
 import polars as pl
 
-from stratejaiz.advise.context import AdviceError, Context
+from stratejaiz.advise.context import AdviceError, Context, cache_key, memo
 from stratejaiz.advise.draft_analysis import THEIR_COMFORT_EDGE
 from stratejaiz.advise.dragons import top_drop
 from stratejaiz.advise.fights import plan_facts
@@ -549,6 +549,29 @@ def game_plan(
     scenario: str = "plan",
 ) -> dict[str, Any]:
     """The whole game sheet for one matchup under one what-if scenario."""
+    key = cache_key(
+        "game_plan", our_team, their_team, ours, theirs, side, game_number, series_picks, scenario
+    )
+    return memo(
+        ctx,
+        key,
+        lambda: _game_plan(
+            ctx, our_team, their_team, ours, theirs, side, game_number, series_picks, scenario
+        ),
+    )
+
+
+def _game_plan(
+    ctx: Context,
+    our_team: str,
+    their_team: str,
+    ours: list[dict[str, str]],
+    theirs: list[dict[str, str]],
+    side: str,
+    game_number: int,
+    series_picks: list[list[str]] | None,
+    scenario: str,
+) -> dict[str, Any]:
     scen = scenario_of(scenario)
     prep = match_prep(ctx, our_team, their_team, ours, theirs, side, game_number, series_picks)
     their_roster = {r: p["player_id"] for r, p in roster(ctx, their_team).items() if p}

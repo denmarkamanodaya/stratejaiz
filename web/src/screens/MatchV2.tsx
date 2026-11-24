@@ -1,10 +1,12 @@
 // Match V2 (D-126, approved mock docs/design/match-v2-mock.html): a clean scouting flow. Pick two
 // teams (and a patch, default all data), Analyze, then the report: overall team score, quick
 // insights with the "also in the data" checklist, and who they play with stats and builds.
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { ComfortChips } from "../components/draft/TheirComfort";
 import type { SetupState } from "../components/Setup";
 import { Portrait } from "../components/Icons";
 import { BuildLabDrawer, PickBuild, type LabTarget } from "../components/match/BuildLab";
+import { ChangeTiles, GameShape, MirrorScore, ThesisBlock } from "../components/match/StoryUpgrades";
 import { EvidenceDrawer } from "../components/story/EvidenceDrawer";
 import { InsightCard } from "../components/story/InsightStory";
 import { N } from "../components/ui/N";
@@ -20,7 +22,7 @@ type Org = S["OrgOut"];
 interface Team { id: string; name: string; games: number }
 interface Report {
   key: string; patch: string | null; their: string; ourLineup: Lineup; theirLineup: Lineup; bestLineup: Lineup; book: Book; org: Org;
-  score: Scorecard; insights: InsightsOut; heroes: InsightsOut; duels: Duels; builds: Map<string, Build>;
+  score: Scorecard; ourScore: Scorecard; usName: string; changes: S["ChangesOut"] | null; pools: S["DraftBoardOut"]["their_pools"] | null; insights: InsightsOut; heroes: InsightsOut; duels: Duels; builds: Map<string, Build>;
 }
 
 /** Patches newest first, compared as numbers ("16.17" after "16.9"). */
@@ -122,12 +124,16 @@ export function MatchV2Screen({ meta, setup, onSetup }: { meta: Meta; setup: Set
       // Our lineup only makes the request valid, so it always uses all patches. Theirs follows the
       // patch; a role with no champion on that patch falls back to their all-patch pick (flagged).
       // "Who they play" = what they pick most (D-131); the usage-score pick is shown as their best record.
-      const [ourLineup, theirPatch, theirAll, book, org, score, bestPatch, bestAll] = await Promise.all([
+      const [ourLineup, theirPatch, theirAll, book, org, score, bestPatch, bestAll, ourScore] = await Promise.all([
         api.lineup(us.id, null, [], c.signal, "played"), p ? api.lineup(them.id, p, [], c.signal, "played") : Promise.resolve(null),
         api.lineup(them.id, null, [], c.signal, "played"), api.playbook(them.id, p, c.signal),
         api.org(them.id, p, c.signal), api.teamScorecard(them.id, c.signal),
         p ? api.lineup(them.id, p, [], c.signal) : Promise.resolve(null), api.lineup(them.id, null, [], c.signal),
+        api.teamScorecard(us.id, c.signal),
       ]);
+      const changes = await api.teamChanges(them.id, c.signal).catch(() => null);
+      // Comfort picks per player (D-138): the draft board's pools for these two teams.
+      const board = await api.draftBoard({ our_team: us.id, their_team: them.id, side: setup.side, game_number: 1, series_picks: [] }, c.signal).catch(() => null);
       const bestLineup = bestPatch && bestPatch.rows.some((r) => r.champion) ? bestPatch : bestAll;
       const theirLineup: Lineup = { ...theirAll, patch: p, rows: ROLES.map((role) => {
         const onPatch = theirPatch?.rows.find((r) => r.role === role && r.champion);
@@ -147,7 +153,7 @@ export function MatchV2Screen({ meta, setup, onSetup }: { meta: Meta; setup: Set
         api.players({ ...body, scope: "all" }, c.signal),
         api.builds({ picks: theirs.map((t) => ({ champion: t.champion, role: t.role })) }, c.signal),
       ]);
-      const done: Report = { key: `${us.id}|${them.id}|${patch}`, patch: p, their: them.id, ourLineup, theirLineup, bestLineup, book, org, score, insights, heroes, duels,
+      const done: Report = { key: `${us.id}|${them.id}|${patch}`, patch: p, their: them.id, ourLineup, theirLineup, bestLineup, book, org, score, ourScore, usName: us.name, changes, pools: board?.their_pools ?? null, insights, heroes, duels,
         builds: new Map(builds.builds.map((b) => [`${b.role}:${b.champion}`, b])) };
       lastScout = { report: done, usText, themText, patch };
       setReport(done);
@@ -169,7 +175,7 @@ export function MatchV2Screen({ meta, setup, onSetup }: { meta: Meta; setup: Set
     : changed ? <span className="v2-hint">Changed · Re-analyze</span>
     : report && !busy ? (
       <nav className="v2-toc" aria-label="Report sections">
-        <a href="#v2-score">Overall score</a><a href="#v2-quick">Quick insights</a><a href="#v2-roster">Who they play</a>
+        <a href="#v2-score">Overall score</a><a href="#v2-story">Story</a><a href="#v2-quick">Quick insights</a><a href="#v2-roster">Who they play</a>
       </nav>
     ) : null;
 
@@ -235,7 +241,8 @@ function ReportView({ report, pick, theirName, onOpen, onLab, onMatch }: {
   report: Report; pick: React.ReactNode; theirName: string;
   onOpen: (i: Insight) => void; onLab: (t: LabTarget) => void; onMatch: () => void;
 }) {
-  const { score, duels, book, org, theirLineup, ourLineup, bestLineup, builds, patch } = report;
+  const { score, ourScore, usName, duels, book, org, theirLineup, ourLineup, bestLineup, builds, patch } = report;
+  const openCard = (id: string) => { const c = [...report.insights.story, ...report.insights.quiet].find((x) => x.id === id); if (c) onOpen(c); };
   const [tab, setTab] = useState<"gameplay" | "heroes">("gameplay");
   const insights = tab === "heroes" ? report.heroes : report.insights;
   const scope = patch ? `Patch ${patch}` : "All data";
@@ -271,6 +278,18 @@ function ReportView({ report, pick, theirName, onOpen, onLab, onMatch }: {
         </div>
       </section>
 
+      <section className="v2-sec" id="v2-story">
+        <h3 className="v2-h3">The story of {theirName}<span className="v2-scope">All patches</span></h3>
+        <ThesisBlock thesis={report.insights.thesis} onCard={openCard} />
+        <div className="v2-duo">
+          <div className="v2-duo-c"><span className="kicker">Game shape · how their games usually go</span>
+            <GameShape ours={ourScore} theirs={score} usName={usName} themName={theirName} /></div>
+          <div className="v2-duo-c"><span className="kicker">Us against them · area by area</span>
+            <MirrorScore ours={ourScore} theirs={score} usName={usName} themName={theirName} /></div>
+        </div>
+        <ChangeTiles data={report.changes} />
+      </section>
+
       <section className="v2-sec" id="v2-quick">
         <h3 className="v2-h3">Quick insights{allNote && <span className="v2-scope">All patches</span>}</h3>
         <div className="mo-tabs" role="tablist" aria-label="Insight type">
@@ -284,7 +303,7 @@ function ReportView({ report, pick, theirName, onOpen, onLab, onMatch }: {
             <ul className="v2-checks">
               {checks.map((q) => (
                 <li key={q.id}><span className="v2-ck" aria-hidden="true">✓</span>
-                  <button type="button" className="v2-q" onClick={() => onOpen(q)}>{q.headline} {q.n != null && <N n={q.n} lowData={q.low_data} />}</button></li>
+                  <button type="button" className="v2-q" onClick={() => onOpen(q)}>{q.headline} {q.n != null && <N n={q.n} lowData={q.low_data} />}{q.certainty === "maybe" && <span className="cert maybe">maybe</span>}</button></li>
               ))}
             </ul>
             {insights.quiet.length > QUICK_CHECKS && (
@@ -305,8 +324,10 @@ function ReportView({ report, pick, theirName, onOpen, onLab, onMatch }: {
             const d = duels.duels.find((x) => x.role === role)?.theirs;
             const player = d?.player ?? players.get(role)?.player ?? "—";
             const ours = ourLineup.rows.find((r) => r.role === role)?.champion ?? null;
+            const pool = report.pools?.[role];
             return (
-              <div key={role} className="v2-rrow" role="row">
+              <Fragment key={role}>
+              <div className="v2-rrow" role="row">
                 <RoleIcon role={role} />
                 {champ ? <Portrait name={champ} side="them" size={46} /> : <span />}
                 <span className="v2-who"><b>{player}</b><small>{champ ?? "No champion with enough games"}</small>
@@ -317,11 +338,15 @@ function ReportView({ report, pick, theirName, onOpen, onLab, onMatch }: {
                 <span className="v2-build">{champ ? <PickBuild build={builds.get(`${role}:${champ}`)} /> : null}</span>
                 {champ ? <button type="button" className="iconbtn" onClick={() => onLab({ champion: champ, role, vs: ours })}>Build lab</button> : <span />}
               </div>
+              {pool && pool.comfort.length > 0 && (
+                <div className="v2-comfort" role="row"><span className="kicker">Comfort · {pool.player}</span><ComfortChips comfort={pool.comfort} limit={5} /></div>
+              )}
+              </Fragment>
             );
           })}
         </div>
         <p className="v2-legend">
-          Champion: the one they pick most in that role (best record shown when another champion has a better record). Record: their wins on it{patch ? ` on patch ${patch}` : ""}. Stats: each player against the average pro in that role
+          Comfort: their player's most-played champions, games · win rate. Champion: the one they pick most in that role (best record shown when another champion has a better record). Record: their wins on it{patch ? ` on patch ${patch}` : ""}. Stats: each player against the average pro in that role
           (green = better for them; fewer deaths counts as better). Build: the most common core path and boots, with the pro median time of the
           first item. Overall score: a percentile against every team with 10+ games, averaged over the five areas; it describes how they have
           played (form), not a prediction. Every number shows n; under 10 games is flagged.{patch ? " The score, insights, stats and builds use all patches." : ""}

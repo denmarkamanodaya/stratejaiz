@@ -13,3 +13,10 @@ export const ACTION_LABEL: Record<string, string> = {
   tower_top: "Plates / tower top", tower_mid: "Plates / tower mid", tower_bot: "Plates / tower bot",
   reset_farm: "Reset and farm", skirmish: "Win a skirmish",
 };
+
+/** The same moves as their reply (D-140): "they ..." wording for the decision fork. */
+export const REPLY_LABEL: Record<string, string> = {
+  dragon: "Go for dragon", baron: "Go for Baron", herald: "Take Rift Herald", grubs: "Take void grubs",
+  tower_top: "Push top", tower_mid: "Push mid", tower_bot: "Push bot",
+  reset_farm: "Reset and farm", skirmish: "Look for a fight",
+};

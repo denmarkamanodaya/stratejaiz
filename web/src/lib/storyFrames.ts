@@ -83,12 +83,18 @@ export function positionsAt(f: StoryFrames, t: number, ourSide: Side, g: MapGeom
       const [, start, hold] = PHASE_KEYS[i]!;
       if (t >= start) { from = PHASE_KEYS[i]!; to = t > hold && i + 1 < PHASE_KEYS.length ? PHASE_KEYS[i + 1]! : PHASE_KEYS[i]!; }
     }
-    const za = zoneOf(pl, from[0]), zb = zoneOf(pl, to[0]);
-    const pa = za ? zonePoint(za.zone, side, g) : g.bases[side];
-    const pb = zb ? zonePoint(zb.zone, side, g) : pa;
+    // The usual fight spot of each phase (D-137, already on this team's side); the side-free zone
+    // is the fallback when a champion has no spot data for that phase.
+    const at = (phase: string): { p: Pt; share: number; lowData: boolean } => {
+      const s = (pl.spots ?? []).find((x) => x.phase === phase);
+      if (s) return { p: [s.x, s.y], share: s.share, lowData: s.low_data };
+      const z = zoneOf(pl, phase);
+      return z ? { p: zonePoint(z.zone, side, g), share: z.share, lowData: z.low_data } : { p: g.bases[side], share: 0, lowData: true };
+    };
+    const a = at(from[0]), b = at(to[0]);
     const k = to === from ? 0 : ease(Math.min(1, (t - from[2]) / (to[1] - from[2])));
-    const z = k < 0.5 ? za : zb;
-    return { key: `${pl.team}:${pl.role}`, team: pl.team, role: pl.role, p: [lerp(pa[0], pb[0], k), lerp(pa[1], pb[1], k)] as Pt, share: z?.share ?? 0, lowData: z?.low_data ?? true };
+    const z = k < 0.5 ? a : b;
+    return { key: `${pl.team}:${pl.role}`, team: pl.team, role: pl.role, p: [lerp(a.p[0], b.p[0], k), lerp(a.p[1], b.p[1], k)] as Pt, share: z.share, lowData: z.lowData };
   });
   // Fan out champions that land near each other: a small circle per cluster, team-ordered.
   const out = new Map<string, { p: Pt; share: number; lowData: boolean }>();

@@ -11,7 +11,7 @@ import math
 
 import polars as pl
 
-from stratejaiz.model.zones import zone_expr
+from stratejaiz.model.zones import MAP_MAX, zone_expr
 from stratejaiz.stats.core import hist_quantiles, low_data, to_bin, weighted
 from stratejaiz.stats.inputs import Silver, phase_of, players, zone_of_kill
 
@@ -81,6 +81,42 @@ def heatmaps_suff(s: Silver) -> pl.DataFrame:
             ).len("n")
         )
     return pl.concat(out)
+
+
+def mirror_to_blue(x: pl.Expr, y: pl.Expr) -> tuple[pl.Expr, pl.Expr]:
+    """Red-side spot seen from blue: (x, y) -> (MAP_MAX - y, MAP_MAX - x). It swaps the bases and
+    keeps every lane its own (top stays top), so red and blue habits can be pooled (D-137)."""
+    return MAP_MAX - y, MAP_MAX - x
+
+
+def fight_spots_suff(s: Silver) -> pl.DataFrame:
+    """Kills and deaths per champion x role x phase x hex, seen from blue: red-side events are
+    mirrored first, so a champion's usual fight spots keep their side (unlike `heatmaps`)."""
+    k = zone_of_kill(s).filter(pl.col("x").is_not_null())
+    out = []
+    for who in ("killer", "victim"):
+        red = pl.col(f"{who}_side") == "red"
+        mx, my = mirror_to_blue(pl.col("x"), pl.col("y"))
+        e = k.with_columns(
+            bx=pl.when(red).then(mx).otherwise(pl.col("x")),
+            by=pl.when(red).then(my).otherwise(pl.col("y")),
+        )
+        q, r = hex_cell(pl.col("bx"), pl.col("by"))
+        out.append(
+            e.with_columns(q=q, r=r, phase=phase_of(pl.col("clock_s")))
+            .group_by(
+                "patch",
+                pl.col(f"{who}_champion").alias("champion"),
+                pl.col(f"{who}_role").alias("role"),
+                "phase",
+                pl.lit("fight").alias("kind"),
+                "q",
+                "r",
+            )
+            .len("n")
+        )
+    keys = ["patch", "champion", "role", "phase", "kind", "q", "r"]
+    return pl.concat(out).group_by(keys).agg(pl.col("n").sum())
 
 
 def heatmaps_final(suff: pl.DataFrame, weights: pl.DataFrame) -> pl.DataFrame:

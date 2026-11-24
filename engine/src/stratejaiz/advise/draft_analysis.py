@@ -11,12 +11,12 @@ from typing import Any
 
 import polars as pl
 
-from stratejaiz.advise.context import ROLES, AdviceError, Context
+from stratejaiz.advise.context import ROLES, AdviceError, Context, cache_key, memo
 from stratejaiz.advise.lane_estimate import estimate
 from stratejaiz.advise.lanes import counter_picks
 from stratejaiz.advise.orgs import org_report
 from stratejaiz.advise.scout import roster
-from stratejaiz.advise.state import state_vector
+from stratejaiz.advise.state import start_wp
 from stratejaiz.advise.team_champions import team_records
 from stratejaiz.advise.usage import top_by_role
 from stratejaiz.settings import Settings
@@ -56,6 +56,10 @@ def _build_path(ctx: Context, champion: str, role: str) -> dict[str, Any] | None
 def _usual_picks(ctx: Context, team_id: str, patch: str | None) -> list[dict[str, Any]]:
     """Per role: the window's main player and the team's top champions there by usage score, with
     items."""
+    return memo(ctx, cache_key("usual_picks", team_id, patch), lambda: _usual(ctx, team_id, patch))
+
+
+def _usual(ctx: Context, team_id: str, patch: str | None) -> list[dict[str, Any]]:
     ranked = top_by_role(ctx, team_id, patch, TOP_PER_ROLE)  # by usage score (D-108)
     records = {
         r["champion"]: r
@@ -96,6 +100,30 @@ def _usual_picks(ctx: Context, team_id: str, patch: str | None) -> list[dict[str
             }
         )
     return out
+
+
+def _styles(ctx: Context, team_id: str) -> dict[str, Any]:
+    """Fast-start and slow-start game summaries (D-139, `team_styles`, all patches)."""
+    rows = ctx.table("team_styles").filter(pl.col("team_id") == team_id).sort("style").to_dicts()
+    styles = [
+        {
+            "style": r["style"],
+            "games": int(r["games"]),
+            "win_rate": _num(r["wins"] / r["games"]) if r["games"] else None,
+            "gd15": _num(r["gd15"], 0),
+            "first_dragon": _num(r["first_dragon"]),
+            "first_herald": _num(r["first_herald"]),
+            "first_grub": _num(r["first_grub"]),
+            "first_tower": _num(r["first_tower"]),
+            "avg_duration_s": _num(r["avg_duration_s"], 0),
+            "kills10": _num(r["kills10"], 2),
+            "n": int(r["games"]),
+            "low_data": bool(r["low_data"]),
+        }
+        for r in rows
+    ]
+    cut = float(rows[0]["kills10_cut"]) if rows else None
+    return {"styles": styles, "kills10_cut": cut}
 
 
 def _plays(ctx: Context, team_id: str) -> list[dict[str, Any]]:
@@ -184,6 +212,7 @@ def playbook(ctx: Context, team_id: str, patch: str | None = None) -> dict[str, 
         "form": org["record"],
         "roles": _usual_picks(ctx, team_id, patch),
         "plays": _plays(ctx, team_id),
+        **_styles(ctx, team_id),
         "signature_picks": org["signature_picks"][:5],
         "bans": org["bans"],
     }
@@ -269,6 +298,34 @@ def draft_score(
 ) -> dict[str, Any]:
     """Live score of the current (possibly partial) draft. `settings` previews unsaved values;
     `answers=False` skips the per-role best answers (the win chance does not use them)."""
+    if settings is None:
+        key = cache_key(
+            "draft_score", our_team, their_team, side, ours, theirs, series_picks, patch, answers
+        )
+        return memo(
+            ctx,
+            key,
+            lambda: _draft_score(
+                ctx, our_team, their_team, side, ours, theirs, series_picks, patch, None, answers
+            ),
+        )
+    return _draft_score(
+        ctx, our_team, their_team, side, ours, theirs, series_picks, patch, settings, answers
+    )
+
+
+def _draft_score(
+    ctx: Context,
+    our_team: str,
+    their_team: str,
+    side: str,
+    ours: list[dict[str, str]],
+    theirs: list[dict[str, str]],
+    series_picks: list[list[str]],
+    patch: str | None,
+    settings: Settings | None,
+    answers: bool,
+) -> dict[str, Any]:
     ctx.check_team(our_team)
     ctx.check_team(their_team)
     for p in [*ours, *theirs]:
@@ -294,7 +351,7 @@ def draft_score(
         if r["champions"]
     }
 
-    start_wp = float(ctx.engine.m1.predict(state_vector(0, side).reshape(1, -1))[0])
+    start = start_wp(ctx, side)
     rows, lane_wins = [], []
     shown = 0
     covered = 0
@@ -379,8 +436,8 @@ def draft_score(
     )
     return {
         "overall": {
-            "win_chance": round(start_wp + lane_edge, 4),
-            "start_wp": round(start_wp, 4),
+            "win_chance": round(start + lane_edge, 4),
+            "start_wp": round(start, 4),
             "lane_edge": round(lane_edge, 4),
             "n_lanes": len(lane_wins),
             "n_lanes_shown": shown,

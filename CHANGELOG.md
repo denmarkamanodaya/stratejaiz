@@ -3,6 +3,36 @@
 All numbers in stratejaiz come from the engine and show their sample size (n). Decision numbers
 (D-N) refer to [`MEMORY.md`](MEMORY.md).
 
+## v2.1.0 — 2026-11-24
+
+### Story upgrades (D-134 to D-137)
+
+- **Opponent thesis:** one sentence and three phase chapters at the top of the Match V2 report,
+  each chapter opening the card it came from.
+- **Game shape:** both teams' average gold lead at 10, 15, 20 and 25 minutes, with where the lines
+  cross.
+- **Mirror scorecard:** our area percentiles against theirs, with the edge per area.
+- **Visible certainty:** a 95% range on every share, win rate and per-game count; findings marked
+  clear or maybe after a false-discovery check; clear findings rank first.
+- **What changed:** their latest patches against earlier ones, and new picks in their pool.
+- **Win paths:** three routes to a win on the Game story page, with the win chance once each lands.
+- **Data receipt:** games, patch span and last game on every scouting card.
+- **Play the plan:** champions now sit at their usual fight spots on their own side; power is the
+  trained win model's chance from the expected gold gap.
+- **Match V2:** comfort picks per player in Who they play; an explainer on What changed; Open game
+  plan moved into the chance panel; the game plan's scrubber appears only during Play the plan.
+- **Decision moments in Play the plan:** each decision pauses with its top options on the map and as
+  cards (win-chance change with its range, how often pros chose it), their likely answers as a fork,
+  what happens if the move lands or fails, and a decision timeline to jump between them.
+- **Play the plan reads the outcome first:** the main bar is the plan's win chance; draft gold
+  scaling is a labelled line under it; a verdict at 35:00; map as tall as the rails, captions and
+  the scrubber under the stage.
+- **Draft playbook:** opens first, drops the record tiles, groups the game plays, and adds Fast start
+  and Slow start tabs: how their games go when they get 2+ kills by 10:00 or not.
+- **Match (old)** is being retired and is no longer reachable from the rail.
+- **Faster engine:** the draft coach answers in about 45 ms (was about 430 ms); a new game plan
+  takes about 0.8 s (was 1.6 s) and repeats in milliseconds.
+
 ## v2.0.1 — 2026-11-24
 
 ### Play the plan v2 (D-133)

@@ -132,14 +132,24 @@ def zone_of_kill(s: Silver) -> pl.DataFrame:
     )
 
 
+PHASE_CUTS = ((360, "0-6"), (840, "6-14"), (1200, "14-20"))  # end second (exclusive), label
+LAST_PHASE = "20+"
+
+
 def phase_of(clock: pl.Expr) -> pl.Expr:
     """Game phase label used by heatmaps and safe lines: 0-6, 6-14, 14-20, 20+ minutes."""
+    (e1, l1), (e2, l2), (e3, l3) = PHASE_CUTS
     return (
-        pl.when(clock < 360)
-        .then(pl.lit("0-6"))
-        .when(clock < 840)
-        .then(pl.lit("6-14"))
-        .when(clock < 1200)
-        .then(pl.lit("14-20"))
-        .otherwise(pl.lit("20+"))
+        pl.when(clock < e1)
+        .then(pl.lit(l1))
+        .when(clock < e2)
+        .then(pl.lit(l2))
+        .when(clock < e3)
+        .then(pl.lit(l3))
+        .otherwise(pl.lit(LAST_PHASE))
     )
+
+
+def phase_label(clock_s: float) -> str:
+    """`phase_of` for one clock, without building a query (same cut points)."""
+    return next((label for end, label in PHASE_CUTS if clock_s < end), LAST_PHASE)

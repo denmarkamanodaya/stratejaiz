@@ -429,6 +429,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/match/win-paths": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Match Win Paths */
+        post: operations["match_win_paths_v1_match_win_paths_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/meta": {
         parameters: {
             query?: never;
@@ -577,6 +594,23 @@ export interface paths {
         put?: never;
         /** State Advise */
         post: operations["state_advise_v1_state_advise_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/teams/{team_id}/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Team Changes */
+        get: operations["team_changes_v1_teams__team_id__changes_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -822,6 +856,47 @@ export interface components {
             patch: string | null;
             /** Rows */
             rows: components["schemas"]["TeamChampionRow"][];
+        };
+        /** ChangeItem */
+        ChangeItem: {
+            /** Before */
+            before: number;
+            /**
+             * Certainty
+             * @enum {string}
+             */
+            certainty: "clear" | "maybe";
+            /** Ci High */
+            ci_high: number;
+            /** Ci Low */
+            ci_low: number;
+            /** Delta */
+            delta: number;
+            /** Kind */
+            kind: string;
+            /** Label */
+            label: string;
+            /** Low Data */
+            low_data: boolean;
+            /** N Before */
+            n_before: number;
+            /** N Recent */
+            n_recent: number;
+            /** Recent */
+            recent: number;
+            /** Series */
+            series: components["schemas"]["SeriesPoint"][];
+        };
+        /** ChangesOut */
+        ChangesOut: {
+            /** Before */
+            before: string | null;
+            /** Items */
+            items: components["schemas"]["ChangeItem"][];
+            /** New Picks */
+            new_picks?: components["schemas"]["NewPick"][];
+            /** Recent */
+            recent: string | null;
         };
         /** CoachAnswer */
         CoachAnswer: {
@@ -1259,13 +1334,21 @@ export interface components {
             big: string;
             /** Category */
             category: string;
+            /** Certainty */
+            certainty?: ("clear" | "maybe") | null;
             /** Champion */
             champion: string | null;
+            /** Ci High */
+            ci_high?: number | null;
+            /** Ci Low */
+            ci_low?: number | null;
             /** Confidence */
             confidence: number;
             /** Effect */
             effect: number;
             evidence: components["schemas"]["Evidence"];
+            /** Facts */
+            facts?: string[];
             /** Headline */
             headline: string;
             /** Id */
@@ -1276,6 +1359,8 @@ export interface components {
             low_data: boolean;
             /** N */
             n: number | null;
+            /** Phase */
+            phase?: string | null;
             /** Score */
             score: number;
             /** Them */
@@ -1545,10 +1630,18 @@ export interface components {
             cols: string[];
             /** Method */
             method: string;
+            receipt?: components["schemas"]["Receipt"] | null;
             /** Rows */
             rows: string[][];
             /** Title */
             title: string;
+        };
+        /** FailOutcome */
+        FailOutcome: {
+            /** Label */
+            label: string;
+            /** Wp */
+            wp: number;
         };
         /** FightHex */
         FightHex: {
@@ -1829,13 +1922,21 @@ export interface components {
             big: string;
             /** Category */
             category: string;
+            /** Certainty */
+            certainty?: ("clear" | "maybe") | null;
             /** Champion */
             champion?: string | null;
+            /** Ci High */
+            ci_high?: number | null;
+            /** Ci Low */
+            ci_low?: number | null;
             /** Confidence */
             confidence: number;
             /** Effect */
             effect: number;
             evidence: components["schemas"]["Evidence"];
+            /** Facts */
+            facts?: string[];
             /** Headline */
             headline: string;
             /** Id */
@@ -1846,6 +1947,8 @@ export interface components {
             low_data: boolean;
             /** N */
             n: number | null;
+            /** Phase */
+            phase?: string | null;
             /** Score */
             score: number;
             /**
@@ -1871,6 +1974,7 @@ export interface components {
             scope: "opponent" | "plan" | "heroes";
             /** Story */
             story: components["schemas"]["Insight"][];
+            thesis?: components["schemas"]["Thesis"] | null;
         };
         /**
          * InsightsRequest
@@ -2359,6 +2463,22 @@ export interface components {
             /** To */
             to: number;
         };
+        /** NewPick */
+        NewPick: {
+            /** Champion */
+            champion: string;
+            /** Low Data */
+            low_data: boolean;
+            /** Picks */
+            picks: number;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "top" | "jungle" | "mid" | "bot" | "support";
+            /** Role Games */
+            role_games: number;
+        };
         /** NextItem */
         NextItem: {
             /** Item */
@@ -2400,8 +2520,11 @@ export interface components {
             ci90: number[];
             /** Dwp */
             dwp: number;
+            fail?: components["schemas"]["FailOutcome"] | null;
             /** N */
             n: number;
+            /** Replies */
+            replies?: components["schemas"]["ReplyOutcome"][];
             /** Share Of Similar Teams */
             share_of_similar_teams: number;
             /** Wp After */
@@ -2745,6 +2868,11 @@ export interface components {
             /** Bans */
             bans: components["schemas"]["OrgChampion"][];
             form: components["schemas"]["OrgSummary"];
+            /**
+             * Kills10 Cut
+             * @description league median team kills at 10:00
+             */
+            kills10_cut?: number | null;
             /** Patch */
             patch: string | null;
             /** Patches */
@@ -2755,6 +2883,8 @@ export interface components {
             roles: components["schemas"]["RolePicks"][];
             /** Signature Picks */
             signature_picks: components["schemas"]["TeamChampionRow"][];
+            /** Styles */
+            styles?: components["schemas"]["StyleSummary"][];
             /** Team */
             team: string;
             /** Team Id */
@@ -2781,7 +2911,7 @@ export interface components {
             ours: components["schemas"]["TeamPower"];
             /**
              * Share
-             * @description our share of the two teams' power, 0-1
+             * @description our win chance from the expected gold gap at t (M1), 0-1
              */
             share: number;
             /** T */
@@ -2822,6 +2952,23 @@ export interface components {
             /** Scope */
             scope?: string | null;
         };
+        /**
+         * Receipt
+         * @description Where a card's numbers come from (D-135).
+         */
+        Receipt: {
+            /**
+             * Fresh
+             * @description some of these games fall in the two newest patches
+             */
+            fresh: boolean;
+            /** Games */
+            games: number;
+            /** Last Game */
+            last_game: string | null;
+            /** Patches */
+            patches: string;
+        };
         /** Reply */
         Reply: {
             /** Fallback */
@@ -2832,6 +2979,22 @@ export interface components {
             p: number;
             /** Reply */
             reply: string;
+        };
+        /** ReplyOutcome */
+        ReplyOutcome: {
+            /** Fallback */
+            fallback: boolean;
+            /** N */
+            n: number;
+            /** P */
+            p: number;
+            /** Reply */
+            reply: string;
+            /**
+             * Wp
+             * @description our win chance after this reply (M1 at its next state)
+             */
+            wp: number;
         };
         /** Risk */
         Risk: {
@@ -2871,6 +3034,17 @@ export interface components {
             theirs: string | null;
             /** Theirs Role Games */
             theirs_role_games: number | null;
+        };
+        /** RouteStep */
+        RouteStep: {
+            /** Action */
+            action: string;
+            /** Dwp */
+            dwp: number;
+            /** N */
+            n: number;
+            /** T */
+            t: number;
         };
         /** RunnerUp */
         RunnerUp: {
@@ -2956,6 +3130,13 @@ export interface components {
              * @description mean of the area percentiles (form, not a forecast)
              */
             overall: number | null;
+            /** Shape */
+            shape?: components["schemas"]["ShapePoint"][];
+            /**
+             * Shape N
+             * @default 0
+             */
+            shape_n: number;
             /** Team */
             team: string;
             /** Team Id */
@@ -2966,10 +3147,18 @@ export interface components {
             /** Team */
             team: string;
         };
+        /** SeriesPoint */
+        SeriesPoint: {
+            /** N */
+            n: number;
+            /** Patch */
+            patch: string;
+            /** Value */
+            value: number | null;
+        };
         /** SettingsIO */
         SettingsIO: {
             lane?: components["schemas"]["LaneSettingsIO"] | null;
-            story?: components["schemas"]["StorySettingsIO"] | null;
             usage: components["schemas"]["UsageSettingsIO"];
         };
         /** SettingsOut */
@@ -2978,6 +3167,16 @@ export interface components {
             defaults: components["schemas"]["SettingsIO"];
             /** Read Only */
             read_only: boolean;
+        };
+        /** ShapePoint */
+        ShapePoint: {
+            /**
+             * Gold Diff
+             * @description their average gold lead at this minute
+             */
+            gold_diff: number;
+            /** Minute */
+            minute: number;
         };
         /** SideCount */
         SideCount: {
@@ -3200,6 +3399,8 @@ export interface components {
             role: "top" | "jungle" | "mid" | "bot" | "support";
             /** Spikes */
             spikes: components["schemas"]["StorySpike"][];
+            /** Spots */
+            spots?: components["schemas"]["StorySpot"][];
             /**
              * Team
              * @enum {string}
@@ -3236,13 +3437,6 @@ export interface components {
             /** Reply */
             reply: string;
         };
-        /** StorySettingsIO */
-        StorySettingsIO: {
-            /** Power Level Weight */
-            power_level_weight: number;
-            /** Power Spike Weight */
-            power_spike_weight: number;
-        };
         /** StorySpike */
         StorySpike: {
             /** Label */
@@ -3257,6 +3451,24 @@ export interface components {
             t: number;
             /** Wp Bump */
             wp_bump: number | null;
+        };
+        /** StorySpot */
+        StorySpot: {
+            /** Low Data */
+            low_data: boolean;
+            /** N */
+            n: number;
+            /** Phase */
+            phase: string;
+            /**
+             * Share
+             * @description share of the phase's kills and deaths in the top hexes
+             */
+            share: number;
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
         };
         /** StoryZone */
         StoryZone: {
@@ -3292,6 +3504,39 @@ export interface components {
              * @enum {string}
              */
             side: "blue" | "red";
+        };
+        /**
+         * StyleSummary
+         * @description How their games go when they start fast or slow (D-139).
+         */
+        StyleSummary: {
+            /** Avg Duration S */
+            avg_duration_s: number | null;
+            /** First Dragon */
+            first_dragon: number | null;
+            /** First Grub */
+            first_grub: number | null;
+            /** First Herald */
+            first_herald: number | null;
+            /** First Tower */
+            first_tower: number | null;
+            /** Games */
+            games: number;
+            /** Gd15 */
+            gd15: number | null;
+            /** Kills10 */
+            kills10: number | null;
+            /** Low Data */
+            low_data: boolean;
+            /** N */
+            n: number;
+            /**
+             * Style
+             * @enum {string}
+             */
+            style: "fast" | "slow";
+            /** Win Rate */
+            win_rate: number | null;
         };
         /**
          * TeamChampionRow
@@ -3334,8 +3579,6 @@ export interface components {
             gold: number;
             /** Level */
             level: number;
-            /** Power */
-            power: number;
             /** Spikes */
             spikes: number;
         };
@@ -3406,6 +3649,43 @@ export interface components {
              * @enum {string}
              */
             role: "top" | "jungle" | "mid" | "bot" | "support";
+        };
+        /**
+         * Thesis
+         * @description One sentence and up to three chapters from the opponent cards (D-135).
+         */
+        Thesis: {
+            /** Chapters */
+            chapters: components["schemas"]["ThesisChapter"][];
+            /** Text */
+            text: string;
+        };
+        /** ThesisChapter */
+        ThesisChapter: {
+            /** Card Id */
+            card_id: string;
+            /** Certainty */
+            certainty?: ("clear" | "maybe") | null;
+            /** Headline */
+            headline: string;
+            /** Label */
+            label: string;
+            /** Low Data */
+            low_data: boolean;
+            /** N */
+            n: number | null;
+            /**
+             * Phase
+             * @enum {string}
+             */
+            phase: "laning" | "mid" | "late";
+            /** Title */
+            title: string;
+            /**
+             * Tone
+             * @enum {string}
+             */
+            tone: "us" | "them";
         };
         /** TimelineOut */
         TimelineOut: {
@@ -3707,6 +3987,13 @@ export interface components {
             weak: components["schemas"]["LaneReport"][];
             windows: components["schemas"]["PlanWindows"];
         };
+        /** WinPathsOut */
+        WinPathsOut: {
+            /** Best */
+            best: string;
+            /** Routes */
+            routes: components["schemas"]["WinRoute"][];
+        };
         /** WinPoint */
         WinPoint: {
             /** Basis */
@@ -3717,6 +4004,33 @@ export interface components {
             p: number;
             /** T */
             t: number;
+        };
+        /** WinRoute */
+        WinRoute: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** N */
+            n: number;
+            /** Overrides */
+            overrides: {
+                [key: string]: number;
+            };
+            /** Steps */
+            steps: components["schemas"]["RouteStep"][];
+            /** T */
+            t: number;
+            /**
+             * Wp
+             * @description win chance after the planner's best line from there
+             */
+            wp: number;
+            /**
+             * Wp Start
+             * @description win chance once the route lands (M1 at that state)
+             */
+            wp_start: number;
         };
     };
     responses: never;
@@ -4562,6 +4876,39 @@ export interface operations {
             };
         };
     };
+    match_win_paths_v1_match_win_paths_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MatchRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WinPathsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     meta_v1_meta_get: {
         parameters: {
             query?: never;
@@ -4847,6 +5194,37 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    team_changes_v1_teams__team_id__changes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangesOut"];
                 };
             };
             /** @description Validation Error */

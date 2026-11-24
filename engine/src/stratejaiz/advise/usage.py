@@ -13,7 +13,7 @@ from typing import Any
 
 import polars as pl
 
-from stratejaiz.advise.context import ROLES, Context
+from stratejaiz.advise.context import ROLES, Context, cache_key, memo
 from stratejaiz.advise.team_champions import _base_rates
 from stratejaiz.settings import UsageSettings
 
@@ -64,6 +64,16 @@ def scored(
     ctx: Context, team_id: str, patch: str | None, s: UsageSettings | None = None
 ) -> list[dict[str, Any]]:
     """All of the team's (role, champion) records with usage scores, best first."""
+    if s is None:
+        return memo(
+            ctx, cache_key("scored", team_id, patch), lambda: _scored(ctx, team_id, patch, None)
+        )
+    return _scored(ctx, team_id, patch, s)
+
+
+def _scored(
+    ctx: Context, team_id: str, patch: str | None, s: UsageSettings | None
+) -> list[dict[str, Any]]:
     settings = s or ctx.settings.usage
     out = []
     for r in role_scores(ctx, team_id, patch).to_dicts():

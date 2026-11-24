@@ -37,6 +37,7 @@ from stratejaiz.advise import (
     usage,
 )
 from stratejaiz.advise.bench import player_duels
+from stratejaiz.advise.changes import what_changed
 from stratejaiz.advise.context import ROLES, AdviceError, Context
 from stratejaiz.advise.draft_coach import draft_coach
 from stratejaiz.advise.draft_story import draft_story
@@ -49,6 +50,7 @@ from stratejaiz.advise.scorecard import scorecard
 from stratejaiz.advise.story_frames import story_frames
 from stratejaiz.advise.timeline import timeline_frames
 from stratejaiz.advise.vision import vision_report
+from stratejaiz.advise.win_paths import win_paths
 from stratejaiz.api import auth, exports
 from stratejaiz.api.schemas import (
     BuildsOut,
@@ -56,6 +58,7 @@ from stratejaiz.api.schemas import (
     ChampionLabOut,
     ChampionStatsOut,
     ChampionTeamsOut,
+    ChangesOut,
     CoachOut,
     CoachRequest,
     CounterRequest,
@@ -98,6 +101,7 @@ from stratejaiz.api.schemas import (
     TimelineOut,
     TimelineRequest,
     VisionOut,
+    WinPathsOut,
 )
 from stratejaiz.config import Config
 from stratejaiz.model.zones import MAP_GEOMETRY, ZONES
@@ -398,6 +402,15 @@ def create_app(
             body.series_picks,
             body.scenario,
         )
+
+    @app.post("/v1/match/win-paths", response_model=WinPathsOut)
+    def match_win_paths(body: MatchRequest) -> dict[str, Any]:
+        _check(ctx, body)
+        return win_paths(ctx, body.our_team, body.their_team, body.side)
+
+    @app.get("/v1/teams/{team_id}/changes", response_model=ChangesOut)
+    def team_changes(team_id: str) -> dict[str, Any]:
+        return what_changed(ctx, team_id)
 
     @app.post("/v1/match/story-frames", response_model=StoryFramesOut)
     def match_story_frames(body: MatchRequest) -> dict[str, Any]:

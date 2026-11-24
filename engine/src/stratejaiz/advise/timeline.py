@@ -16,7 +16,7 @@ import polars as pl
 from stratejaiz.advise.context import Context
 from stratejaiz.advise.state import even_states, state_vector
 from stratejaiz.planner.spikes import spike_windows
-from stratejaiz.stats.inputs import phase_of
+from stratejaiz.stats.inputs import phase_label
 
 STEP_S = 30
 END_S = 2100
@@ -128,7 +128,7 @@ class _PlayerTables:
 
 def phase_name(t: int) -> str:
     """Phase label for a clock (same cut points as the gold tables)."""
-    return pl.select(phase_of(pl.lit(t))).item()
+    return phase_label(t)
 
 
 def _enemy_jungle(

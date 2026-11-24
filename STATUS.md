@@ -26,19 +26,19 @@ by **Jan 11**. Rules summary: [`docs/05-rules-and-judging.md`](docs/05-rules-and
 
 **Next (2026-11-23, owner):** further owner-led refinements (the owner plans to revisit the score computation), then PA (Turnaround). AWS deploy waits on the owner's profile and `.env` secrets; JetBrains evidence still needs real Junie / AI Assistant tasks (D-99). Work through D-118 is pushed; Work through D-121 is pushed; D-122 (storytelling redesign) is built locally, not yet committed. Next from the audit: stage/recency filter; then PA.
 
-**2026-11-24 Play the plan v2 (D-133) pushed as v2.0.1; release notes in `CHANGELOG.md`** (D-124..D-132 in v2.0.0). 171 tests, e2e 43/43.
+**2026-11-24 Story upgrades (D-134..D-137) and Match V2 refinements with Match v1 retired from the rail (D-138) the draft playbook with fast/slow starts (D-139) decision moments in Play the plan (D-140) the plan-first win bar with the inline stage layout (D-141) and decisions on the timeline (D-142), pushed as v2.1.0.** 190 tests, e2e 46/46. Before that: Play the plan v2 (D-133) pushed as v2.0.1; release notes in `CHANGELOG.md`. (D-124..D-132 in v2.0.0). 171 tests, e2e 43/43.
 
-**2026-11-24 One pick board (D-130), not yet committed.** Strip and role board merged; turn-based pick cells with the role picker.
+**2026-11-24 One pick board (D-130), pushed as v2.1.0.** Strip and role board merged; turn-based pick cells with the role picker.
 
-**2026-11-24 Answer points + back to scouting (D-129), not yet committed.** 165 tests, e2e 41/41.
+**2026-11-24 Answer points + back to scouting (D-129), pushed as v2.1.0.** 165 tests, e2e 41/41.
 
-**2026-11-24 Game plan page (D-128), not yet committed.** Draft and game plan split into two pages with a sliding transition (`#match2/open` → `#match2/plan`).
+**2026-11-24 Game plan page (D-128), pushed as v2.1.0.** Draft and game plan split into two pages with a sliding transition (`#match2/open` → `#match2/plan`).
 
-**2026-11-24 Open Match (D-127), built locally, not yet committed.** Draft coach at `#match2/open` (`/v1/draft/coach`, gold `draft_responses`), then the game plan. 165 tests, e2e 41/41.
+**2026-11-24 Open Match (D-127), built locally, pushed as v2.1.0.** Draft coach at `#match2/open` (`/v1/draft/coach`, gold `draft_responses`), then the game plan. 165 tests, e2e 41/41.
 
-**2026-11-24 Match V2 (D-126), built locally, not yet committed.** Clean scouting flow (`#match2`): pick two teams + patch, Analyze, overall team score (`/v1/teams/{id}/scorecard`), quick insights checklist, who they play with stats and builds. 162 tests, e2e 40/40.
+**2026-11-24 Match V2 (D-126), built locally, pushed as v2.1.0.** Clean scouting flow (`#match2`): pick two teams + patch, Analyze, overall team score (`/v1/teams/{id}/scorecard`), quick insights checklist, who they play with stats and builds. 162 tests, e2e 40/40.
 
-**2026-11-24 Draft story layer (D-124), built locally, not yet committed.** Phase-aware ranked draft cards at the top of Match › Draft (`POST /v1/draft/story`). 160 tests, e2e 39/39.
+**2026-11-24 Draft story layer (D-124), built locally, pushed as v2.1.0.** Phase-aware ranked draft cards at the top of Match › Draft (`POST /v1/draft/story`). 160 tests, e2e 39/39.
 
 **2026-11-24 Total redesign (D-123), pushed and tagged v1.0.0 (stable).** Match Bar on every screen, one Match room (Scout, Draft, Game plan zones; Post-game = Review), role icons, Build Lab (`GET /v1/champions/{c}/lab`) with synergy (new gold `champion_synergy`), builds under every drafted champion (`POST /v1/champions/builds`), Champions grid + champion page, Teams quick switch. 157 tests, e2e 38/38. Post-game is still the Turnaround placeholder (PA).
 

@@ -1,0 +1,415 @@
+<title>stratejaiz Story Upgrades</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: proposal sheet. Sticky contents on the left, one card per upgrade: what it adds, the visual, where the data comes from. Coach Board tokens. */
+:root {
+  --bg: #0d1218; --panel: #141b24; --panel-2: #1a2330; --line: #243041; --fg: #e6edf5; --muted: #8696a9;
+  --us: #2fa8e6; --them: #e5534b; --gold: #d8b25a; --good: #3ecf8e; --warn: #f0a83a;
+  --us-soft: rgba(47,168,230,.18); --them-soft: rgba(229,83,75,.18); --gold-soft: rgba(216,178,90,.16);
+  --f-display: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
+  --f-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) {
+  --bg: #eef2f6; --panel: #ffffff; --panel-2: #f4f7fa; --line: #d8e0e9; --fg: #15202c; --muted: #56647a;
+  --us: #0f6fa6; --them: #c9342c; --gold: #8a6408; --good: #11784b; --warn: #8f5a05;
+  --us-soft: rgba(22,131,194,.14); --them-soft: rgba(201,52,44,.12); --gold-soft: rgba(138,100,8,.12); color-scheme: light;
+} }
+:root[data-theme="light"] {
+  --bg: #eef2f6; --panel: #ffffff; --panel-2: #f4f7fa; --line: #d8e0e9; --fg: #15202c; --muted: #56647a;
+  --us: #0f6fa6; --them: #c9342c; --gold: #8a6408; --good: #11784b; --warn: #8f5a05;
+  --us-soft: rgba(22,131,194,.14); --them-soft: rgba(201,52,44,.12); --gold-soft: rgba(138,100,8,.12); color-scheme: light;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--f-body); font-size: 14px; line-height: 1.5; }
+.wrap { max-width: 1240px; margin: 0 auto; padding-block: 24px 48px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 28px; }
+nav { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 16px); align-self: start; display: grid; gap: 4px; }
+nav a { color: var(--muted); text-decoration: none; padding: 6px 10px; border-radius: 8px; font-size: 13px; display: flex; gap: 8px; }
+nav a:hover, nav a:focus-visible { background: var(--panel); color: var(--fg); outline: none; }
+nav a b { font-family: var(--f-mono); color: var(--gold); font-weight: 600; }
+main { display: grid; gap: 22px; min-width: 0; }
+.kicker { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.flag { justify-self: start; font-size: 11px; color: var(--gold); border: 1px dashed var(--gold); border-radius: 999px; padding: 2px 10px; }
+h1 { font-family: var(--f-display); font-size: 38px; line-height: 1.05; margin: 4px 0 6px; text-wrap: balance; }
+h2 { font-family: var(--f-display); font-size: 26px; margin: 0; text-wrap: balance; }
+h3 { font-family: var(--f-display); font-size: 20px; margin: 0; }
+p { margin: 0; max-width: 72ch; }
+.muted { color: var(--muted); }
+.num { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; display: grid; gap: 14px; scroll-margin-top: 16px; }
+.card header { display: grid; gap: 4px; }
+.card header .id { font-family: var(--f-mono); color: var(--gold); font-size: 12px; }
+.adds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.adds div { background: var(--panel-2); border-radius: 10px; padding: 10px 12px; font-size: 13px; }
+.adds b { display: block; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 2px; }
+.src { font-size: 12px; color: var(--muted); border-top: 1px dashed var(--line); padding-top: 10px; }
+.src code { font-family: var(--f-mono); color: var(--fg); font-size: 11.5px; }
+.n { font-family: var(--f-mono); font-size: 10px; border: 1px solid var(--line); border-radius: 5px; padding: 0 5px; color: var(--muted); white-space: nowrap; }
+.n.low { color: var(--warn); border-color: var(--warn); border-style: dashed; }
+button { font: inherit; color: inherit; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 5px 11px; cursor: pointer; }
+button[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); background: var(--gold-soft); }
+button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.stage { background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 16px; overflow-x: auto; }
+
+/* 1 thesis */
+.thesis { display: grid; gap: 12px; }
+.thesis .line { font-family: var(--f-display); font-size: 30px; line-height: 1.12; text-wrap: balance; }
+.thesis .line em { font-style: normal; color: var(--them); }
+.thesis .line strong { color: var(--gold); font-weight: 700; }
+.chapters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.chap { border-radius: 10px; padding: 12px; background: var(--panel-2); border-top: 3px solid var(--them); display: grid; gap: 4px; }
+.chap.gold { border-top-color: var(--gold); } .chap.us { border-top-color: var(--us); }
+.chap .k { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+.chap b { font-size: 15px; }
+
+/* 2 game shape */
+.shape svg { width: 100%; height: auto; display: block; }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--muted); }
+.legend i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 5px; }
+
+/* 3 mirror */
+.mirror { display: grid; gap: 8px; }
+.mrow { display: grid; grid-template-columns: minmax(0,1fr) 140px minmax(0,1fr); gap: 10px; align-items: center; }
+.mrow .l, .mrow .r { height: 18px; position: relative; }
+.mrow .l span, .mrow .r span { position: absolute; top: 0; bottom: 0; border-radius: 4px; }
+.mrow .l span { right: 0; background: var(--us); }
+.mrow .r span { left: 0; background: var(--them); }
+.mrow .mid { text-align: center; font-size: 12px; }
+.mrow .mid b { display: block; font-size: 13px; }
+.mrow .edge { font-size: 11px; font-weight: 600; }
+.mrow .l small, .mrow .r small { position: absolute; top: 0; font-family: var(--f-mono); font-size: 11px; line-height: 18px; color: var(--fg); }
+.mrow .l small { left: 0; } .mrow .r small { right: 0; }
+.mhead { display: grid; grid-template-columns: minmax(0,1fr) 140px minmax(0,1fr); font-family: var(--f-display); font-size: 18px; }
+.mhead .us { color: var(--us); text-align: right; } .mhead .them { color: var(--them); }
+
+/* 4 confidence */
+.ci { display: grid; gap: 10px; }
+.cirow { display: grid; grid-template-columns: 200px minmax(0,1fr) 120px; gap: 12px; align-items: center; }
+.cibar { position: relative; height: 22px; }
+.cibar .axis { position: absolute; left: 0; right: 0; top: 10px; height: 2px; background: var(--line); }
+.cibar .base { position: absolute; top: 2px; bottom: 2px; width: 2px; background: var(--muted); }
+.cibar .band { position: absolute; top: 5px; height: 12px; border-radius: 6px; background: var(--gold-soft); border: 1px solid var(--gold); transition: opacity .2s; }
+.cibar .dot { position: absolute; top: 4px; width: 14px; height: 14px; border-radius: 50%; background: var(--gold); transform: translateX(-50%); border: 2px solid var(--bg); }
+.ci.off .band { opacity: 0; }
+.verdict { font-size: 12px; }
+.verdict.sure { color: var(--good); } .verdict.maybe { color: var(--warn); }
+
+/* 5 changed */
+.changed { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; }
+.chg { background: var(--panel-2); border-radius: 10px; padding: 12px; display: grid; gap: 6px; }
+.chg .t { font-size: 12px; color: var(--muted); }
+.chg .v { font-family: var(--f-display); font-size: 26px; line-height: 1; }
+.chg .v .up { color: var(--them); } .chg .v .down { color: var(--us); }
+.chg svg { width: 100%; height: 36px; }
+
+/* 6 win paths */
+.paths { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; }
+.path { text-align: left; display: grid; gap: 8px; padding: 14px; border-radius: 12px; background: var(--panel-2); border: 1px solid var(--line); }
+.path[aria-pressed="true"] { border-color: var(--gold); box-shadow: 0 0 0 3px var(--gold-soft); background: var(--panel-2); color: var(--fg); }
+.path .p { font-family: var(--f-display); font-size: 34px; line-height: 1; }
+.path ol { margin: 0; padding-left: 18px; font-size: 12.5px; display: grid; gap: 3px; }
+.path .bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.path .bar span { display: block; height: 100%; background: var(--gold); }
+.pathline svg { width: 100%; height: auto; }
+
+/* 7 provenance */
+.prov { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.chipline { display: inline-flex; gap: 8px; align-items: center; font-size: 12px; border: 1px solid var(--line); background: var(--panel-2); border-radius: 999px; padding: 4px 12px; }
+.chipline .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--good); }
+.chipline .dot.old { background: var(--warn); }
+.demo-card { background: var(--panel-2); border-radius: 12px; padding: 14px; display: grid; gap: 8px; max-width: 420px; }
+.demo-card .big { font-family: var(--f-display); font-size: 30px; line-height: 1; }
+
+.summary { display: grid; gap: 8px; }
+.algo table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.algo th, .algo td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.algo th { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.algo td code { font-family: var(--f-mono); font-size: 11.5px; }
+.lat { display: grid; grid-template-columns: 160px minmax(0,1fr) 90px; gap: 10px; align-items: center; font-size: 13px; }
+.lat .b { height: 10px; border-radius: 5px; background: var(--line); position: relative; overflow: hidden; }
+.lat .b span { position: absolute; left: 0; top: 0; bottom: 0; background: var(--us); border-radius: 5px; }
+.lat .b span.cold { background: var(--warn); }
+.lat .b span.after { background: var(--good); opacity: .9; }
+.rk { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; }
+.rk ol { margin: 0; padding-left: 20px; display: grid; gap: 4px; font-size: 13px; }
+.rk .box { background: var(--panel-2); border-radius: 10px; padding: 12px; display: grid; gap: 8px; }
+@media (max-width: 900px) { .rk { grid-template-columns: minmax(0,1fr); } .lat { grid-template-columns: minmax(0,1fr); } }
+.summary table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.summary th, .summary td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.summary th { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.pill { font-size: 11px; border-radius: 999px; padding: 1px 8px; border: 1px solid var(--line); white-space: nowrap; }
+.pill.s { color: var(--good); border-color: var(--good); } .pill.m { color: var(--warn); border-color: var(--warn); }
+
+@media (max-width: 900px) {
+  .wrap { grid-template-columns: minmax(0,1fr); }
+  nav { position: static; grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .adds, .chapters, .changed, .paths { grid-template-columns: minmax(0,1fr); }
+  .cirow { grid-template-columns: minmax(0,1fr); }
+  .mrow, .mhead { grid-template-columns: minmax(0,1fr) 100px minmax(0,1fr); }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="wrap">
+  <nav aria-label="Upgrades">
+    <span class="kicker" style="padding:6px 10px">Upgrades</span>
+    <a href="#u1"><b>1</b>Opponent thesis</a>
+    <a href="#u2"><b>2</b>Game shape</a>
+    <a href="#u3"><b>3</b>Mirror scorecard</a>
+    <a href="#u4"><b>4</b>Visible certainty</a>
+    <a href="#u5"><b>5</b>What changed</a>
+    <a href="#u6"><b>6</b>Win paths</a>
+    <a href="#u7"><b>7</b>Data receipt</a>
+    <a href="#u8"><b>8</b>Algorithm check</a>
+    <a href="#sum"><b>✓</b>Summary</a>
+  </nav>
+
+  <main>
+    <div>
+      <span class="flag">Mock · example numbers, not real data</span>
+      <span class="kicker" style="display:block;margin-top:10px">stratejaiz v2.0.1 · storytelling upgrades</span>
+      <h1>Making the data tell the story</h1>
+      <p class="muted">Today each screen shows findings. Seven upgrades connect them: one thesis, a shape over time, a side-by-side comparison, honest certainty, change over patches, routes to a win, and where every number came from. An eighth checks the algorithms and speed underneath. All of it builds on tables we already compute.</p>
+    </div>
+
+    <!-- 1 -->
+    <section class="card" id="u1">
+      <header><span class="id">Upgrade 1 · Match V2 report, top</span><h2>Opponent thesis: one sentence, three chapters</h2>
+        <p class="muted">The report opens with ranked cards. A coach still has to assemble the story. The thesis writes it for them, from the top three findings, before any card.</p></header>
+      <div class="stage thesis">
+        <span class="kicker">The story of Them · 54 games, all patches</span>
+        <div class="line">They <strong>win the early map</strong> through dragons, but <em>rarely come back from behind</em>. Get through 20 minutes even, and the game tilts to us.</div>
+        <div class="chapters">
+          <div class="chap"><span class="k">Chapter 1 · 0–14 min</span><b>Dragon-first team</b><span class="muted">66% of first drakes (league 50%) <span class="n">n 41</span></span></div>
+          <div class="chap gold"><span class="k">Chapter 2 · 14–20 min</span><b>Strong mid-game fights</b><span class="muted">61% of teamfights won <span class="n">n 69</span></span></div>
+          <div class="chap us"><span class="k">Chapter 3 · 20+ min</span><b>Brittle from behind</b><span class="muted">4% comebacks (league 14%) <span class="n">n 54</span></span></div>
+        </div>
+      </div>
+      <div class="adds"><div><b>Adds</b>A one-line answer to "who are they?" that a coach can read aloud.</div><div><b>How</b>Fixed sentence templates filled from the top insight per game phase. Every number is from the engine (rule 3).</div><div><b>Guard</b>A chapter appears only with 10+ games behind it; otherwise "not enough games yet".</div></div>
+      <div class="src">Data: <code>/v1/insights</code> story cards (already ranked), grouped by phase. No new tables.</div>
+    </section>
+
+    <!-- 2 -->
+    <section class="card" id="u2">
+      <header><span class="id">Upgrade 2 · Match V2 and Game plan</span><h2>Game shape: how their games usually go, minute by minute</h2>
+        <p class="muted">One curve says more than five stats: their average gold lead at 10, 15, 20 and 25 minutes against ours and the league. The crossing point is the story.</p></header>
+      <div class="stage shape">
+        <svg viewBox="0 0 760 260" role="img" aria-label="Average gold difference by minute: them, us, league">
+          <defs><linearGradient id="win" x1="0" x2="1"><stop offset="0" stop-color="var(--them)" stop-opacity=".16"/><stop offset="1" stop-color="var(--them)" stop-opacity="0"/></linearGradient></defs>
+          <rect x="60" y="20" width="260" height="200" fill="url(#win)"/>
+          <text x="70" y="38" font-size="12" fill="var(--them)" font-weight="600">Their window</text>
+          <g stroke="var(--line)" stroke-width="1">
+            <line x1="60" x2="740" y1="70" y2="70"/><line x1="60" x2="740" y1="120" y2="120" stroke="var(--muted)" stroke-dasharray="4 4"/><line x1="60" x2="740" y1="170" y2="170"/>
+          </g>
+          <g font-size="11" fill="var(--muted)" font-family="JetBrains Mono, monospace">
+            <text x="52" y="74" text-anchor="end">+1.5k</text><text x="52" y="124" text-anchor="end">0</text><text x="52" y="174" text-anchor="end">−1.5k</text>
+            <text x="60" y="244">0</text><text x="230" y="244">10</text><text x="400" y="244">15</text><text x="570" y="244">20</text><text x="728" y="244">25 min</text>
+          </g>
+          <path d="M60,120 L230,92 L400,84 L570,118 L740,150" fill="none" stroke="var(--them)" stroke-width="3"/>
+          <path d="M60,120 L230,124 L400,122 L570,112 L740,98" fill="none" stroke="var(--us)" stroke-width="3"/>
+          <path d="M60,120 L230,120 L400,120 L570,120 L740,120" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="2 4"/>
+          <g fill="var(--them)"><circle cx="230" cy="92" r="4"/><circle cx="400" cy="84" r="5"/><circle cx="570" cy="118" r="4"/><circle cx="740" cy="150" r="4"/></g>
+          <g fill="var(--us)"><circle cx="230" cy="124" r="4"/><circle cx="400" cy="122" r="4"/><circle cx="570" cy="112" r="4"/><circle cx="740" cy="98" r="4"/></g>
+          <circle cx="560" cy="116" r="11" fill="none" stroke="var(--gold)" stroke-width="2"/>
+          <text x="560" y="96" text-anchor="middle" font-size="12" fill="var(--gold)" font-weight="600">lines cross ~19:40</text>
+          <text x="404" y="74" font-size="12" fill="var(--them)">peak +1.1k at 15</text>
+        </svg>
+        <div class="legend"><span><i style="background:var(--them)"></i>Them, average gold lead <span class="n">n 54</span></span><span><i style="background:var(--us)"></i>Us <span class="n">n 61</span></span><span><i style="background:var(--muted)"></i>league even</span></div>
+      </div>
+      <div class="adds"><div><b>Adds</b>Shows when to absorb and when to push, without reading a table.</div><div><b>How</b>Team gold lead at 10, 15, 20 and 25 minutes for both teams. The crossing is computed from those points.</div><div><b>In Game plan</b>The same curve sits behind the scrubber, so Play the plan runs over the game's usual shape.</div></div>
+      <div class="src">Data: <code>team_identity.gd10 / gd15 / gd20 / gd25</code> (already built). Small engine add: return both teams' curves on the scorecard route.</div>
+    </section>
+
+    <!-- 3 -->
+    <section class="card" id="u3">
+      <header><span class="id">Upgrade 3 · Match V2, Overall score</span><h2>Mirror scorecard: us against them, area by area</h2>
+        <p class="muted">Today the score describes only them. Put our team on the other side and the story becomes "where do we have the edge".</p></header>
+      <div class="stage mirror">
+        <div class="mhead"><span class="us">Us</span><span></span><span class="them">Them</span></div>
+        <div id="mirror"></div>
+      </div>
+      <div class="adds"><div><b>Adds</b>An instant answer to "where do we play this game".</div><div><b>How</b>The same percentiles (teams with 10+ games), computed for both teams. The edge is their difference.</div><div><b>Feeds</b>The biggest edge becomes thesis chapter 4: "Our edge: vision control".</div></div>
+      <div class="src">Data: <code>/v1/teams/{id}/scorecard</code>, called for both teams. No engine change.</div>
+    </section>
+
+    <!-- 4 -->
+    <section class="card" id="u4">
+      <header><span class="id">Upgrade 4 · every rate on every screen</span><h2>Visible certainty: show how sure, not only how much</h2>
+        <p class="muted">An "n 6" chip is honest but easy to skip. A band shows it: wide means unsure. When the band crosses the baseline, the finding is "maybe", and the card says so.</p></header>
+      <div class="stage">
+        <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px"><span class="kicker">Show uncertainty</span><button type="button" id="ciT" aria-pressed="true">On</button></div>
+        <div class="ci" id="ci"></div>
+      </div>
+      <div class="adds"><div><b>Adds</b>Coaches see at a glance which findings to trust.</div><div><b>How</b>A 95% Wilson interval for every win, take or share rate, computed in the engine next to n.</div><div><b>Ranking</b>Cards whose band crosses the baseline drop below sure ones, a stricter form of today's score.</div></div>
+      <div class="src">Data: wins and games are already in every rate row. Engine add: one shared <code>wilson(k, n)</code> helper, plus <code>ci_low / ci_high</code> on insight values.</div>
+    </section>
+
+    <!-- 5 -->
+    <section class="card" id="u5">
+      <header><span class="id">Upgrade 5 · Match V2 and Teams</span><h2>What changed: the habits they are moving toward</h2>
+        <p class="muted">All-time numbers hide a team that changed. Comparing their latest patch window with everything before tells the newest part of the story.</p></header>
+      <div class="stage">
+        <div class="changed">
+          <div class="chg"><span class="t">Herald released top</span><span class="v num">24% <span class="up">▲ 15</span></span><svg viewBox="0 0 120 36"><polyline points="0,30 30,28 60,24 90,14 120,6" fill="none" stroke="var(--them)" stroke-width="2"/></svg><span class="muted">vs patches before 16.20 <span class="n">n 12 · 21</span></span></div>
+          <div class="chg"><span class="t">First drake taken</span><span class="v num">58% <span class="down">▼ 12</span></span><svg viewBox="0 0 120 36"><polyline points="0,8 30,10 60,12 90,20 120,24" fill="none" stroke="var(--us)" stroke-width="2"/></svg><span class="muted">less dragon-first lately <span class="n">n 14 · 27</span></span></div>
+          <div class="chg"><span class="t">New in their pool</span><span class="v">Taliyah</span><svg viewBox="0 0 120 36"><polyline points="0,34 30,34 60,30 90,18 120,10" fill="none" stroke="var(--gold)" stroke-width="2"/></svg><span class="muted">5 of their last 8 mid games <span class="n low">n 8 · low data</span></span></div>
+        </div>
+      </div>
+      <div class="adds"><div><b>Adds</b>"They have changed" beats "they usually do". It flags habits the old numbers miss.</div><div><b>How</b>The same measures, split into the latest patches and the rest. A change shows only when both sides have 10+ games, or it is flagged.</div><div><b>Pairs with</b>The pending stage and recency filter on the audit list.</div></div>
+      <div class="src">Data: patch-level team tables (<code>herald_drops</code>, <code>drake_summary</code>, <code>team_role_champions</code> by <code>patch</code>). Engine add: one comparison of recent patches against earlier ones.</div>
+    </section>
+
+    <!-- 6 -->
+    <section class="card" id="u6">
+      <header><span class="id">Upgrade 6 · Game plan, top</span><h2>Win paths: three routes to a win, with the odds</h2>
+        <p class="muted">The plan shows the best line. Coaches think in routes. Three routes, each scored from the plan's own options. Pick one and Play the plan follows that route.</p></header>
+      <div class="stage">
+        <div class="paths" id="paths"></div>
+        <div class="pathline" style="margin-top:14px"><svg viewBox="0 0 760 70" id="pathline" role="img" aria-label="Route timeline"></svg></div>
+      </div>
+      <div class="adds"><div><b>Adds</b>Turns one best line into choices a team can agree on before the game.</div><div><b>How</b>Each route is a scenario the planner already supports: early skirmish, objective control, scaling. Its odds are the plan's win chance under that scenario.</div><div><b>Wording</b>Options, not orders (rule 11): "Route B wins most often in pro games like this".</div></div>
+      <div class="src">Data: <code>/v1/match/plan</code> with <code>scenario</code> keys, plus phase options with their <code>dwp</code>. Engine add: name three scenario bundles.</div>
+    </section>
+
+    <!-- 7 -->
+    <section class="card" id="u7">
+      <header><span class="id">Upgrade 7 · every card and evidence drawer</span><h2>Data receipt: where every number came from</h2>
+        <p class="muted">Judges and coaches trust a number more when they see its source. Each card gets a small receipt: games, patches, last game and freshness.</p></header>
+      <div class="stage prov">
+        <div class="demo-card">
+          <span class="kicker">Dragons</span>
+          <span class="big num">66% <span class="n">n 41</span></span>
+          <span>They fight for Infernal drakes.</span>
+          <span class="chipline"><span class="dot"></span>41 drakes · 54 games · patches 16.14–16.22 · last game 3 days before the data cut</span>
+        </div>
+        <div class="demo-card">
+          <span class="kicker">Comfort pick</span>
+          <span class="big num">7/8 <span class="n low">n 8 · low data</span></span>
+          <span>Their Rakan wins more than other teams' Rakan.</span>
+          <span class="chipline"><span class="dot old"></span>8 games · patches 16.10–16.18 · none in the latest 2 patches</span>
+        </div>
+      </div>
+      <div class="adds"><div><b>Adds</b>Trust, and a reason to discount stale habits.</div><div><b>How</b>Patch span and game count from the rows behind the card. The last game date from <code>teams.last_game</code>.</div><div><b>Rule</b>Amber dot when no game falls in the latest two patches.</div></div>
+      <div class="src">Data: <code>teams.latest_patch</code>, <code>teams.last_game</code>, <code>patch_games</code>. Engine add: a <code>receipt</code> object on insight evidence.</div>
+    </section>
+
+
+    <section class="card algo" id="u8">
+      <header><span class="id">Upgrade 8 · engine</span><h2>Algorithm and compute check</h2>
+        <p class="muted">I timed the main routes on this machine (in-process, Cloud9 Kia vs FURIA) and read the scoring code. These are the changes that would make the numbers sharper and the screens faster. Timings are measured; the "after" bars are estimates.</p></header>
+
+      <div class="stage" style="display:grid;gap:8px">
+        <span class="kicker">Measured response time · warm, in-process</span>
+        <div class="lat"><span>Game plan, first call</span><span class="b"><span class="cold" style="width:100%"></span></span><span class="num">1,428 ms</span></div>
+        <div class="lat"><span>Game plan, repeat</span><span class="b"><span style="width:6.9%"></span></span><span class="num">98 ms</span></div>
+        <div class="lat"><span>Draft coach</span><span class="b"><span style="width:42%"></span></span><span class="num">~600 ms</span></div>
+        <div class="lat"><span>Plan insights</span><span class="b"><span style="width:8.1%"></span></span><span class="num">116 ms</span></div>
+        <div class="lat"><span>Draft score</span><span class="b"><span style="width:7.7%"></span></span><span class="num">109 ms</span></div>
+        <div class="lat"><span>Timeline</span><span class="b"><span style="width:5.2%"></span></span><span class="num">74 ms</span></div>
+        <div class="lat"><span>Story frames</span><span class="b"><span style="width:4.3%"></span></span><span class="num">62 ms</span></div>
+        <div class="lat"><span>Heroes / gameplay insights</span><span class="b"><span style="width:1%"></span></span><span class="num">9–14 ms</span></div>
+        <div class="lat"><span>After fixes C1–C3 (est.)</span><span class="b"><span class="after" style="width:10%"></span></span><span class="num">≤150 ms</span></div>
+      </div>
+
+      <span class="kicker">Algorithm</span>
+      <div style="overflow-x:auto"><table>
+        <thead><tr><th>#</th><th>Today</th><th>Why it matters</th><th>Proposed</th></tr></thead>
+        <tbody>
+          <tr><td>A1</td><td><b>Team power is hand-weighted</b>: gold/1000 + level × 0.6 + spikes × 1.5 (<code>story_frames.team_power</code>).</td><td>The weights are guesses, and gold swamps the rest, so the bar sits near 49–51% all game.</td><td>Feed the gold and XP gaps at each minute into the <b>trained win-probability model</b> we already have (its features include <code>gold_diff</code>, <code>xp_diff</code>, <code>t</code>). Power then means "win chance from the expected state". No hand weights, and the bar moves when it should.</td></tr>
+          <tr><td>A2</td><td><b>One fixed prior for everything</b>: insight confidence is n/(n+10) and the usage score blends 10 games for every metric (<code>insights.score_of</code>, <code>usage.score_parts</code>).</td><td>Some measures vary a lot between teams (comebacks), others barely (side win rate). One K over-shrinks the first and under-shrinks the second.</td><td><b>Empirical Bayes per metric</b>: fit a beta prior to the league spread with method of moments, so each metric gets its own K from the data. The Settings value becomes an override.</td></tr>
+          <tr><td>A3</td><td><b>Cross-kind ranking uses a per-kind scale</b>: effect = |value − baseline| / scale. Pool depth divides by the league mean; shares divide by a fixed scale.</td><td>Cards of different kinds are not in the same unit, so the ranking between them is partly arbitrary.</td><td>Rank by the <b>certain gap</b>: the distance from the baseline to the near edge of the 95% interval (Wilson for rates, Poisson for counts), in one unit. It is zero when the band crosses the baseline. One rule, honest across kinds.</td></tr>
+          <tr><td>A4</td><td><b>Scorecard percentiles use raw rates</b> for every team with 10+ games.</td><td>A 12-game team with a lucky streak lands at the top; percentiles reward small samples.</td><td>Shrink each team's rate with the A2 prior, then take percentiles. Same screen, steadier ranks.</td></tr>
+          <tr><td>A5</td><td><b>About 30 findings per team, each tested alone.</b></td><td>With that many, a few look big by chance.</td><td>Benjamini–Hochberg at a 10% false-discovery rate decides "clear" vs "maybe" (the label in Upgrade 4).</td></tr>
+          <tr><td>A6</td><td><b>Correlated cards</b>: one champion can fill three slots (comfort, most played, banned against).</td><td>Repeats crowd out other stories.</td><td>Merge per champion: one Heroes card with its facts stacked, ranked by its strongest fact.</td></tr>
+          <tr><td>A7</td><td><b>Heatmaps drop the side</b> (kills and deaths from blue and red games mixed), so Play the plan uses zones, not positions.</td><td>Tokens sit in a zone, not where the champion really fights.</td><td>Keep <code>side</code> in <code>heatmaps_suff</code> and mirror red-side events onto blue with (x, y) → (S − y, S − x), which keeps top as top. Then use real hex positions per phase.</td></tr>
+          <tr><td>A8</td><td><b>Recency</b>: tables already weight patches with a half-life (<code>patch_weights</code>, per team since D-74).</td><td>Good. But a team that changed recently still blends into its average.</td><td>Keep the decay. Add the "recent vs before" split from Upgrade 5 so a change shows as a change.</td></tr>
+        </tbody>
+      </table></div>
+
+      <span class="kicker">Compute</span>
+      <div style="overflow-x:auto"><table>
+        <thead><tr><th>#</th><th>Today</th><th>Proposed</th><th>Expected</th></tr></thead>
+        <tbody>
+          <tr><td>C1</td><td>The first Game plan call takes 1.4 s: models and tables load lazily.</td><td>Warm up at server start with one plan for the two most-played teams.</td><td>First click ≈ repeat speed (~100 ms)</td></tr>
+          <tr><td>C2</td><td>Plan insights and the draft score rebuild work already done for the same picks (116 ms and 109 ms on every call).</td><td>Cache by a hash of the request in the existing <code>ctx.cache</code> (cleared when Settings change).</td><td>Repeat calls ~10 ms</td></tr>
+          <tr><td>C3</td><td>The draft coach scores each candidate with its own draft-score call (~600 ms).</td><td>Score all candidates in one batched model prediction.</td><td>~3–5× faster (est.)</td></tr>
+          <tr><td>C4</td><td>Small hot spots: a Python UDF (<code>map_elements</code>) in Heroes insights; <code>phase_name</code> runs a Polars query per frame (71 per call); <code>zone_of</code> builds a DataFrame per point in vision.</td><td><code>is_in</code> list filter; plain arithmetic for the phase; vectorised <code>zone_expr</code>.</td><td>Milliseconds each; cleaner code</td></tr>
+        </tbody>
+      </table></div>
+
+      <div class="rk">
+        <div class="box"><span class="kicker">Ranking today (effect × n/(n+10))</span>
+          <ol><li>Comfort Rakan 7/8 <span class="n low">n 8</span></li><li>First drake 66% <span class="n">n 41</span></li><li>Elder 4/6 <span class="n low">n 6</span></li><li>Mid-game fights 61% <span class="n">n 69</span></li></ol></div>
+        <div class="box"><span class="kicker">Ranking with the certain gap (A3)</span>
+          <ol><li>First drake 66% <span class="n">n 41</span> · clear</li><li>Mid-game fights 61% <span class="n">n 69</span> · clear</li><li>Comfort Rakan 7/8 <span class="n low">n 8</span> · maybe</li><li>Elder 4/6 <span class="n low">n 6</span> · maybe</li></ol></div>
+      </div>
+      <div class="src">Example ranks use the mock's example numbers. Measured timings: this Mac, warm, after one call, FastAPI TestClient.</div>
+    </section>
+    <section class="card summary" id="sum">
+      <header><span class="id">Summary</span><h2>Effort and order I'd suggest</h2></header>
+      <div style="overflow-x:auto">
+      <table>
+        <thead><tr><th>#</th><th>Upgrade</th><th>Engine</th><th>Web</th><th>Size</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>Opponent thesis</td><td>Group the ranked cards by phase, templates</td><td>Header block on the report</td><td><span class="pill s">small</span></td></tr>
+          <tr><td>3</td><td>Mirror scorecard</td><td>None</td><td>Butterfly chart</td><td><span class="pill s">small</span></td></tr>
+          <tr><td>2</td><td>Game shape</td><td>Both curves on the scorecard route</td><td>Curve on the report, faint behind the scrubber</td><td><span class="pill s">small</span></td></tr>
+          <tr><td>7</td><td>Data receipt</td><td><code>receipt</code> on evidence</td><td>Chip on cards and drawers</td><td><span class="pill s">small</span></td></tr>
+          <tr><td>4</td><td>Visible certainty</td><td><code>wilson()</code>, intervals on rates, ranking tweak</td><td>Band on bars, "maybe" label</td><td><span class="pill m">medium</span></td></tr>
+          <tr><td>5</td><td>What changed</td><td>Recent vs earlier patch comparison</td><td>Three change tiles</td><td><span class="pill m">medium</span></td></tr>
+          <tr><td>6</td><td>Win paths</td><td>Three named scenario bundles</td><td>Route cards; Play the plan follows the chosen route</td><td><span class="pill m">medium</span></td></tr>
+          <tr><td>C1–C4</td><td>Warm-up, request cache, batched coach, hot spots</td><td>Startup hook, cache keys, one batched predict</td><td>None</td><td><span class="pill s">small</span></td></tr>
+          <tr><td>A1</td><td>Power from the win model</td><td>Expected gold and XP gaps into the trained model</td><td>Same bar, real meaning</td><td><span class="pill s">small</span></td></tr>
+          <tr><td>A2–A6</td><td>Empirical Bayes, certain gap, shrunk percentiles, false-discovery rate, merge per champion</td><td>One shared stats unit; ranking and scorecard switch to it</td><td>"clear / maybe" labels</td><td><span class="pill m">medium</span></td></tr>
+          <tr><td>A7</td><td>Side-aware heatmaps</td><td>Rebuild <code>heatmaps</code> with <code>side</code> and the mirror</td><td>Tokens at real spots</td><td><span class="pill m">medium · rebuild</span></td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p class="muted">Suggested order: C1–C4 and A1 first (fast and safe), then 1, 3, 2 and 7 (one story on the report), then A2–A6 with 4 (certainty everywhere), then 5, 6 and A7. Pick any subset; nothing changes until you approve.</p>
+    </section>
+  </main>
+</div>
+
+<script>
+// 3 mirror rows: percentile 0-100 per area (example numbers)
+const AREAS = [["Early game", 48, 71], ["Objectives", 55, 78], ["Teamfights", 62, 66], ["Vision", 81, 44], ["Late game", 70, 29]];
+document.getElementById("mirror").innerHTML = AREAS.map(([a, u, t]) => {
+  const d = u - t, edge = Math.abs(d) < 8 ? `<span class="edge muted">even</span>` : d > 0 ? `<span class="edge" style="color:var(--us)">our edge +${d}</span>` : `<span class="edge" style="color:var(--them)">their edge +${-d}</span>`;
+  return `<div class="mrow"><div class="l"><span style="width:${u}%"></span><small>${u}th</small></div><div class="mid"><b>${a}</b>${edge}</div><div class="r"><span style="width:${t}%"></span><small>${t}th</small></div></div>`;
+}).join("");
+
+// 4 confidence rows: label, wins, n, baseline
+function wilson(k, n) { const z = 1.96, p = k / n, d = 1 + z * z / n, c = p + z * z / (2 * n), m = z * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)); return [(c - m) / d, (c + m) / d]; }
+const RATES = [["First drake taken", 27, 41, .5], ["Mid-game fights won", 42, 69, .5], ["Comfort: Rakan", 7, 8, .52], ["Comeback rate", 2, 54, .14], ["Elder taken", 4, 6, .52]];
+document.getElementById("ci").innerHTML = RATES.map(([l, k, n, b]) => {
+  const [lo, hi] = wilson(k, n), p = k / n, sure = lo > b || hi < b;
+  return `<div class="cirow"><span>${l} <span class="n${n < 10 ? " low" : ""}">n ${n}</span></span>
+    <div class="cibar" title="${Math.round(p * 100)}% (95% range ${Math.round(lo * 100)}–${Math.round(hi * 100)}%), baseline ${Math.round(b * 100)}%"><div class="axis"></div><div class="band" style="left:${lo * 100}%;width:${(hi - lo) * 100}%"></div><div class="base" style="left:${b * 100}%"></div><div class="dot" style="left:${p * 100}%"></div></div>
+    <span class="verdict ${sure ? "sure" : "maybe"}">${Math.round(p * 100)}% · ${sure ? "clear" : "maybe"}</span></div>`;
+}).join("");
+document.getElementById("ciT").addEventListener("click", (e) => { const on = e.currentTarget.getAttribute("aria-pressed") !== "true"; e.currentTarget.setAttribute("aria-pressed", String(on)); e.currentTarget.textContent = on ? "On" : "Off"; document.getElementById("ci").classList.toggle("off", !on); });
+
+// 6 win paths
+const PATHS = [
+  { k: "A", name: "Early skirmish", p: 41, n: 38, steps: ["Invade at 1:30 with mid priority", "Gank top before 4:00", "Trade drake for top plates"], beats: [[90, "Invade"], [210, "Gank top"], [330, "Plates"]] },
+  { k: "B", name: "Objective control", p: 57, n: 64, steps: ["Give first drake, take Herald", "Group bot for drakes 2 and 3 at 14:00", "Baron setup by 26:00"], beats: [[480, "Herald"], [840, "Drakes 2–3"], [1560, "Baron"]] },
+  { k: "C", name: "Scale and teamfight", p: 52, n: 47, steps: ["Farm safe lanes to two items", "Avoid fights before 20:00", "Fight at Baron with the stronger front line"], beats: [[600, "Farm"], [1200, "Two items"], [1680, "Baron fight"]] },
+];
+let chosen = "B";
+function drawPaths() {
+  document.getElementById("paths").innerHTML = PATHS.map((x) => `<button type="button" class="path" aria-pressed="${x.k === chosen}" data-k="${x.k}">
+    <span class="kicker">Route ${x.k} · ${x.name}</span><span class="p num">${x.p}%</span><span class="bar"><span style="width:${x.p}%"></span></span>
+    <ol>${x.steps.map((s) => `<li>${s}</li>`).join("")}</ol><span class="n${x.n < 10 ? " low" : ""}">n ${x.n} pro games like this</span></button>`).join("");
+  document.querySelectorAll(".path").forEach((b) => b.addEventListener("click", () => { chosen = b.dataset.k; drawPaths(); }));
+  const p = PATHS.find((x) => x.k === chosen), X = (s) => 20 + s / 2100 * 720;
+  document.getElementById("pathline").innerHTML = `<line x1="20" x2="740" y1="34" y2="34" stroke="var(--line)" stroke-width="2"/>
+    ${[0, 600, 1200, 1800].map((s) => `<text x="${X(s)}" y="62" font-size="10" fill="var(--muted)" font-family="JetBrains Mono, monospace">${s / 60}:00</text>`).join("")}
+    ${p.beats.map(([s, l]) => `<circle cx="${X(s)}" cy="34" r="7" fill="var(--gold)"/><text x="${X(s)}" y="18" text-anchor="middle" font-size="11" fill="var(--fg)">${l}</text>`).join("")}
+    <text x="740" y="18" text-anchor="end" font-size="11" fill="var(--gold)">Play the plan follows route ${p.k}</text>`;
+}
+drawPaths();
+</script>

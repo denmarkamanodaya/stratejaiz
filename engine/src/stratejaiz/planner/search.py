@@ -73,14 +73,19 @@ def reply_distribution(
 
 
 def _expand(
-    engine: Engine, line: Line, their_team: str, uniform: bool, pruned: list[dict]
+    engine: Engine,
+    line: Line,
+    their_team: str,
+    uniform: bool,
+    pruned: list[dict],
+    start_wp: float,
 ) -> list[tuple[Line, list[np.ndarray]]]:
+    """Every legal move from `line` with its reply states; `start_wp` = M1 at `line.state`."""
     state = line.state
     t = int(state[_T])
     rows, _ = engine.index.query(state, t, k=K)
     view = neighbour_view(engine, rows)
     replies = reply_distribution(engine, state, their_team, uniform)
-    start_wp = float(engine.m1.predict(state.reshape(1, -1))[0])
     out = []
     history = [s.action for s in line.steps]
     for a in legal_actions(state, engine.windows, history=history):
@@ -135,9 +140,13 @@ def plan(
     frontier = [Line(state.astype(float), [], start_wp)]
     root: list[Line] = []
     for d in range(depth):
-        candidates = []
-        for line in frontier:
-            candidates += _score(engine, _expand(engine, line, their_team, uniform_replies, pruned))
+        # One batched M1 call for the frontier's start values and one for all their expansions
+        # (the same numbers as per-line calls, far fewer model invocations).
+        starts = engine.m1.predict(np.vstack([ln.state for ln in frontier]))
+        expansions = []
+        for line, wp in zip(frontier, starts, strict=True):
+            expansions += _expand(engine, line, their_team, uniform_replies, pruned, float(wp))
+        candidates = _score(engine, expansions)
         if not candidates:
             break
         candidates.sort(key=lambda ln: ln.value, reverse=True)
@@ -184,4 +193,24 @@ def _branches(
             with_branches=False,
         )
         out[reply["reply"]] = Line(nxt, [first, *sub.principal.steps], sub.principal.value)
+    return out
+
+
+def reply_outcomes(engine: Engine, state: np.ndarray, their_team: str) -> dict[str, list[dict]]:
+    """For every supported move from `state`: their likely replies (p, n) and our win chance
+    after each (M1 at the reply's next state). One batched M1 call (D-140)."""
+    start = float(engine.m1.predict(state.reshape(1, -1))[0])
+    exps = _expand(engine, Line(state.astype(float), [], start), their_team, False, [], start)
+    if not exps:
+        return {}
+    wps = engine.m1.predict(np.vstack([s for _, parts in exps for s in parts[:-1]]))
+    out, cursor = {}, 0
+    for line, parts in exps:
+        step = line.steps[-1]
+        k = len(parts) - 1
+        out[step.action] = [
+            {**info, "wp": round(float(wp), 4)}
+            for info, wp in zip(step.replies, wps[cursor : cursor + k], strict=True)
+        ]
+        cursor += k
     return out
