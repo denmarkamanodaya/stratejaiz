@@ -999,9 +999,26 @@
        }
       ]
      },
+     "first_pick": {
+      "default": "blue",
+      "enum": [
+       "blue",
+       "red"
+      ],
+      "title": "First Pick",
+      "type": "string"
+     },
      "label": {
       "title": "Label",
       "type": "string"
+     },
+     "labels": {
+      "description": "B1 / R1 ... for the ten steps",
+      "items": {
+       "type": "string"
+      },
+      "title": "Labels",
+      "type": "array"
      },
      "options": {
       "items": {
@@ -1297,6 +1314,16 @@
    "CoachRequest": {
     "additionalProperties": false,
     "properties": {
+     "first_pick": {
+      "default": "blue",
+      "description": "the side that picks first (separate from side since 2026)",
+      "enum": [
+       "blue",
+       "red"
+      ],
+      "title": "First Pick",
+      "type": "string"
+     },
      "our_team": {
       "maxLength": 20,
       "minLength": 1,
@@ -1777,6 +1804,18 @@
       "title": "Ours",
       "type": "string"
      },
+     "p_fair": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "lane measured against the side's even lane (0.5 = as good as a mirror lane); thresholds read it (audit H1). Match Prep lanes only",
+      "title": "P Fair"
+     },
      "p_lane": {
       "anyOf": [
        {
@@ -2241,6 +2280,17 @@
       "title": "Kind",
       "type": "string"
      },
+     "lane": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lane"
+     },
      "low_data": {
       "title": "Low Data",
       "type": "boolean"
@@ -2270,6 +2320,23 @@
      "score": {
       "title": "Score",
       "type": "number"
+     },
+     "stance": {
+      "anyOf": [
+       {
+        "enum": [
+         "fight_for",
+         "give_up",
+         "even"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "dragon cards: against the Settings lines (audit M6)",
+      "title": "Stance"
      },
      "them": {
       "title": "Them",
@@ -4236,6 +4303,17 @@
       "title": "Kind",
       "type": "string"
      },
+     "lane": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lane"
+     },
      "low_data": {
       "title": "Low Data",
       "type": "boolean"
@@ -4265,6 +4343,23 @@
      "score": {
       "title": "Score",
       "type": "number"
+     },
+     "stance": {
+      "anyOf": [
+       {
+        "enum": [
+         "fight_for",
+         "give_up",
+         "even"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "dragon cards: against the Settings lines (audit M6)",
+      "title": "Stance"
      },
      "tone": {
       "enum": [
@@ -4527,6 +4622,22 @@
       "minimum": 0.0,
       "title": "Gold",
       "type": "integer"
+     },
+     "owned": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "maxItems": 7,
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "items the player owns; with it the next item skips them and 'behind' can fire",
+      "title": "Owned"
      },
      "role": {
       "enum": [
@@ -5002,6 +5113,18 @@
       "title": "Ours",
       "type": "string"
      },
+     "p_fair": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "lane measured against the side's even lane; push / survive read it (H1)",
+      "title": "P Fair"
+     },
      "p_lane": {
       "title": "P Lane",
       "type": "number"
@@ -5163,6 +5286,18 @@
       "title": "Ours",
       "type": "string"
      },
+     "p_fair": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "lane measured against the side's even lane (0.5 = as good as a mirror lane); thresholds read it (audit H1). Match Prep lanes only",
+      "title": "P Fair"
+     },
      "p_lane": {
       "anyOf": [
        {
@@ -5238,6 +5373,11 @@
       "title": "N",
       "type": "integer"
      },
+     "p_fair": {
+      "description": "lane measured against the side's even lane (0.5 = as good as a mirror lane); cover, favoured and behind read it (audit H1)",
+      "title": "P Fair",
+      "type": "number"
+     },
      "p_matchup": {
       "title": "P Matchup",
       "type": "number"
@@ -5261,6 +5401,7 @@
     },
     "required": [
      "p_win",
+     "p_fair",
      "n",
      "low_data",
      "counted",
@@ -5962,6 +6103,18 @@
       "title": "N",
       "type": "integer"
      },
+     "neighbour_distance": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Mean standardised distance to the matched pro states (D-156)",
+      "title": "Neighbour Distance"
+     },
      "replies": {
       "items": {
        "$ref": "#/components/schemas/ReplyOutcome"
@@ -6155,6 +6308,18 @@
    },
    "OrgIdentity": {
     "properties": {
+     "behind_n": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "games trailed by 2,000+ at 15:00 (comeback_rate's n)",
+      "title": "Behind N"
+     },
      "blind_pick_share": {
       "anyOf": [
        {
@@ -6209,6 +6374,18 @@
        }
       ],
       "title": "Lead Conversion"
+     },
+     "lead_n": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "games led by 2,000+ at 15:00 (lead_conversion's n)",
+      "title": "Lead N"
      },
      "n": {
       "title": "N",
@@ -6559,6 +6736,7 @@
       "type": "string"
      },
      "lane_edge": {
+      "description": "win_chance - start_wp (audit H1)",
       "title": "Lane Edge",
       "type": "number"
      },
@@ -6569,6 +6747,18 @@
      "n_lanes_shown": {
       "title": "N Lanes Shown",
       "type": "integer"
+     },
+     "p_even": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "the side's even lane: M2 win chance of a mirror lane",
+      "title": "P Even"
      },
      "side_wp": {
       "anyOf": [
@@ -7004,6 +7194,18 @@
      "lanes_counted": {
       "title": "Lanes Counted",
       "type": "integer"
+     },
+     "p_even": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "the side's even lane: M2 win chance of a mirror lane",
+      "title": "P Even"
      },
      "start_wp": {
       "title": "Start Wp",
@@ -8290,6 +8492,18 @@
    },
    "Snowball": {
     "properties": {
+     "behind_n": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "games trailed by 2,000+ at 15:00",
+      "title": "Behind N"
+     },
      "comeback_rate": {
       "title": "Comeback Rate",
       "type": "number"
@@ -8298,11 +8512,25 @@
       "title": "Lead Conversion",
       "type": "number"
      },
+     "lead_n": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "games led by 2,000+ at 15:00",
+      "title": "Lead N"
+     },
      "low_data": {
+      "description": "either n under 10",
       "title": "Low Data",
       "type": "boolean"
      },
      "n": {
+      "description": "games they led by 2,000+ at 15:00 (lead_conversion's n)",
       "title": "N",
       "type": "integer"
      }
@@ -9690,6 +9918,18 @@
    },
    "TheirComfort": {
     "properties": {
+     "base_wr": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "other teams' win rate on it",
+      "title": "Base Wr"
+     },
      "edge": {
       "title": "Edge",
       "type": "number"
@@ -9713,6 +9953,18 @@
    },
    "TheirComfortPick": {
     "properties": {
+     "base_wr": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "other teams' win rate on it",
+      "title": "Base Wr"
+     },
      "champion": {
       "title": "Champion",
       "type": "string"
@@ -10377,6 +10629,18 @@
    },
    "UsualPick": {
     "properties": {
+     "base_wr": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "other teams' win rate on the champion (the shrink prior)",
+      "title": "Base Wr"
+     },
      "build": {
       "anyOf": [
        {
@@ -10496,6 +10760,7 @@
       "type": "string"
      },
      "lane_edge": {
+      "description": "win_chance - start_wp (audit H1)",
       "title": "Lane Edge",
       "type": "number"
      },
@@ -10504,15 +10769,27 @@
       "title": "Lanes Counted",
       "type": "integer"
      },
+     "p_even": {
+      "description": "the side's even lane: M2 win chance of a mirror lane",
+      "title": "P Even",
+      "type": "number"
+     },
      "start_wp": {
       "title": "Start Wp",
+      "type": "number"
+     },
+     "win_chance": {
+      "description": "sigmoid(logit(start) + 1/5 x sum of counted lanes' log-odds edge over p_even)",
+      "title": "Win Chance",
       "type": "number"
      }
     },
     "required": [
      "start_wp",
      "basis",
-     "lane_edge"
+     "lane_edge",
+     "win_chance",
+     "p_even"
     ],
     "title": "Verdict",
     "type": "object"
@@ -10870,6 +11147,12 @@
     "properties": {
      "best": {
       "title": "Best",
+      "type": "string"
+     },
+     "best_basis": {
+      "default": "",
+      "description": "how `best` is chosen (win chance once the route lands)",
+      "title": "Best Basis",
       "type": "string"
      },
      "routes": {

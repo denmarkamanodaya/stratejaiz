@@ -12,7 +12,12 @@ Rate cards (a share or win rate out of n games, fights or drakes) get:
 Per-game counts (control wards, deaths) get a Poisson interval the same way. Cards that are
 neither (towers per Baron, per-minute player stats, usage scores) keep the effect x n/(n+K) score
 and have no interval (`certainty` = None): we hold no per-game variance for them, so an interval
-would be invented. Ranking puts "clear" first, then cards without an interval, then "maybe".
+would be invented. Heroes "most played" cards are descriptive too (audit I3): the top share always
+beats an even spread over the pool, so a test against it would only measure the selection.
+Ranking puts "clear" first, then cards without an interval, then "maybe".
+
+A card may carry `test_rate`: the raw rate its interval and test use when the shown value is
+shrunk (comfort picks, audit M4); a 95% interval around an already-shrunk rate is no interval.
 
 Heroes cards about one champion merge into the strongest one, with the others as `facts` (A6).
 `eb_strength` fits the beta prior behind a league of rates by the method of moments (A2), used to
@@ -29,7 +34,7 @@ Z95 = 1.959964
 FDR_Q = 0.10
 SHARE_SCALE = 0.10  # same unit as insights.SHARE_SCALE: a 10-point gap = 1
 RATE_KINDS = frozenset(
-    {"dragon", "herald", "fights", "snowball", "comfort", "most_played", "one_trick", "banned_vs"}
+    {"dragon", "herald", "fights", "snowball", "comfort", "one_trick", "banned_vs"}
 )
 EB_MIN, EB_MAX = 2.0, 400.0
 
@@ -106,8 +111,9 @@ def certify(cards: list[dict[str, Any]], q: float = FDR_Q) -> list[dict[str, Any
             continue
         b = c["baseline"]
         if c["kind"] in RATE_KINDS and 0 <= c["value"] <= 1:
-            lo, hi = wilson(c["value"], n)
-            scale, p = SHARE_SCALE, p_value(c["value"], n, b)
+            rate = c.get("test_rate", c["value"])  # the raw rate when the value is shrunk (M4)
+            lo, hi = wilson(rate, n)
+            scale, p = SHARE_SCALE, p_value(rate, n, b)
         elif _is_count(c) and b > 0:
             lo, hi = poisson_interval(c["value"], n)
             scale, p = abs(b), poisson_p(c["value"], n, b)  # relative gap, as before

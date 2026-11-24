@@ -13,6 +13,7 @@ CLOCK_BIN = 30
 TIMELINE_END_S = 2100  # 35:00, the scrub timeline's last frame (docs/06-scrub-timeline.md)
 INVENTORY_CLASSES = ("completed", "boots", "starter", "support")
 BASIC_BOOTS_MAX_COST = 300
+LEVEL_6_UPS = 5  # level 6 = the 5th level-up from level 1
 CR = ["champion", "role"]
 
 
@@ -52,9 +53,9 @@ def level_curves_suff(s: Silver) -> pl.DataFrame:
 
 
 def level_curves_final(suff: pl.DataFrame, weights: pl.DataFrame) -> pl.DataFrame:
-    """p25/p50/p75 level per champion x role x 30 s (interpolated within integer levels)."""
+    """p25/p50/p75 level per champion x role x 30 s (whole levels, no interpolation)."""
     w = weighted(suff, weights, [*CR, "t", "bin"])
-    q = hist_quantiles(w, [*CR, "t"], 1.0)
+    q = hist_quantiles(w, [*CR, "t"], 1.0, discrete=True)
     return q.with_columns(low_data=low_data(pl.col("n"))).sort(*CR, "t")
 
 
@@ -156,9 +157,17 @@ def _ownership(s: Silver) -> pl.DataFrame:
 
 
 def inventory_suff(s: Silver) -> dict[str, pl.DataFrame]:
-    """Item ownership counts and alive-game counts per champion x role (x enemy) x 30 s."""
+    """Item ownership counts and alive-game counts per champion x role (x enemy) x 30 s.
+
+    Ownership counts only games still running at t, the same games as the denominator, so a
+    share can never exceed 1 (finished games keep their last inventory otherwise).
+    """
     pairs = lane_pairs(s).select("game_id", "player_id", "patch", *CR, "enemy", "duration_s")
-    owned = _ownership(s).join(pairs, on=["game_id", "player_id"])
+    owned = (
+        _ownership(s)
+        .join(pairs, on=["game_id", "player_id"])
+        .filter(pl.col("duration_s") >= pl.col("t"))
+    )
     ticks = pl.DataFrame(
         {"t": list(range(0, TIMELINE_END_S + 1, CLOCK_BIN))}, schema={"t": pl.Int64}
     )
@@ -189,7 +198,7 @@ def inventory_final(
         *keys, pl.col("n").alias("games"), pl.col("n_eff").alias("games_eff")
     )
     sizes = hist_quantiles(
-        weighted(suff["inventory_sizes"], weights, [*keys, "bin"]), keys, 1.0, (0.5,)
+        weighted(suff["inventory_sizes"], weights, [*keys, "bin"]), keys, 1.0, (0.5,), discrete=True
     )
     out = (
         items.join(games, on=keys)
@@ -207,12 +216,17 @@ def inventory_final(
 
 
 def power_spikes_suff(s: Silver) -> pl.DataFrame:
-    """Histograms of the level-6 clock and the first and second completed-item clocks."""
-    f = _player_frames(s)
+    """Histograms of the level-6 clock and the first and second completed-item clocks.
+
+    Level 6 is the clock of the player's 5th level-up event (level 1 + 5), not the next 30 s
+    frame, which read about 15 s late on average.
+    """
+    p = players(s).select("game_id", "player_id", "patch", *CR)
     lvl6 = (
-        f.filter(pl.col("level") >= 6)
-        .group_by("game_id", "player_id", "patch", *CR)
-        .agg(pl.col("t").min().alias("clock_s"))
+        s.level_ups.sort("clock_s")
+        .with_columns(k=pl.int_range(1, pl.len() + 1).over("game_id", "player_id"))
+        .filter(pl.col("k") == LEVEL_6_UPS)
+        .join(p, on=["game_id", "player_id"])
         .with_columns(spike=pl.lit("level_6"))
     )
     b = (

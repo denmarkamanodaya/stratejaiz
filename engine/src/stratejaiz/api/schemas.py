@@ -77,6 +77,11 @@ class ItemClockRequest(BaseModel):
     enemy: str | None = Field(default=None, max_length=40)
     clock_s: int = Field(ge=0, le=4000)
     gold: int = Field(ge=0, le=20000)
+    owned: list[str] | None = Field(
+        default=None,
+        max_length=7,
+        description="items the player owns; with it the next item skips them and 'behind' can fire",
+    )
 
 
 class StateRequest(BaseModel):
@@ -146,6 +151,11 @@ class LaneReport(BaseModel):
     lane_death_rate: float | None
     source: str
     p_lane: float | None = None  # blended lane estimate (D-109); Match Prep lanes only
+    p_fair: float | None = Field(
+        default=None,
+        description="lane measured against the side's even lane (0.5 = as good as a mirror lane);"
+        " thresholds read it (audit H1). Match Prep lanes only",
+    )
     estimate_source: str | None = None  # "matchup" | "form" | "form + matchup"
     basis_games: int | None = None
     counted: bool | None = None
@@ -193,6 +203,9 @@ class OptionOut(BaseModel):
     ci90: list[float]
     n: int
     share_of_similar_teams: float
+    neighbour_distance: float | None = Field(
+        default=None, description="Mean standardised distance to the matched pro states (D-156)"
+    )
     replies: list[ReplyOutcome] = Field(default_factory=list)  # D-140: their answers to this move
     fail: FailOutcome | None = None  # D-140: our win chance if this move fails
 
@@ -243,8 +256,12 @@ class TeamRef(BaseModel):
 class Verdict(BaseModel):
     start_wp: float
     basis: str
-    lane_edge: float
-    lanes_counted: int = 0  # lanes with 10+ pro games of the pairing (the only ones in lane_edge)
+    lane_edge: float = Field(description="win_chance - start_wp (audit H1)")
+    win_chance: float = Field(
+        description="sigmoid(logit(start) + 1/5 x sum of counted lanes' log-odds edge over p_even)"
+    )
+    p_even: float = Field(description="the side's even lane: M2 win chance of a mirror lane")
+    lanes_counted: int = 0  # lanes with 10+ games of basis (the only ones in the win chance)
 
 
 class MatchPrepOut(BaseModel):
@@ -492,6 +509,12 @@ class OrgIdentity(BaseModel):
     dragon_share: float | None
     blind_pick_share: float | None
     n: int
+    lead_n: int | None = Field(
+        default=None, description="games led by 2,000+ at 15:00 (lead_conversion's n)"
+    )
+    behind_n: int | None = Field(
+        default=None, description="games trailed by 2,000+ at 15:00 (comeback_rate's n)"
+    )
 
 
 class OrgOut(BaseModel):
@@ -544,6 +567,9 @@ class UsualPick(BaseModel):
     wins: int
     usage_score: float | None = None
     shrunk_wr: float | None
+    base_wr: float | None = Field(
+        default=None, description="other teams' win rate on the champion (the shrink prior)"
+    )
     edge: float | None
     low_data: bool
     build: BuildPath | None
@@ -625,6 +651,10 @@ class FormPart(BaseModel):
 
 class LaneScore(BaseModel):
     p_win: float  # blended estimate (D-109)
+    p_fair: float = Field(
+        description="lane measured against the side's even lane (0.5 = as good as a mirror lane);"
+        " cover, favoured and behind read it (audit H1)"
+    )
     n: int  # matchup games
     low_data: bool
     counted: bool  # included in the win chance (10+ games of basis)
@@ -641,6 +671,7 @@ class TheirComfort(BaseModel):
     picks: int
     wins: int
     edge: float
+    base_wr: float | None = Field(default=None, description="other teams' win rate on it")
 
 
 class Comfort(BaseModel):
@@ -727,7 +758,10 @@ class OverallScore(BaseModel):
     start_terms: StartTerms | None = None
     start_swapped: float | None = None
     start_coverage: StartCoverage | None = None
-    lane_edge: float
+    lane_edge: float = Field(description="win_chance - start_wp (audit H1)")
+    p_even: float | None = Field(
+        default=None, description="the side's even lane: M2 win chance of a mirror lane"
+    )
     n_lanes: int
     n_lanes_shown: int
     basis: str
@@ -870,6 +904,9 @@ class PlanEstimate(BaseModel):
     lane_edge: float
     lanes_counted: int
     wp: float
+    p_even: float | None = Field(
+        default=None, description="the side's even lane: M2 win chance of a mirror lane"
+    )
 
 
 class TheirComfortPick(BaseModel):
@@ -878,6 +915,7 @@ class TheirComfortPick(BaseModel):
     games: int
     wins: int
     edge: float
+    base_wr: float | None = Field(default=None, description="other teams' win rate on it")
     n: int
 
 
@@ -895,8 +933,10 @@ class PlanWindows(BaseModel):
 class Snowball(BaseModel):
     lead_conversion: float
     comeback_rate: float
-    n: int
-    low_data: bool
+    n: int = Field(description="games they led by 2,000+ at 15:00 (lead_conversion's n)")
+    lead_n: int | None = Field(default=None, description="games led by 2,000+ at 15:00")
+    behind_n: int | None = Field(default=None, description="games trailed by 2,000+ at 15:00")
+    low_data: bool = Field(description="either n under 10")
 
 
 class ObjectiveHabit(BaseModel):
@@ -1019,6 +1059,10 @@ class LanePlan(BaseModel):
     ours: str
     theirs: str
     p_lane: float
+    p_fair: float | None = Field(
+        default=None,
+        description="lane measured against the side's even lane; push / survive read it (H1)",
+    )
     counted: bool
     basis_games: int
     n: int
@@ -1407,6 +1451,10 @@ class Insight(BaseModel):
     ci_high: float | None = None
     certainty: Literal["clear", "maybe"] | None = None  # BH at 10% FDR; None = not a rate
     facts: list[str] = Field(default_factory=list)  # other findings on the same champion (Heroes)
+    stance: Literal["fight_for", "give_up", "even"] | None = Field(
+        default=None, description="dragon cards: against the Settings lines (audit M6)"
+    )
+    lane: str | None = None  # Herald cards: the lane of the drop
 
 
 class DraftInsight(Insight):
@@ -1452,6 +1500,9 @@ class CoachRequest(BaseModel):
     our_team: str = Field(min_length=1, max_length=20)
     their_team: str = Field(min_length=1, max_length=20)
     side: Side = "blue"
+    first_pick: Side = Field(
+        default="blue", description="the side that picks first (separate from side since 2026)"
+    )
     sequence: list[CoachPick] = Field(default_factory=list, max_length=10)
     series_picks: list[list[str]] = Field(default_factory=list, max_length=4)
     patch: str | None = Field(default=None, max_length=10)
@@ -1540,6 +1591,8 @@ class CoachOut(BaseModel):
     label: str
     who: Literal["ours", "theirs"] | None
     order: list[Literal["ours", "theirs"]]
+    labels: list[str] = Field(default_factory=list, description="B1 / R1 ... for the ten steps")
+    first_pick: Side = "blue"
     win_chance: float
     start_wp: float
     side_wp: float | None = None
@@ -1850,3 +1903,6 @@ class WinRoute(BaseModel):
 class WinPathsOut(BaseModel):
     routes: list[WinRoute]
     best: str
+    best_basis: str = Field(
+        default="", description="how `best` is chosen (win chance once the route lands)"
+    )

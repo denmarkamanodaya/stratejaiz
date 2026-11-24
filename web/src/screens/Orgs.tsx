@@ -99,7 +99,7 @@ export function OrgsScreen({ meta, team, locked, onTeam, onScout }: OrgsProps) {
               <span><b className="num">{pct(rec.first_baron_rate)}</b><small>first Baron taken <N n={rec.games} /></small></span>
               <span><b className="num">{rec.kills_per_game?.toFixed(1) ?? "n/a"} / {rec.deaths_per_game?.toFixed(1) ?? "n/a"}</b><small>kills / deaths per game <N n={rec.games} /></small></span>
               {org.identity
-                ? <span><b className="num">{pct(org.identity.lead_conversion)} / {pct(org.identity.comeback_rate)}</b><small>win when +2k at 15 / comeback when −2k · all patches <N n={org.identity.n} /></small></span>
+                ? <span><b className="num">{pct(org.identity.lead_conversion)} / {pct(org.identity.comeback_rate)}</b><small>win when +2k at 15 <N n={org.identity.lead_n} lowData={(org.identity.lead_n ?? 0) < 10} label="led" /> / comeback when −2k <N n={org.identity.behind_n} lowData={(org.identity.behind_n ?? 0) < 10} label="behind" /> · all patches</small></span>
                 : <span><b className="num">–</b><small>leads and comebacks are all-patch only</small></span>}
             </div>
           </section>

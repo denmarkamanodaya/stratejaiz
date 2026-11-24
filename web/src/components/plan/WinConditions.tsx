@@ -32,7 +32,7 @@ export function WinConditions({ plan }: { plan: GamePlan }) {
   if (c.snowball) {
     const s = c.snowball;
     cards.push({ kind: "threat", icon: "!", title: s.lead_conversion >= 0.8 ? "They close out leads" : "They give leads back",
-      body: <>When {plan.their_team.name} leads they win {pct(s.lead_conversion)}; they come back from behind {pct(s.comeback_rate)} <N n={s.n} lowData={s.low_data} />.</> });
+      body: <>When {plan.their_team.name} leads they win {pct(s.lead_conversion)}; they come back from behind {pct(s.comeback_rate)} <N n={s.lead_n} lowData={(s.lead_n ?? 0) < 10} label="led" /> <N n={s.behind_n} lowData={(s.behind_n ?? 0) < 10} label="behind" />.</> });
   }
   if (c.objective) {
     const o = c.objective;

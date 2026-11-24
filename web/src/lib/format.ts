@@ -1,8 +1,10 @@
 // Small display helpers (formatting only; every number comes from the engine).
-export const clock = (s: number): string => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
+/** m:ss from seconds; rounds to whole seconds first so 119.6 s reads 2:00, never 1:60. */
+export const clock = (s: number): string => { const r = Math.round(s); return `${Math.floor(r / 60)}:${String(r % 60).padStart(2, "0")}`; };
 export const pct = (p: number | null | undefined, digits = 0): string =>
   p === null || p === undefined ? "n/a" : `${(p * 100).toFixed(digits)}%`;
-export const signedPct = (p: number, digits = 1): string => `${p >= 0 ? "+" : ""}${(p * 100).toFixed(digits)}%`;
+/** A difference of two win chances in percentage points, e.g. 0.094 -> "+9.4 pts" (D-156, audit L6). */
+export const signedPts = (p: number, digits = 1): string => `${p >= 0 ? "+" : "−"}${Math.abs(p * 100).toFixed(digits)} pts`;
 /** Gold in thousands, e.g. 1,183 -> "1.2k". */
 export const kGold = (g: number | null | undefined): string => (g === null || g === undefined ? "n/a" : `${(g / 1000).toFixed(1)}k`);
 export const gold = (g: number | null | undefined): string => (g === null || g === undefined ? "n/a" : `${Math.round(g).toLocaleString()} g`);

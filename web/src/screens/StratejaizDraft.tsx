@@ -76,14 +76,14 @@ export function StratejaizDraftScreen({ meta, setup, onSetup }: { meta: Meta; se
     const taken = new Set([...seq.map((p) => p.champion), ...setup.seriesPicks.flat()]);
     return [...new Set(Object.values(meta.champions).flat())].filter((c) => !taken.has(c)).sort();
   }, [meta.champions, JSON.stringify(seq), setup.seriesPicks]);
-  const key = JSON.stringify({ o: setup.ourTeam, t: setup.theirTeam, s: draft.ourSide, seq, sp: setup.seriesPicks, patch });
+  const key = JSON.stringify({ o: setup.ourTeam, t: setup.theirTeam, s: draft.ourSide, f: draft.firstPick ?? "blue", seq, sp: setup.seriesPicks, patch });
 
   // Coach + draft score (lane % per role) for the current picks; the win chance joins the trail.
   useEffect(() => {
     const ctrl = new AbortController();
     const timer = window.setTimeout(() => {
       Promise.all([
-        api.draftCoach({ our_team: setup.ourTeam, their_team: setup.theirTeam, side: draft.ourSide, sequence: seq,
+        api.draftCoach({ our_team: setup.ourTeam, their_team: setup.theirTeam, side: draft.ourSide, first_pick: draft.firstPick ?? "blue", sequence: seq,
           series_picks: setup.seriesPicks, patch }, ctrl.signal),
         api.draftScore({ our_team: setup.ourTeam, their_team: setup.theirTeam, side: draft.ourSide, patch,
           series_picks: setup.seriesPicks, ours, theirs }, ctrl.signal),
@@ -158,6 +158,10 @@ export function StratejaizDraftScreen({ meta, setup, onSetup }: { meta: Meta; se
   const prev = trail.length >= 2 ? trail[trail.length - 2]! : null;
   const done = seq.length >= 10;
 
+  // Trail scale from the data (start and every pick), at least 10 points tall (audit L12).
+  const trailVals = [...(coach ? [coach.start_wp] : []), ...trail];
+  const tLo = Math.min(...trailVals, 0.5) - 0.02, tHi = Math.max(...trailVals, tLo + 0.12) + 0.02;
+  const trailY = (w: number) => 36 - ((w - tLo) / (tHi - tLo)) * 32;
   return (
     <div className="v2 mo">
       <section className="v2-head">
@@ -169,6 +173,10 @@ export function StratejaizDraftScreen({ meta, setup, onSetup }: { meta: Meta; se
             <div className="mo-ctx">
               <span className="seg" role="group" aria-label="Our side">
                 {(["blue", "red"] as const).map((s) => <button key={s} type="button" aria-pressed={draft.ourSide === s} onClick={() => setSide(s)}>{s === "blue" ? "Blue" : "Red"}</button>)}
+              </span>
+              <span className="seg" role="group" aria-label="First pick" title="Who makes the first pick (since 2026 it can be either side)">
+                <span className="mo-seg-l">1st pick</span>
+                {(["blue", "red"] as const).map((s) => <button key={s} type="button" aria-pressed={(draft.firstPick ?? "blue") === s} onClick={() => setDraft({ ...draft, firstPick: s })}>{s === "blue" ? "Blue" : "Red"}</button>)}
               </span>
               <label className="v2-patch" htmlFor="mo-patch">Patch
                 <select id="mo-patch" value={patch ?? ""} onChange={(e) => onSetup({ ...setup, draftScope: { team: setup.theirTeam, patch: e.target.value || null } })}>
@@ -208,9 +216,9 @@ export function StratejaizDraftScreen({ meta, setup, onSetup }: { meta: Meta; se
               <button type="button" className="st-link mo-how" onClick={() => setExplain(true)}>How is this computed?</button>
             )}
             <svg className="mo-trail" viewBox="0 0 260 40" role="img" aria-label="Chance after each pick">
-              {coach && <line x1={6} x2={254} y1={34 - ((coach.start_wp - 0.47) / 0.14) * 30} y2={34 - ((coach.start_wp - 0.47) / 0.14) * 30} stroke="var(--line)" strokeDasharray="3 4" />}
-              <polyline fill="none" stroke="var(--us)" strokeWidth={2.5} points={trail.map((w, k) => `${6 + (k / 10) * 248},${34 - ((w - 0.47) / 0.14) * 30}`).join(" ")} />
-              {trail.map((w, k) => <circle key={k} cx={6 + (k / 10) * 248} cy={34 - ((w - 0.47) / 0.14) * 30} r={3} fill="var(--us)" />)}
+              {coach && <line x1={6} x2={254} y1={trailY(coach.start_wp)} y2={trailY(coach.start_wp)} stroke="var(--line)" strokeDasharray="3 4" />}
+              <polyline fill="none" stroke="var(--us)" strokeWidth={2.5} points={trail.map((w, k) => `${6 + (k / 10) * 248},${trailY(w)}`).join(" ")} />
+              {trail.map((w, k) => <circle key={k} cx={6 + (k / 10) * 248} cy={trailY(w)} r={3} fill="var(--us)" />)}
             </svg>
             <span className="kicker" style={{ fontSize: 10 }}>One dot per pick · dashed line = start</span>
             {done && <a className="mo-plan-btn" href="#stratejaiz/plan">Open game plan →</a>}

@@ -91,6 +91,10 @@ def options_at(
                 "ci90": [round(o.ci90[0], 4), round(o.ci90[1], 4)],
                 "n": o.n,
                 "share_of_similar_teams": round(o.propensity, 3),
+                # How far the matched pro states sit from this one (audit H8, D-156).
+                "neighbour_distance": None
+                if o.neighbour_distance is None
+                else round(o.neighbour_distance, 3),
                 "replies": replies.get(o.action, []),
                 "fail": _fail(ctx, o.action, t, side, overrides),
             }

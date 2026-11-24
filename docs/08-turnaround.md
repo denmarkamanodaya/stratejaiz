@@ -60,13 +60,19 @@ refresh is due, for example after a new patch or a calibration drop.
 "What would have happened if we had done Y instead of X" is answered from observational pro data
 with a **doubly robust (DR) estimator**, the standard method in off-policy evaluation.
 
-- **Outcome model:** Q(s, a) = M1 win probability after the M6 transition from state s under action a.
+- **Outcome (on the change, D-156):** Δᵢ = M1(sᵢ at t + 3 min) − M1(sᵢ at t): each matched
+  state's own change in win chance (the 0/1 result when its game ended sooner).
+- **Outcome model:** Q(sᵢ, a) = a per-action linear fit of Δ on logit(M1 at sᵢ), refitted in every
+  bootstrap replicate.
 - **Behaviour policy:** π(a | s, team) = M7 propensities (calibrated, for any team).
-- **Estimate:** for option a at state s, over the matched pro states i (M3 neighbours):
+- **Estimate:** for option a at state s, over the matched pro states i (M3 neighbours, k = 300):
 
-  V(a) = mean over i of [ Q(sᵢ, a) + 1[aᵢ = a] / π(a | sᵢ) × (outcomeᵢ − Q(sᵢ, a)) ]
+  V_Δ(a) = mean over i of [ Q(sᵢ, a) + 1[aᵢ = a] / π(a | sᵢ) × (Δᵢ − Q(sᵢ, a)) ]
+  value(a) = M1(s) + V_Δ(a), clipped to [0, 1]; Δ win shown = value(a) − M1(s)
 
-  The estimate stays correct if either the outcome model or the propensities are right, hence "doubly robust".
+  Working on the change keeps the gap between the neighbours' win chance and the query state's out
+  of Δ win (audit H8). The estimate stays correct if either the outcome model or the propensities
+  are right, hence "doubly robust". `neighbour_distance` reports how far the matched states are.
 - **Overlap guard:** an option is shown only if π(a | s) ≥ 0.05 and n ≥ 15. Weights are clipped at
   20. Otherwise it is listed as "not enough evidence".
 - **Regret** at a decision point = max over supported a of V(a) − V(taken action).

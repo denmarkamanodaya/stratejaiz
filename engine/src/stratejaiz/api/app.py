@@ -491,7 +491,9 @@ def create_app(
     @app.post("/v1/items/clock")
     def item_clock(body: ItemClockRequest) -> dict[str, Any]:
         ctx.check_champion(body.champion)
-        return items.item_clock(ctx, body.champion, body.role, body.enemy, body.clock_s, body.gold)
+        return items.item_clock(
+            ctx, body.champion, body.role, body.enemy, body.clock_s, body.gold, body.owned
+        )
 
     @app.post("/v1/plan/timeline")
     def plan_timeline(body: PlanTimelineRequest) -> dict[str, Any]:
@@ -523,6 +525,7 @@ def create_app(
             [p.model_dump() for p in body.sequence],
             body.series_picks,
             body.patch,
+            body.first_pick,
         )
 
     @app.get("/v1/teams/{team_id}/scorecard", response_model=ScorecardOut)

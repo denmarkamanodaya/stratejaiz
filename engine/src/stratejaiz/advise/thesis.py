@@ -14,13 +14,12 @@ MIN_N = 10
 MIN_SCORE = 0.3  # below this a phase has nothing worth a chapter
 CHAPTERS = (("laning", "0-14 min"), ("mid", "14-20 min"), ("late", "20+ min"))
 PHASE_OF_KIND = {"dragon": "laning", "herald": "laning", "baron": "late", "snowball": "late"}
-# (category, value above its baseline?) -> phrase about them; {phase} and {element} come from the
-# card (fights carry their phase, dragon cards their element).
+# (category, value above its baseline?) -> phrase about them; {phase}, {element} and {lane} come
+# from the card (fights carry their phase, dragon cards their element, Herald cards their lane).
+# A Herald card is one lane's share of their drops, so the phrase names the lane, and being below
+# the league in one lane says nothing about skipping Herald: no phrase (audit M7).
 PHRASE = {
-    ("Dragons", True): "fight for {element} drakes",
-    ("Dragons", False): "give up {element} drakes",
-    ("Herald", True): "play around Herald",
-    ("Herald", False): "skip Herald",
+    ("Herald", True): "release Herald {lane}",
     ("Teamfights", True): "win {phase} fights",
     ("Teamfights", False): "lose {phase} fights",
     ("Comebacks", True): "come back from behind",
@@ -30,20 +29,33 @@ PHRASE = {
     ("Baron", True): "push hard with Baron",
     ("Baron", False): "push little with Baron",
 }
+# Dragon cards follow the Settings lines like the card text (audit M6): between them, no phrase.
+DRAGON_PHRASE = {"fight_for": "fight for {element} drakes", "give_up": "give up {element} drakes"}
 FIGHT_PHASE = {"laning": "laning", "mid": "mid-game", "late": "late"}
+HERALD_WHERE = {"river": "in the river"}
 
 
 def _phase(card: dict[str, Any]) -> str | None:
     return card.get("phase") or PHASE_OF_KIND.get(card["kind"])
 
 
+def _stance(card: dict[str, Any]) -> str:
+    """A dragon card's stance; cards built before stances existed fall back to above / below."""
+    return card.get("stance") or ("fight_for" if card["value"] > card["baseline"] else "give_up")
+
+
 def _phrase(card: dict[str, Any]) -> str | None:
-    up = card["value"] > card["baseline"]
-    text = PHRASE.get((card["category"], up))
+    if card["category"] == "Dragons":
+        text = DRAGON_PHRASE.get(_stance(card))
+    else:
+        text = PHRASE.get((card["category"], card["value"] > card["baseline"]))
     if not text:
         return None
+    lane = card.get("lane", "")
     return text.format(
-        phase=FIGHT_PHASE.get(card.get("phase") or "", ""), element=card.get("element", "")
+        phase=FIGHT_PHASE.get(card.get("phase") or "", ""),
+        element=card.get("element", ""),
+        lane=HERALD_WHERE.get(lane, lane),
     )
 
 

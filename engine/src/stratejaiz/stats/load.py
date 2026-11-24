@@ -10,7 +10,8 @@ from stratejaiz.stats.inputs import Silver
 
 
 def load_silver(var_dir: Path) -> Silver:
-    """Read silver tables, the bronze ability/position slices and the static maps."""
+    """Read silver tables, the bronze event slices (abilities, positions, wards, Herald, respawns,
+    level-ups) and the static maps."""
     s, st = var_dir / "silver", var_dir / "static"
     read = {
         n: pl.read_parquet(s / f"{n}.parquet")
@@ -76,6 +77,12 @@ def load_silver(var_dir: Path) -> Silver:
         .collect()
         .join(keep, on="game_id")
     )
+    level_ups = (
+        events.filter(pl.col("type") == "player-completed-increaseLevel")
+        .select("game_id", "clock_s", pl.col("actor_id").alias("player_id"))
+        .collect()
+        .join(keep, on="game_id")
+    )
     draft = pl.read_parquet(var_dir / "bronze" / "draft" / "*.parquet").join(keep, on="game_id")
     item_map = pl.read_parquet(st / "item_map.parquet").select(
         "patch", "grid_name", "class", "cost"
@@ -91,6 +98,7 @@ def load_silver(var_dir: Path) -> Silver:
         wards=wards,
         heralds=heralds,
         respawns=respawns,
+        level_ups=level_ups,
         item_map=item_map,
         champions=champions,
     )

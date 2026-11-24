@@ -62,6 +62,19 @@ def test_objectives_parse_plates_in_both_patch_formats_and_tower_ids():
     ]
 
 
+def test_objectives_keep_every_atakhan_form_including_thornbound():
+    forms = ("Voracious", "Ruinous", "Thornbound")
+    ev = _events([
+        {"game_id": "G", "clock_s": 1300 + i, "type": f"team-completed-slay{form}Atakhan",
+         "actor_type": "team", "actor_id": "A", "actor_team_id": "A"}
+        for i, form in enumerate(forms)
+    ])  # fmt: skip
+
+    out = silver.objectives(ev)
+
+    assert out.select("objective", "subtype").rows() == [("atakhan", f) for f in forms]
+
+
 def test_purchases_fill_names_from_other_games_and_drop_undone_buys():
     ev = _events([
         {"game_id": "G1", "clock_s": 5, "type": "player-purchased-item", "actor_id": "p",

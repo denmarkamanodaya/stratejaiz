@@ -44,7 +44,7 @@ LEAD = {
 ROLE_NAME = {"top": "top", "jungle": "jungle", "mid": "mid", "bot": "bot", "support": "support"}
 COMFORT_FULL = 20  # games on a champion that count as full comfort (draft score, D-104)
 OFF_ROLE_GAMES = 10
-LANE_EDGE = 0.53
+LANE_EDGE = 0.53  # side-neutral lane value (p_fair, H1) at or above which a lane is an edge
 TOP_BANS = 4
 
 METHOD = {
@@ -58,8 +58,10 @@ METHOD = {
     "their_comfort": "Their record on their pick against other teams' record on the same champion.",
     "comfort": "Games our player has on the pick; 20+ games counts as full comfort.",
     "offrole": "Pro games of the champion in this role (all patches); under 10 is off-role.",
-    "lane_edge": "Lane win chance of the pairing, blended with player form; counted at 10+ games.",
-    "lane_risk": "Lane win chance of the pairing, blended with player form; counted at 10+ games.",
+    "lane_edge": "Lane win chance of the pairing, blended with player form; counted at 10+ games. "
+    "Favoured or behind is against the side's even lane (a mirror lane on this side).",
+    "lane_risk": "Lane win chance of the pairing, blended with player form; counted at 10+ games. "
+    "Favoured or behind is against the side's even lane (a mirror lane on this side).",
     "coverage": "Their picks where our pick in that lane is favoured with 10+ games of basis.",
 }
 
@@ -124,7 +126,7 @@ def _bans(
             if c["champion"] in blocked or c["edge"] is None or c["picks"] == 0:
                 continue
             wr = c["wins"] / c["picks"]
-            if c["edge"] <= 0:
+            if c["edge"] <= 0 or c.get("base_wr") is None:
                 continue
             ans = answers.get(r["role"])
             alt = (
@@ -141,7 +143,7 @@ def _bans(
                     c["champion"],
                     f"{name} won {c['wins']} of {c['picks']} on {c['champion']}: "
                     f"+{round(c['edge'] * 100)} pts over other teams.",
-                    (wr, wr - c["edge"], "other teams", c["picks"]),
+                    (wr, c["base_wr"], "other teams", c["picks"]),  # M5: other teams' rate
                     k,
                     (
                         ["Champion", "Role", "Their record", "Edge", "n"],
@@ -163,10 +165,16 @@ def _bans(
     return sorted(out, key=lambda i: -i["score"])[:TOP_BANS]
 
 
-def _league_ban_share(ctx: Context, champion: str) -> float:
-    """Share of all team-games in which a team banned `champion` (the league baseline)."""
+def _league_ban_share(ctx: Context, champion: str, patch: str | None = None) -> float:
+    """Share of all team-games in which a team banned `champion` (the league baseline), over the
+    same patch window as their own share (M9; two team-games per game)."""
     bans = ctx.table("team_champion_stats").filter(pl.col("champion") == champion)
-    team_games = int(ctx.table("teams")["games"].sum()) or 1
+    if patch is None:
+        team_games = int(ctx.table("teams")["games"].sum()) or 1
+    else:
+        bans = bans.filter(pl.col("patch") == patch)
+        games = ctx.table("patch_games").filter(pl.col("patch") == patch)["games"].sum()
+        team_games = 2 * int(games or 0) or 1
     return float(bans["bans_by_team"].sum()) / team_games
 
 
@@ -180,7 +188,7 @@ def _their_bans(
         if b["champion"] in used:
             continue
         share = b["n"] / games
-        league = _league_ban_share(ctx, b["champion"])
+        league = _league_ban_share(ctx, b["champion"], book["patch"])
         out.append(
             _card(
                 "their_ban",
@@ -204,8 +212,10 @@ def _their_bans(
 
 
 def _roles(score: dict[str, Any], k: float, name: str) -> list[dict[str, Any]]:
-    """Answers, lanes, comfort, their comfort and off-role picks from the live draft score."""
+    """Answers, lanes, comfort, their comfort and off-role picks from the live draft score. Lanes
+    are favoured or behind against the side's even lane (`p_even`), not 50% (H1)."""
     out: list[dict[str, Any]] = []
+    even = score["overall"].get("p_even", 0.5)
     for r in score["roles"]:
         role, lane, enemy = r["role"], r["lane"], r["theirs"] or r["expected_enemy"]
         word = ROLE_NAME[role]
@@ -220,7 +230,7 @@ def _roles(score: dict[str, Any], k: float, name: str) -> list[dict[str, Any]]:
                     ans["champion"],
                     f"Into {enemy}{'' if r['theirs'] else ' (their likely pick)'}: "
                     f"{pct(ans['p_win'])} lane on {ans['n']} games.",
-                    (ans["p_win"], 0.5, "even", ans["n"]),
+                    (ans["p_win"], even, "even lane", ans["n"]),
                     k,
                     (
                         ["Our pick", "Into", "Lane win", "n", "In our pool"],
@@ -239,10 +249,10 @@ def _roles(score: dict[str, Any], k: float, name: str) -> list[dict[str, Any]]:
                 )
             )
         if lane and lane["counted"] and r["ours"] and r["theirs"]:
-            p, n = lane["p_win"], lane["basis_games"]
+            p, n, p_fair = lane["p_win"], lane["basis_games"], lane["p_fair"]
             rows = [[word, r["ours"], r["theirs"], pct(p), str(n), lane["source"]]]
             cols = ["Role", "Ours", "Theirs", "Lane win", "Basis", "Source"]
-            if p < 0.5:
+            if p_fair < 0.5:
                 out.append(
                     _card(
                         "lane_risk",
@@ -250,14 +260,14 @@ def _roles(score: dict[str, Any], k: float, name: str) -> list[dict[str, Any]]:
                         "Lane to hold",
                         pct(p),
                         f"{r['ours']} into {r['theirs']}: our {word} lane is behind.",
-                        (p, 0.5, "even", n),
+                        (p, even, "even lane", n),
                         k,
                         (cols, rows),
                         f"Give {word} early cover, or play for later spikes there.",
                         r["ours"],
                     )
                 )
-            elif p >= LANE_EDGE:
+            elif p_fair >= LANE_EDGE:
                 out.append(
                     _card(
                         "lane_edge",
@@ -265,7 +275,7 @@ def _roles(score: dict[str, Any], k: float, name: str) -> list[dict[str, Any]]:
                         "Lane edge",
                         pct(p),
                         f"{r['ours']} into {r['theirs']}: our {word} lane is favoured.",
-                        (p, 0.5, "even", n),
+                        (p, even, "even lane", n),
                         k,
                         (cols, rows),
                         f"Play through {word} early.",
@@ -282,7 +292,7 @@ def _roles(score: dict[str, Any], k: float, name: str) -> list[dict[str, Any]]:
                     "Their comfort",
                     r["theirs"],
                     f"{name} won {tc['wins']} of {tc['picks']} on {r['theirs']}.",
-                    (wr, wr - tc["edge"], "other teams", tc["picks"]),
+                    (wr, tc["base_wr"], "other teams", tc["picks"]),  # M5: other teams' rate
                     k,
                     (
                         ["Champion", "Their record", "Edge"],
@@ -366,8 +376,8 @@ def _headline(phase: str, story: list[dict[str, Any]], score: dict[str, Any]) ->
     o = score["overall"]
     if phase == "done":
         lanes = [r for r in score["roles"] if r["lane"] and r["lane"]["counted"]]
-        fav = sum(1 for r in lanes if r["lane"]["p_win"] >= 0.5)
-        risk = [r["role"] for r in lanes if r["lane"]["p_win"] < 0.5]
+        fav = sum(1 for r in lanes if r["lane"]["p_fair"] >= 0.5)
+        risk = [r["role"] for r in lanes if r["lane"]["p_fair"] < 0.5]
         tail = f"hold {', '.join(risk)}" if risk else "no losing lane"
         return f"{pct(o['win_chance'], 1)} draft: {fav} of {len(lanes)} lanes favoured, {tail}"
     if not story:

@@ -12,11 +12,16 @@ export function usageScore(games: number, wins: number, base: number, u: { weigh
   return { shrunk, volume, score: 100 * (u.weight_win_rate * shrunk + (1 - u.weight_win_rate) * volume) };
 }
 
-/** Lane estimate (advise/lane_estimate.py blend): matchup evidence over the form prior. */
+/** Lane estimate (advise/lane_estimate.py blend): matchup evidence over the form prior.
+ *  The basis is n + W (W capped), and with no evidence at all the matchup value stands. */
 export function laneEstimate(n: number, pMatch: number, prior: number, formOurs: number, formTheirs: number, cap: number) {
   const w = Math.min(formOurs, formTheirs, cap);
-  return { w, p: n + w ? (n * pMatch + w * prior) / (n + w) : prior, counted: n + w >= 10 };
+  return { w, p: n + w ? (n * pMatch + w * prior) / (n + w) : pMatch, counted: n + w >= 10 };
 }
+
+/** The lane with the side taken out (advise/draft_chance.py, D-156): 50% = an even lane on
+ *  either side. `pEven` is the side's neutral lane (σ of the M2 intercept for blue, 1 − it for red). */
+export const fairLane = (p: number, pEven: number): number => sigmoid(logit(p) - logit(pEven));
 
 /** A rate pulled toward the mean by K pseudo-games (advise/certainty.py shrink). */
 export const shrink = (wins: number, games: number, mean: number, k: number): number => (wins + k * mean) / (games + k);
@@ -38,10 +43,13 @@ export function teamStart(pSide: number, rateUs: number, leagueUs: number, rateT
 /** Linked-teams gate (advise/team_start.py coverage). */
 export const linked = (shared: number, h2h: number, minShared: number, useRecords: boolean): boolean => useRecords && (shared >= minShared || h2h > 0);
 
-/** Draft win chance (advise/draft_analysis.py): start plus the mean lane edge over counted lanes. */
-export function draftWinChance(start: number, lanes: readonly number[]) {
-  const edge = lanes.length ? lanes.reduce((a, p) => a + p - 0.5, 0) / lanes.length : 0;
-  return { edge, chance: start + edge };
+/** Draft win chance (advise/draft_chance.py, D-156): the side counts once (in `start`); each
+ *  counted lane adds a fifth of its log-odds edge over the side's neutral lane, so a favoured
+ *  pick never lowers the chance. Uncounted lanes add nothing. */
+export function draftWinChance(start: number, lanes: readonly { p: number; counted: boolean }[], pEven: number) {
+  const x = logit(start) + lanes.reduce((a, l) => a + (l.counted ? (logit(l.p) - logit(pEven)) / 5 : 0), 0);
+  const chance = sigmoid(x);
+  return { edge: chance - start, chance };
 }
 
 /** Expected win chance after their answer: share-weighted, shares rescaled to the answers shown. */

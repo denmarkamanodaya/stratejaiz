@@ -2,6 +2,11 @@
 
 Each table has `<name>_suff(silver)` (mergeable sufficient statistics, keyed by grain + patch)
 and `<name>_final(suff, weights, ...)` (derived values on read).
+
+Win rates, their 80% intervals, lane means and item lift use raw counts (owner ruling on audit
+H9, as D-123 did for synergy): the shown n and wins then reconcile with the shown rate. Patch
+weighting left season 15 with ~2% of the weight, so weighted rates collapsed to the prior while
+n showed every game. `n_eff` is still stored; pick, ban and presence rates stay patch-weighted.
 """
 
 from __future__ import annotations
@@ -53,7 +58,8 @@ def baseline_suff(s: Silver) -> dict[str, pl.DataFrame]:
 
 
 def baseline_final(suff: dict[str, pl.DataFrame], weights: pl.DataFrame) -> pl.DataFrame:
-    """WR raw and shrunk (toward 50%), pick, ban and presence rates per champion x role."""
+    """WR raw and shrunk (toward 50%, raw counts), patch-weighted pick, ban and presence rates
+    per champion x role."""
     picks = weighted(suff["baseline_picks"], weights, BASELINE_KEYS)
     bans = weighted(suff["baseline_bans"], weights, ["champion"])
     games_eff = weighted(suff["patch_games"].with_columns(k=pl.lit(1)), weights, ["k"])["games_eff"]
@@ -65,7 +71,7 @@ def baseline_final(suff: dict[str, pl.DataFrame], weights: pl.DataFrame) -> pl.D
         .with_columns(pl.col("bans", "bans_eff").fill_null(0))
         .with_columns(
             wr=pl.col("wins") / pl.col("n"),
-            wr_shrunk=shrunk_rate(pl.col("wins_eff"), pl.col("n_eff"), pl.lit(0.5)),
+            wr_shrunk=shrunk_rate(pl.col("wins"), pl.col("n"), pl.lit(0.5)),
             pick_rate=pl.col("n_eff") / games_eff,
             ban_rate=pl.col("bans_eff") / games_eff,
             presence=(pl.col("picks_all_eff") + pl.col("bans_eff")) / games_eff,
@@ -144,26 +150,27 @@ def matchups_suff(s: Silver) -> pl.DataFrame:
 def matchups_final(
     suff: pl.DataFrame, baseline: pl.DataFrame, weights: pl.DataFrame
 ) -> pl.DataFrame:
-    """WR raw/shrunk toward my champion's role WR, 80% interval, lane diffs and rates, n."""
+    """WR raw/shrunk toward my champion's role WR, 80% interval, lane diffs and rates, n.
+
+    Everything shown is from raw counts (module docstring); `n_eff` is kept for reference.
+    """
     m = weighted(suff, weights, MATCHUP_KEYS)
     prior = baseline.select("champion", "role", pl.col("wr_shrunk").alias("prior"))
-    lo, hi = ci80(pl.col("wins_eff"), pl.col("n_eff"), pl.col("prior"))
-    means = [
-        (pl.col(f"{c}_sum_eff") / pl.col(f"n_{c}_eff")).alias(c) for c in ("gd10", "gd15", "xpd15")
-    ]
+    lo, hi = ci80(pl.col("wins"), pl.col("n"), pl.col("prior"))
+    means = [(pl.col(f"{c}_sum") / pl.col(f"n_{c}")).alias(c) for c in ("gd10", "gd15", "xpd15")]
     return (
         m.join(prior, on=["champion", "role"], how="left")
         .with_columns(pl.col("prior").fill_null(0.5))
         .with_columns(*means)
         .with_columns(
             wr_raw=pl.col("wins") / pl.col("n"),
-            wr_shrunk=shrunk_rate(pl.col("wins_eff"), pl.col("n_eff"), pl.col("prior")),
+            wr_shrunk=shrunk_rate(pl.col("wins"), pl.col("n"), pl.col("prior")),
             ci80_low=lo,
             ci80_high=hi,
-            lane_kill_rate=pl.col("lane_kills_eff") / pl.col("n_eff"),
-            lane_death_rate=pl.col("lane_deaths_eff") / pl.col("n_eff"),
-            fb_for_rate=pl.col("fb_for_eff") / pl.col("n_eff"),
-            fb_against_rate=pl.col("fb_against_eff") / pl.col("n_eff"),
+            lane_kill_rate=pl.col("lane_kills") / pl.col("n"),
+            lane_death_rate=pl.col("lane_deaths") / pl.col("n"),
+            fb_for_rate=pl.col("fb_for") / pl.col("n"),
+            fb_against_rate=pl.col("fb_against") / pl.col("n"),
             low_data=low_data(pl.col("n")),
         )
         .select(
@@ -206,7 +213,7 @@ def item_lift_suff(s: Silver) -> pl.DataFrame:
 def item_lift_final(
     suff: pl.DataFrame, matchups: pl.DataFrame, weights: pl.DataFrame
 ) -> pl.DataFrame:
-    """Smoothed WR when the item is built vs this enemy, divided by the matchup WR.
+    """Smoothed WR when the item is built vs this enemy (raw counts), divided by the matchup WR.
 
     Below the minimum support (n < 8) `lift` is null and `below_support` is true.
     """
@@ -215,7 +222,7 @@ def item_lift_final(
     supported = pl.col("n") >= ITEM_LIFT_MIN_SUPPORT
     return (
         w.join(base, on=MATCHUP_KEYS, how="inner")
-        .with_columns(wr_with=shrunk_rate(pl.col("wins_eff"), pl.col("n_eff"), pl.col("base")))
+        .with_columns(wr_with=shrunk_rate(pl.col("wins"), pl.col("n"), pl.col("base")))
         .with_columns(
             lift=pl.when(supported).then(pl.col("wr_with") / pl.col("base")),
             below_support=~supported,

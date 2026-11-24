@@ -1,4 +1,4 @@
-import { ACTION_LABEL, clock, kGold, pct, ROLE_LABEL, signedPct } from "../../lib/format";
+import { ACTION_LABEL, clock, kGold, pct, ROLE_LABEL, signedPts } from "../../lib/format";
 import { OBJ_LABEL, SPIKE_LABEL } from "../../lib/markers";
 import { type Phase, phaseGoal } from "../../lib/plan";
 import { ChampImg } from "../Icons";
@@ -39,9 +39,9 @@ function PhaseCard({ phase: p, index, on, onSelect }: { phase: Phase; index: num
             <span className="aicon"><ActionIcon action={best.action} /></span>
             <div>
               <b>{ACTION_LABEL[best.action] ?? best.action}</b>
-              <span className="meta">{runner ? <>Runner-up: {ACTION_LABEL[runner.action] ?? runner.action} ({signedPct(runner.dwp)})</> : "No runner-up with enough games"}</span>
+              <span className="meta">{runner ? <>Runner-up: {ACTION_LABEL[runner.action] ?? runner.action} ({signedPts(runner.dwp)})</> : "No runner-up with enough games"}</span>
             </div>
-            <span className={`dwp ${best.dwp >= 0 ? "pos" : "neg"}`}>{signedPct(best.dwp)}<small><N n={best.n} lowData={best.n < LOW_OPTION_N} /></small></span>
+            <span className={`dwp ${best.dwp >= 0 ? "pos" : "neg"}`}>{signedPts(best.dwp)}<small><N n={best.n} lowData={best.n < LOW_OPTION_N} /></small></span>
           </div>
         ) : <span className="meta">No option has enough similar pro states here.</span>}
         <span className="gp-more"><span className="meta">All options and the pros' line</span><InfoTip label="All options" wide><OptionsCard phase={p} /></InfoTip></span>
@@ -101,7 +101,7 @@ function OptionsCard({ phase: p }: { phase: Phase }) {
         <span className="gp-opt" key={o.action}>
           <span className="num">{i + 1}</span>
           <span>{ACTION_LABEL[o.action] ?? o.action}<span className="meta"> · {pct(o.share_of_similar_teams)} of similar teams chose it</span></span>
-          <span className={`num ${o.dwp >= 0 ? "pos" : "neg"}`}>{signedPct(o.dwp)} <N n={o.n} lowData={o.n < LOW_OPTION_N} /></span>
+          <span className={`num ${o.dwp >= 0 ? "pos" : "neg"}`}>{signedPts(o.dwp)} <N n={o.n} lowData={o.n < LOW_OPTION_N} /></span>
         </span>
       ))}
       {p.line.steps.length > 0 && (

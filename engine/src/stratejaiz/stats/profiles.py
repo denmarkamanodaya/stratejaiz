@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import polars as pl
 
-from stratejaiz.stats.core import hist_quantiles, low_data, to_bin, weighted
+from stratejaiz.stats.core import hist_quantiles, low_data, to_bin, weighted, with_latest_names
 from stratejaiz.stats.inputs import Silver, completed_buys, phase_of, players, zone_of_kill
 
 EARLY_S = 600
@@ -163,9 +163,13 @@ def champion_profiles_final(
 
 
 def player_dossiers_suff(s: Silver) -> dict[str, pl.DataFrame]:
-    """Per player: early kills/deaths, death zones by phase, first item, first R and roam clocks."""
+    """Per player: early kills/deaths, death zones by phase, first item, first R and roam clocks.
+
+    Only `dossier_games` keeps `player_name` (to pick the newest name on read); the other
+    tables are keyed by player id alone.
+    """
     p = players(s).select("game_id", "player_id", "player_name", "team_id", "role", "patch")
-    keys = ["patch", "player_id", "player_name"]
+    keys = ["patch", "player_id"]
     k = zone_of_kill(s)
     early = (
         pl.concat(
@@ -220,11 +224,11 @@ def player_dossiers_suff(s: Silver) -> dict[str, pl.DataFrame]:
             pl.col("role").is_in(["mid", "support"]),
             pl.col("zone") != pl.col("role").replace_strict(OWN_LANE, default=None),
         )
-        .group_by("game_id", "player_id", "player_name", "patch")
+        .group_by("game_id", "player_id", "patch")
         .agg(pl.col("clock_s").min())
     )
     return {
-        "dossier_games": games.group_by(*keys, "role").agg(
+        "dossier_games": games.group_by(*keys, "player_name", "role").agg(
             pl.len().alias("n"), pl.col("early_kills").sum(), pl.col("early_deaths").sum()
         ),
         "dossier_death_zones": deaths.group_by(*keys, "phase", "zone").len("n"),
@@ -245,8 +249,9 @@ def player_dossiers_final(
     junglers: pl.DataFrame,
 ) -> pl.DataFrame:
     """One row per player: pool, comfort picks, signature first item, lane aggression, death
-    zones by phase, R and roam timing, jungle start side and first gank lane (junglers)."""
-    keys = ["player_id", "player_name"]
+    zones by phase, R and roam timing, jungle start side and first gank lane (junglers).
+    Grouped by player id; `player_name` is the newest name."""
+    keys = ["player_id"]
     g = weighted(suff["dossier_games"], weights, [*keys, "role"]).sort("n", descending=True)
     main = (
         g.group_by(keys, maintain_order=True)
@@ -294,14 +299,18 @@ def player_dossiers_final(
     roam = hist_quantiles(
         weighted(suff["dossier_roam"], weights, [*keys, "bin"]), keys, CLOCK_BIN, (0.5,)
     )
-    jg = junglers.select(
+    # `jungle_paths` is per team and player; a jungler who changed teams keeps the team row with
+    # the most games, so the dossier stays one row per player.
+    jg = junglers.sort("n", "team_id", descending=[True, False]).unique("player_id", keep="first")
+    jg = jg.select(
         "player_id",
         pl.col("top_path").alias("jungle_top_path"),
         pl.col("^own_jungle_(top|bot)$"),
         pl.col("^first_gank_(top|mid|bot|p50)$"),
     )
     return (
-        main.join(comfort, on=keys, how="left")
+        with_latest_names(main, suff["dossier_games"])
+        .join(comfort, on=keys, how="left")
         .join(dz, on=keys, how="left")
         .join(item, on=keys, how="left")
         .join(r.select(*keys, pl.col("p50").alias("first_r_p50")), on=keys, how="left")

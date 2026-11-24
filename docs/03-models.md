@@ -18,13 +18,19 @@ models with honest intervals over deep models. Every output carries n.
 - **Split:** grouped by **series** (no leakage between frames of the same game or series).
   - 5-fold `GroupKFold` for tuning.
   - Final test: the latest patches (16.7+), so we measure on the newest meta.
-- **Weights:** patch decay, half-life 3 patches (a newer meta counts more).
+- **Weights:** none for M1 and M2. Frames of one game are highly correlated, so decay-weighted
+  trees overfit (D-76: decay weights cost 3–5% log loss on the 16.7+ holdout). Only the M1
+  logistic baseline keeps patch-decay weights (half-life 3 patches). The P4 gold tables use their
+  own patch weights (D-74).
 
 ## M1 · Win probability (WP)
 
-- `HistGradientBoostingClassifier`.
+- `HistGradientBoostingClassifier` (`ml/winprob.py`).
   - Monotonic constraints: more gold/XP/towers/dragons never lowers WP.
-  - Then isotonic calibration (`CalibratedClassifierCV`).
+  - Shallow trees (2–4 leaves) with large leaves, tuned on grouped 5-fold CV (groups = series);
+    no patch-decay weights (D-76).
+  - Then isotonic calibration: an `IsotonicRegression` fitted by hand on the grouped out-of-fold
+    predictions (not `CalibratedClassifierCV`).
 - Baseline: logistic regression on gold diff × clock.
 - Metrics, overall and per 5-minute bucket: log loss, Brier score, AUC, expected calibration error (ECE), reliability plot.
 - **Target:** at least 5% lower log loss than the baseline on the holdout. If the target is missed,
@@ -35,7 +41,8 @@ models with honest intervals over deep models. Every output carries n.
 - Observation: one lane per game, my champion vs enemy champion in the same inferred role.
 - Outcomes: game won (binary) and gold diff at 15:00 (continuous).
 - Model: L2-regularised logistic regression (and ridge for GD15).
-  - Features: champion×role main effects + matchup interaction term, with patch-decay weights.
+  - Features: champion×role main effects + matchup interaction term. Unweighted: every lane
+    counts 1 (`ml/train.py`), like M1.
   - The pooled main effects lend strength to sparse matchups.
 - Competitor: an empirical-Bayes table (beta-binomial prior = champion's role win rate).
 - Serve whichever wins on holdout log loss (decision recorded as a new D-N).
@@ -46,7 +53,9 @@ models with honest intervals over deep models. Every output carries n.
 
 - Standardised state vectors per team-frame; brute-force numpy kNN restricted to the same clock ±60 s.
 - 220k rows × ~15 features, so a query takes milliseconds with no extra library.
-- Output: k = 50 nearest pro states, their games, what happened next, final results.
+- Output: the k nearest pro states, their games, what happened next, final results. The
+  "similar states" panel uses k = 50; M4 action values, the planner (M6) and the DR options use
+  k = 300 (k = 50 is too few for rare actions such as Baron).
 
 ## M4 · Action value (the if/then branches)
 
@@ -55,7 +64,8 @@ models with honest intervals over deep models. Every output carries n.
   - plates/tower in top, mid or bot;
   - won a skirmish (kill diff ≥ +2);
   - reset/farm (none of the above).
-- **ΔWP(action | state)** = mean of [M1(t+3 min) − M1(t)] over the M3 neighbours that took that action.
+- **ΔWP(action | state)** = mean of [M1(t+3 min) − M1(t)] over the k = 300 M3 neighbours that took
+  that action (the game result stands in for M1(t+3 min) when the game ended sooner).
   - 90% bootstrap interval, resampling by series.
   - Shown only when n ≥ 15.
 - **Triggers** for branches:
@@ -82,8 +92,18 @@ models with honest intervals over deep models. Every output carries n.
 
 ## M6 · Transition model
 
-The next state after (our action, their response) = mean over M3 neighbours that did that pair.
-Fallback to action-only when the pair has n < 15 (flagged). Used only by the planner (P6).
+The next state after (our action, their response) is a **delta** (H8, audit 2026-11-24):
+
+  next state = query state + mean over the M3 neighbours that did that pair of (x[t + 3 min] − x[t])
+
+- The query keeps its own level: a what-if such as "1,500 gold behind at 15:00" stays behind
+  unless the move changes it. Only the neighbours' movement is borrowed, never their level.
+- The clock advances by exactly 3 minutes. Flags (buffs, soul point, side, season) are clipped to
+  [0, 1] and dragon counts to at least 0.
+- Fallback to action-only when the pair has n < 15 (flagged); below 15 even then, the move is
+  pruned. Used only by the planner (P6).
+- A step's value is the reply-weighted mean of M1 at each reply's mean next state: M1 of a mean
+  state, not the mean of M1 over the neighbours' own next states (I12).
 
 ## M7 · Opponent policy
 
@@ -100,10 +120,21 @@ Fallback to action-only when the pair has n < 15 (flagged). Used only by the pla
 
 ## Decision evaluation: doubly robust (DR)
 
-- V(a) for an option at a state combines the outcome model Q(s, a) (M1 after M6) with
-  inverse-propensity correction from M7, over the M3-matched pro states.
+- Units: the k = 300 M3 neighbours of the query state. Outcome: each neighbour's **change** in
+  win chance over the next 3 minutes, Δᵢ = M1(t + 3 min) − M1(t) (the game result when the game
+  ended sooner).
+- Outcome model Q: a linear fit of Δ on logit(M1 now), per action (pooled when fewer than 15
+  units took the action). Propensities: M7 for each neighbour's own team.
+- V_Δ(a) = mean over i of [ Q(sᵢ, a) + 1[aᵢ = a] / π(a | sᵢ) × (Δᵢ − Q(sᵢ, a)) ].
+- Option value ("if it lands") = M1(query state) + V_Δ(a), kept inside [0, 1]; Δ win = V_Δ(a)
+  (H8, audit 2026-11-24). Before this fix the outcome was the neighbours' absolute win chance, so
+  Δ win carried the gap between the neighbours and the query (±14–17 pts on what-if states).
+- Interval: 90% bootstrap by series, with Q refit inside every replicate; π stays fixed. The
+  shown `ci90` is M1(query) + the interval of V_Δ (an interval of the absolute value).
+- `neighbour_distance`: the mean standardised distance from the query to its neighbours. A large
+  value means the similar states are not that similar (what-ifs far from typical games).
 - Overlap guard: π ≥ 0.05, n ≥ 15, weights clipped at 20.
-- Regret = best supported V − V(taken action). Bootstrap interval by series.
+- Regret = best supported V − V(taken action).
 - Used by the planner (options) and by Turnaround (why we lost). Full formula: `08-turnaround.md` §4.
 
 ## Bayesian updates after one game (Turnaround)

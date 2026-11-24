@@ -40,9 +40,11 @@ export function GameShape({ ours, theirs, usName, themName }: { ours: Scorecard;
   const path = (sh: Point[]) => sh.map((p, i) => `${i ? "L" : "M"}${x(p.minute).toFixed(1)},${y(p.gold_diff).toFixed(1)}`).join(" ");
   // Where their lead turns into ours (first sign change of theirs minus ours), by straight lines.
   let cross: number | null = null;
-  const d = tsh.map((p) => p.gold_diff - (os.find((q) => q.minute === p.minute)?.gold_diff ?? 0));
-  for (let i = 1; i < d.length && os.length; i++) {
-    if ((d[i - 1]! > 0) !== (d[i]! > 0)) { const a = tsh[i - 1]!.minute, b = tsh[i]!.minute; cross = a + (b - a) * (d[i - 1]! / (d[i - 1]! - d[i]!)); break; }
+  // Only minutes both curves have (a missing minute is not a 0 lead; audit L11).
+  const both = tsh.flatMap((p) => { const o = os.find((q) => q.minute === p.minute); return o ? [{ minute: p.minute, d: p.gold_diff - o.gold_diff }] : []; });
+  for (let i = 1; i < both.length; i++) {
+    const p0 = both[i - 1]!, p1 = both[i]!;
+    if ((p0.d > 0) !== (p1.d > 0)) { cross = p0.minute + (p1.minute - p0.minute) * (p0.d / (p0.d - p1.d)); break; }
   }
   const peak = tsh.reduce((m, p) => (p.gold_diff > m.gold_diff ? p : m), tsh[0]!);
   const k = (g: number) => `${g >= 0 ? "+" : "−"}${(Math.abs(g) / 1000).toFixed(1)}k`;

@@ -214,6 +214,8 @@ def test_spike_windows_follow_who_spikes_first():
             "role": ["mid", "mid", "mid"],
             "spike": ["level_6", "item_1", "level_6"],
             "p50": [300.0, 600.0, 480.0],
+            "n": [20, 20, 20],  # 10+ games: every spike counts fully (weights: L7)
+            "low_data": [False, False, False],
         }
     )
     bumps = pl.DataFrame(

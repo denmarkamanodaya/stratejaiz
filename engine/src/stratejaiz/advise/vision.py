@@ -3,7 +3,9 @@
 Where the team places control wards in each Game plan phase, compared with the league: ward heat
 by 500-unit hex, its favourite spots, gaps (spots the league wards that it rarely does), wards
 per game, first control ward and wards per role. Every number carries n; counts are plain sums
-over all games. Positions are turned from the team's own view to the side it plays (`side`).
+over all games. Positions are turned from the team's own view to the side it plays (`side`) with
+`maps.mirror_to_blue`, the lane-keeping mirror the tables were built with (its own inverse), and
+spots are named on the map as shown.
 """
 
 from __future__ import annotations
@@ -14,6 +16,7 @@ import polars as pl
 
 from stratejaiz.advise.context import ROLES, Context
 from stratejaiz.model.zones import MAP_MAX, zone_of
+from stratejaiz.stats.maps import mirror_to_blue
 from stratejaiz.stats.vision import LEAGUE
 
 LOW_DATA_N = 10
@@ -43,7 +46,7 @@ def _hexes(ctx: Context, team: str, phase: str, mirror: bool) -> list[dict[str, 
     )
     out = []
     for r in both.to_dicts():
-        x, y = (MAP_MAX - r["x"], MAP_MAX - r["y"]) if mirror else (r["x"], r["y"])
+        x, y = mirror_to_blue(r["x"], r["y"]) if mirror else (r["x"], r["y"])
         out.append(
             {
                 "x": round(x),
@@ -58,43 +61,55 @@ def _hexes(ctx: Context, team: str, phase: str, mirror: bool) -> list[dict[str, 
 
 CELL = 1500  # spots are 1,500-unit cells of hexes, named by the nearest landmark
 NEAR = 1900  # a landmark names a cell when its centre is this close
-# Landmarks in the warding team's view (its own base in the blue corner); "own" = their side.
-LANDMARKS: tuple[tuple[str, float, float], ...] = (
+# Map spots on the map as shown (blue base bottom-left). Jungle camps are the blue side's; the red
+# side's camps sit at the point reflection (the rift is rotationally symmetric).
+MAP_SPOTS: tuple[tuple[str, float, float], ...] = (
     ("dragon pit", 9900, 4500),
     ("Baron pit", 5000, 10400),
-    ("their blue buff", 3870, 7920),
-    ("their gromp", 2110, 8420),
-    ("their wolves", 3780, 6440),
-    ("their raptors", 6950, 5440),
-    ("their red buff", 7780, 4010),
-    ("their krugs", 8400, 2700),
-    ("our blue buff", MAP_MAX - 3870, MAP_MAX - 7920),
-    ("our gromp", MAP_MAX - 2110, MAP_MAX - 8420),
-    ("our wolves", MAP_MAX - 3780, MAP_MAX - 6440),
-    ("our raptors", MAP_MAX - 6950, MAP_MAX - 5440),
-    ("our red buff", MAP_MAX - 7780, MAP_MAX - 4010),
-    ("our krugs", MAP_MAX - 8400, MAP_MAX - 2700),
     ("mid river, top side", 6500, 8300),
     ("mid river, bot side", 8300, 6500),
 )
-ZONE_WORDS = {
-    "jungle_blue_top": "their top-side jungle",
-    "jungle_blue_bot": "their bot-side jungle",
-    "jungle_red_top": "our top-side jungle",
-    "jungle_red_bot": "our bot-side jungle",
-    "base_blue": "their base",
-    "base_red": "our base",
-    "fountain": "fountain",
-}
+BLUE_CAMPS: tuple[tuple[str, float, float], ...] = (
+    ("blue buff", 3870, 7920),
+    ("gromp", 2110, 8420),
+    ("wolves", 3780, 6440),
+    ("raptors", 6950, 5440),
+    ("red buff", 7780, 4010),
+    ("krugs", 8400, 2700),
+)
 
 
-def spot_label(x: float, y: float) -> str:
-    """Name of a spot in the warding team's view: nearest landmark, else its map zone."""
-    name, lx, ly = min(LANDMARKS, key=lambda m: (m[1] - x) ** 2 + (m[2] - y) ** 2)
+def _landmarks(side: str) -> list[tuple[str, float, float]]:
+    """Landmarks on the shown map for a warding team on `side`: its camps are "their", the other
+    side's are "our" (the user's)."""
+    blue = list(BLUE_CAMPS)
+    red = [(name, MAP_MAX - x, MAP_MAX - y) for name, x, y in BLUE_CAMPS]
+    own, other = (blue, red) if side == "blue" else (red, blue)
+    return [
+        *MAP_SPOTS,
+        *((f"their {name}", x, y) for name, x, y in own),
+        *((f"our {name}", x, y) for name, x, y in other),
+    ]
+
+
+def _zone_words(side: str) -> dict[str, str]:
+    """Map zones named for a warding team on `side` ("their" = its half of the map)."""
+    other = "red" if side == "blue" else "blue"
+    words = {"fountain": "fountain", f"base_{side}": "their base", f"base_{other}": "our base"}
+    for half in ("top", "bot"):
+        words[f"jungle_{side}_{half}"] = f"their {half}-side jungle"
+        words[f"jungle_{other}_{half}"] = f"our {half}-side jungle"
+    return words
+
+
+def spot_label(x: float, y: float, side: str = "blue") -> str:
+    """Name of a spot on the map as shown, for a warding team playing `side`: the nearest
+    landmark, else its map zone."""
+    name, lx, ly = min(_landmarks(side), key=lambda m: (m[1] - x) ** 2 + (m[2] - y) ** 2)
     if (lx - x) ** 2 + (ly - y) ** 2 <= NEAR**2:
         return f"near {name}"
     zone = zone_of(x, y) or "map"
-    return ZONE_WORDS.get(zone, zone.replace("_", " "))
+    return _zone_words(side).get(zone, zone.replace("_", " "))
 
 
 def _cell_shares(h: pl.DataFrame, team: str) -> pl.DataFrame:
@@ -113,9 +128,7 @@ def _cell_shares(h: pl.DataFrame, team: str) -> pl.DataFrame:
     )
 
 
-def _spots(
-    ctx: Context, team: str, phase: str, n: int, mirror: bool
-) -> tuple[list[dict], list[dict]]:
+def _spots(ctx: Context, team: str, phase: str, n: int, side: str) -> tuple[list[dict], list[dict]]:
     h = ctx.table("ward_hexes").filter(pl.col("phase") == phase)
     mine = _cell_shares(h, team)
     league = _cell_shares(h, LEAGUE).rename(
@@ -125,12 +138,13 @@ def _spots(
     rows = []
     for r in both.to_dicts():
         x, y = (r["mx"], r["my"]) if r["wards"] else (r["lx"], r["ly"])
+        x, y = mirror_to_blue(x, y) if side == "red" else (x, y)  # as shown on the map
         rows.append(
             {
                 "zone": f"{r['cx']}:{r['cy']}",
-                "label": spot_label(x, y),
-                "x": round(MAP_MAX - x if mirror else x),
-                "y": round(MAP_MAX - y if mirror else y),
+                "label": spot_label(x, y, side),
+                "x": round(x),
+                "y": round(y),
                 "wards": int(r["wards"]),
                 "share": round(r["share"], 4),
                 "league_share": round(r["league_share"], 4),
@@ -200,7 +214,7 @@ def vision_report(ctx: Context, team_id: str, side: str) -> dict[str, Any]:
     for phase in PHASES:
         mine, league = _summary(ctx, team_id, phase), _summary(ctx, LEAGUE, phase)
         n = mine["wards"] if mine else 0
-        spots, gaps = _spots(ctx, team_id, phase, n, mirror)
+        spots, gaps = _spots(ctx, team_id, phase, n, side)
         phases.append(
             {
                 "phase": phase,

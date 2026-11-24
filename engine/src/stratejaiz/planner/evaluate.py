@@ -7,7 +7,13 @@ model q_i(a):
 
 Consistent if either the outcome model or the propensities are right. Guard: an option is only
 returned when pi(a | query state) >= 0.05 and at least 15 units took it; weights are clipped at
-20. Intervals: bootstrap over groups (series). Associations from similar pro states, not causes.
+20. Intervals: bootstrap over groups (series). Given the outcome model's input (`score`), q is
+refit inside every replicate, so the interval also covers the outcome model's fitting error; the
+propensities stay fixed (M7 is trained once on all pro data, not on these units). Associations
+from similar pro states, not causes.
+
+The planner passes y_i = the change in win chance over the next 3 minutes (H8), so V(a) is the
+expected change after option a, which the caller adds to the query state's own win chance.
 """
 
 from __future__ import annotations
@@ -51,33 +57,46 @@ def dr_values(
     groups: np.ndarray,
     query_prop: np.ndarray,
     rng: np.random.Generator | None = None,
+    score: np.ndarray | None = None,
 ) -> list[OptionValue]:
-    """DR value per option that passes the overlap guard, with a 90% group-bootstrap interval."""
+    """DR value per option that passes the overlap guard, with a 90% group-bootstrap interval.
+
+    `score`: the outcome model's input (see `linear_outcome_model`). When given, q is refit on
+    every bootstrap replicate (L10); when None, q is held fixed and the interval covers only the
+    resampling of the units. The same replicates serve every option.
+    """
     rng = rng or np.random.default_rng(SEED)
+    k = q.shape[1]
+    supported = [
+        action
+        for action in range(k)
+        if (a == action).sum() >= MIN_N and query_prop[action] >= MIN_PROPENSITY
+    ]
+    if not supported:
+        return []
     scores = dr_matrix(y, a, prop, q)
     uniq, inverse = np.unique(groups, return_inverse=True)
     members = [np.where(inverse == g)[0] for g in range(len(uniq))]
-    out = []
-    for action in range(q.shape[1]):
-        n = int((a == action).sum())
-        if n < MIN_N or query_prop[action] < MIN_PROPENSITY:
-            continue
-        boots = []
-        for _ in range(BOOTSTRAP):
-            pick = rng.integers(0, len(uniq), len(uniq))
-            idx = np.concatenate([members[g] for g in pick])
-            boots.append(scores[idx, action].mean())
-        lo, hi = np.quantile(boots, CI)
-        out.append(
-            OptionValue(
-                action,
-                float(scores[:, action].mean()),
-                (float(lo), float(hi)),
-                n,
-                float(query_prop[action]),
-            )
+    boots = np.empty((BOOTSTRAP, k))
+    for b in range(BOOTSTRAP):
+        pick = rng.integers(0, len(uniq), len(uniq))
+        idx = np.concatenate([members[g] for g in pick])
+        if score is None:
+            boots[b] = scores[idx].mean(axis=0)
+        else:
+            q_b = linear_outcome_model(score[idx], y[idx], a[idx], k)
+            boots[b] = dr_matrix(y[idx], a[idx], prop[idx], q_b).mean(axis=0)
+    lo, hi = np.quantile(boots, CI, axis=0)
+    return [
+        OptionValue(
+            action,
+            float(scores[:, action].mean()),
+            (float(lo[action]), float(hi[action])),
+            int((a == action).sum()),
+            float(query_prop[action]),
         )
-    return out
+        for action in supported
+    ]
 
 
 def regret(values: list[OptionValue], taken: int) -> float | None:

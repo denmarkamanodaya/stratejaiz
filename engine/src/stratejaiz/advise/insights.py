@@ -27,6 +27,8 @@ from stratejaiz.advise.context import ROLES, Context
 from stratejaiz.advise.dragons import dragons_report
 from stratejaiz.advise.fights import fights_report
 from stratejaiz.advise.receipt import with_receipts
+from stratejaiz.advise.snowball import league as snowball_league
+from stratejaiz.advise.snowball import parts as snowball_parts
 from stratejaiz.advise.team_champions import signature_picks
 from stratejaiz.advise.thesis import thesis
 from stratejaiz.stats.vision import LEAGUE
@@ -66,11 +68,14 @@ ACTION_WORD = {
 }
 METHOD = {
     "comfort": "Team record pulled toward the champion's average (as if 10 extra average "
-    "games); comfort = 10+ games, well above other teams.",
-    "identity": "Lead conversion: share of games won after leading at 15:00. Comeback: share "
-    "won after trailing. League = average over all teams.",
-    "dragon": "Share of each element's drakes they take in their games (50% = even). Soul "
-    "element = third drake; soul = first team to four drakes.",
+    "games); comfort = 10+ games, well above other teams. The interval and the clear / maybe "
+    "test use the raw record.",
+    "identity": "Lead conversion: share of games won after leading by 2,000+ gold at 15:00, out "
+    "of the games they led. Comeback: share won after trailing by 2,000+, out of the games they "
+    "trailed. League = all teams' games pooled.",
+    "dragon": "Share of each element's drakes they take in their games (50% = even). Fight for "
+    "and give up follow the Settings lines. Soul element = third drake; soul = first team to "
+    "four drakes.",
     "herald": "An Eye of the Herald leaving the inventory outside base = Herald released; "
     "the lane comes from where it happened.",
     "baron": "What a team takes in the 3 minutes after Baron, against every Baron in the data.",
@@ -80,7 +85,7 @@ METHOD = {
     "player": "End-of-game numbers per minute (CS, gold, total damage, vision), kill "
     "participation and deaths per game, against the role average.",
     "lane": "Matchup games from the lane model blended with both players' form; counted at "
-    "10+ games of basis.",
+    "10+ games of basis. Favoured or behind is against the side's even lane (a mirror lane).",
     "decision": "Expectimax over their habitual replies; Δ = win-chance change in similar pro "
     "states, assuming the take succeeds.",
     "window": "Minutes where one comp reaches more item and level-6 power spikes (median "
@@ -173,6 +178,8 @@ def _comfort(ctx: Context, team: str, k: float) -> list[dict[str, Any]]:
                     SHARE_SCALE,
                 ),
                 "champion": c,
+                # Interval and test on the raw record; the shrunk rate stays the shown value (M4).
+                "test_rate": s["wins"] / s["picks"],
             }
         )
     return out
@@ -183,44 +190,44 @@ def _identity(ctx: Context, team: str, name: str, k: float) -> list[dict[str, An
     row = ident.filter(pl.col("team_id") == team)
     if not row.height:
         return []
-    r = row.row(0, named=True)
-    lead_avg = float(ident["lead_conversion"].mean())
-    back_avg = float(ident["comeback_rate"].mean())
-    n = int(r["n"])
-    lead, back = pct(r["lead_conversion"]), pct(r["comeback_rate"])
+    # n = games led (or trailed) at 15:00, the rate's own denominator (H3); the league rate is
+    # pooled over every team's games (M3); a missing rate means no card (H2).
+    mine, league = snowball_parts(row.row(0, named=True)), snowball_league(ident)
+    lead, back = mine["lead"], mine["behind"]
     ev = _ev(
         "Leads and comebacks",
         ["Measure", name, "League", "n"],
         [
-            ["Leads converted", lead, pct(lead_avg), str(n)],
-            ["Comebacks", back, pct(back_avg), str(n)],
+            [label, pct(p["rate"]) if p else "n/a", pct(league[kind]), str(p["n"] if p else 0)]
+            for kind, label, p in (("lead", "Leads converted", lead), ("behind", "Comebacks", back))
         ],
         "identity",
     )
-    return [
-        _insight(
-            "snowball",
-            "them",
-            "Snowball",
-            lead,
-            f"When {name} gets ahead they win {lead} of the time (league {pct(lead_avg)}).",
-            (r["lead_conversion"], lead_avg, f"league {pct(lead_avg)}", n),
-            k,
-            ev,
-            SHARE_SCALE,
-        ),
-        _insight(
-            "snowball",
-            "them",
-            "Comebacks",
-            back,
-            f"From behind, {name} comes back {back} of the time (league {pct(back_avg)}).",
-            (r["comeback_rate"], back_avg, f"league {pct(back_avg)}", n),
-            k,
-            ev,
-            SHARE_SCALE,
-        ),
-    ]
+    texts = {
+        "lead": ("Snowball", "When {name} gets ahead they win {rate} of the time (league {lg})."),
+        "behind": ("Comebacks", "From behind, {name} comes back {rate} of the time (league {lg})."),
+    }
+    out = []
+    for kind, part in (("lead", lead), ("behind", back)):
+        base = league[kind]
+        if part is None or base is None:
+            continue
+        category, text = texts[kind]
+        rate, lg = pct(part["rate"]), pct(base)
+        out.append(
+            _insight(
+                "snowball",
+                "them",
+                category,
+                rate,
+                text.format(name=name, rate=rate, lg=lg),
+                (part["rate"], base, f"league {lg}", part["n"]),
+                k,
+                ev,
+                SHARE_SCALE,
+            )
+        )
+    return out
 
 
 def _dragons(ctx: Context, team: str, side: str, k: float) -> list[dict[str, Any]]:
@@ -242,15 +249,23 @@ def _dragons(ctx: Context, team: str, side: str, k: float) -> list[dict[str, Any
         "dragon",
     )
     out = []
+    lines = ctx.settings.dragons  # the same lines as the Dragons panel (M6)
     for e in d["elements"]:
         if e["share"] is None:
             continue
         el, share = e["element"], pct(e["share"])
-        text = (
-            f"They fight for {el} drakes: {share} taken."
-            if e["share"] >= 0.5
-            else f"They give up {el} drakes: only {share} taken."
+        stance = (
+            "fight_for"
+            if e["share"] >= lines.fight_for
+            else "give_up"
+            if e["share"] <= lines.give_up
+            else "even"
         )
+        text = {
+            "fight_for": f"They fight for {el} drakes: {share} taken.",
+            "give_up": f"They give up {el} drakes: only {share} taken.",
+            "even": f"They take {share} of {el} drakes, close to even.",
+        }[stance]
         card = _insight(
             "dragon",
             "them",
@@ -262,7 +277,7 @@ def _dragons(ctx: Context, team: str, side: str, k: float) -> list[dict[str, Any
             ev,
             SHARE_SCALE,
         )
-        out.append({**card, "element": el})
+        out.append({**card, "element": el, "stance": stance})
     h = d["herald"]
     lg = {x["lane"]: x["league_share"] for x in d["herald"]["lanes"]}
     hrows = [
@@ -275,19 +290,18 @@ def _dragons(ctx: Context, team: str, side: str, k: float) -> list[dict[str, Any
             continue
         where = "in the river" if x["lane"] == "river" else x["lane"]
         share, league = pct(x["share"]), pct(x["league_share"])
-        out.append(
-            _insight(
-                "herald",
-                "them",
-                "Herald",
-                share,
-                f"They release Herald {where} {share} of the time (league {league}).",
-                (x["share"], x["league_share"], f"league {league}", h["drops"]),
-                k,
-                hev,
-                SHARE_SCALE,
-            )
+        card = _insight(
+            "herald",
+            "them",
+            "Herald",
+            share,
+            f"They release Herald {where} {share} of the time (league {league}).",
+            (x["share"], x["league_share"], f"league {league}", h["drops"]),
+            k,
+            hev,
+            SHARE_SCALE,
         )
+        out.append({**card, "lane": x["lane"]})  # the thesis names the lane (M7)
     return out
 
 
@@ -440,10 +454,11 @@ def _plan(plan: dict[str, Any], k: float) -> list[dict[str, Any]]:
         for ln in plan["lanes"]
     ]
     lev = _ev("Lane estimates", ["Lane", "Matchup", "Lane win", "basis"], rows, "lane")
+    even = plan.get("estimate", {}).get("p_even", 0.5)  # the side's even lane (H1)
     for ln in plan["lanes"]:
         if not ln["counted"]:
             continue
-        good = ln["p_lane"] >= 0.5
+        good = ln["p_fair"] >= 0.5
         text = (
             f"{ln['ours']} is favoured into {ln['theirs']}: play through {LANE_WORD[ln['role']]}."
             if good
@@ -456,7 +471,7 @@ def _plan(plan: dict[str, Any], k: float) -> list[dict[str, Any]]:
                 "Lane",
                 pct(ln["p_lane"]),
                 text,
-                (ln["p_lane"], 0.5, "even 50%", ln["basis_games"]),
+                (ln["p_lane"], even, f"even lane {pct(even)}", ln["basis_games"]),
                 k,
                 lev,
                 SHARE_SCALE / 2,
@@ -531,7 +546,7 @@ def _plan(plan: dict[str, Any], k: float) -> list[dict[str, Any]]:
                 "Their comfort",
                 rec,
                 f"Their {c['champion']} is a comfort pick in this draft: respect it.",
-                (0.5 + c["edge"], 0.5, "other teams", c["n"]),
+                (c["base_wr"] + c["edge"], c["base_wr"], "other teams", c["n"]),  # M5
                 k,
                 ev,
                 SHARE_SCALE,

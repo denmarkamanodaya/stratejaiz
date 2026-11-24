@@ -966,8 +966,19 @@ export interface components {
             /** Answers */
             answers: components["schemas"]["CoachAnswer"][];
             drift: components["schemas"]["CoachDrift"] | null;
+            /**
+             * First Pick
+             * @default blue
+             * @enum {string}
+             */
+            first_pick: "blue" | "red";
             /** Label */
             label: string;
+            /**
+             * Labels
+             * @description B1 / R1 ... for the ten steps
+             */
+            labels?: string[];
             /** Options */
             options: components["schemas"]["CoachOption"][];
             /** Order */
@@ -1059,6 +1070,13 @@ export interface components {
         };
         /** CoachRequest */
         CoachRequest: {
+            /**
+             * First Pick
+             * @description the side that picks first (separate from side since 2026)
+             * @default blue
+             * @enum {string}
+             */
+            first_pick: "blue" | "red";
             /** Our Team */
             our_team: string;
             /** Patch */
@@ -1216,6 +1234,11 @@ export interface components {
             n: number;
             /** Ours */
             ours: string;
+            /**
+             * P Fair
+             * @description lane measured against the side's even lane (0.5 = as good as a mirror lane); thresholds read it (audit H1). Match Prep lanes only
+             */
+            p_fair?: number | null;
             /** P Lane */
             p_lane?: number | null;
             /** P Win */
@@ -1367,6 +1390,8 @@ export interface components {
             id: string;
             /** Kind */
             kind: string;
+            /** Lane */
+            lane?: string | null;
             /** Low Data */
             low_data: boolean;
             /** N */
@@ -1375,6 +1400,11 @@ export interface components {
             phase?: string | null;
             /** Score */
             score: number;
+            /**
+             * Stance
+             * @description dragon cards: against the Settings lines (audit M6)
+             */
+            stance?: ("fight_for" | "give_up" | "even") | null;
             /** Them */
             them: boolean;
             /**
@@ -2001,6 +2031,8 @@ export interface components {
             id: string;
             /** Kind */
             kind: string;
+            /** Lane */
+            lane?: string | null;
             /** Low Data */
             low_data: boolean;
             /** N */
@@ -2009,6 +2041,11 @@ export interface components {
             phase?: string | null;
             /** Score */
             score: number;
+            /**
+             * Stance
+             * @description dragon cards: against the Settings lines (audit M6)
+             */
+            stance?: ("fight_for" | "give_up" | "even") | null;
             /**
              * Tone
              * @enum {string}
@@ -2104,6 +2141,11 @@ export interface components {
             enemy?: string | null;
             /** Gold */
             gold: number;
+            /**
+             * Owned
+             * @description items the player owns; with it the next item skips them and 'behind' can fire
+             */
+            owned?: string[] | null;
             /**
              * Role
              * @enum {string}
@@ -2293,6 +2335,11 @@ export interface components {
             n: number;
             /** Ours */
             ours: string;
+            /**
+             * P Fair
+             * @description lane measured against the side's even lane; push / survive read it (H1)
+             */
+            p_fair?: number | null;
             /** P Lane */
             p_lane: number;
             /**
@@ -2333,6 +2380,11 @@ export interface components {
             n: number;
             /** Ours */
             ours: string;
+            /**
+             * P Fair
+             * @description lane measured against the side's even lane (0.5 = as good as a mirror lane); thresholds read it (audit H1). Match Prep lanes only
+             */
+            p_fair?: number | null;
             /** P Lane */
             p_lane?: number | null;
             /** P Win */
@@ -2359,6 +2411,11 @@ export interface components {
             low_data: boolean;
             /** N */
             n: number;
+            /**
+             * P Fair
+             * @description lane measured against the side's even lane (0.5 = as good as a mirror lane); cover, favoured and behind read it (audit H1)
+             */
+            p_fair: number;
             /** P Matchup */
             p_matchup: number;
             /** P Win */
@@ -2615,6 +2672,11 @@ export interface components {
             fail?: components["schemas"]["FailOutcome"] | null;
             /** N */
             n: number;
+            /**
+             * Neighbour Distance
+             * @description Mean standardised distance to the matched pro states (D-156)
+             */
+            neighbour_distance?: number | null;
             /** Replies */
             replies?: components["schemas"]["ReplyOutcome"][];
             /** Share Of Similar Teams */
@@ -2666,6 +2728,11 @@ export interface components {
         };
         /** OrgIdentity */
         OrgIdentity: {
+            /**
+             * Behind N
+             * @description games trailed by 2,000+ at 15:00 (comeback_rate's n)
+             */
+            behind_n?: number | null;
             /** Blind Pick Share */
             blind_pick_share: number | null;
             /** Comeback Rate */
@@ -2676,6 +2743,11 @@ export interface components {
             grub_share: number | null;
             /** Lead Conversion */
             lead_conversion: number | null;
+            /**
+             * Lead N
+             * @description games led by 2,000+ at 15:00 (lead_conversion's n)
+             */
+            lead_n?: number | null;
             /** N */
             n: number;
         };
@@ -2765,12 +2837,20 @@ export interface components {
         OverallScore: {
             /** Basis */
             basis: string;
-            /** Lane Edge */
+            /**
+             * Lane Edge
+             * @description win_chance - start_wp (audit H1)
+             */
             lane_edge: number;
             /** N Lanes */
             n_lanes: number;
             /** N Lanes Shown */
             n_lanes_shown: number;
+            /**
+             * P Even
+             * @description the side's even lane: M2 win chance of a mirror lane
+             */
+            p_even?: number | null;
             /** Side Wp */
             side_wp?: number | null;
             start_coverage?: components["schemas"]["StartCoverage"] | null;
@@ -2910,6 +2990,11 @@ export interface components {
             lane_edge: number;
             /** Lanes Counted */
             lanes_counted: number;
+            /**
+             * P Even
+             * @description the side's even lane: M2 win chance of a mirror lane
+             */
+            p_even?: number | null;
             /** Start Wp */
             start_wp: number;
             /** Wp */
@@ -3310,13 +3395,29 @@ export interface components {
         };
         /** Snowball */
         Snowball: {
+            /**
+             * Behind N
+             * @description games trailed by 2,000+ at 15:00
+             */
+            behind_n?: number | null;
             /** Comeback Rate */
             comeback_rate: number;
             /** Lead Conversion */
             lead_conversion: number;
-            /** Low Data */
+            /**
+             * Lead N
+             * @description games led by 2,000+ at 15:00
+             */
+            lead_n?: number | null;
+            /**
+             * Low Data
+             * @description either n under 10
+             */
             low_data: boolean;
-            /** N */
+            /**
+             * N
+             * @description games they led by 2,000+ at 15:00 (lead_conversion's n)
+             */
             n: number;
         };
         /** SpikeAt */
@@ -3809,6 +3910,11 @@ export interface components {
         };
         /** TheirComfort */
         TheirComfort: {
+            /**
+             * Base Wr
+             * @description other teams' win rate on it
+             */
+            base_wr?: number | null;
             /** Edge */
             edge: number;
             /** Picks */
@@ -3818,6 +3924,11 @@ export interface components {
         };
         /** TheirComfortPick */
         TheirComfortPick: {
+            /**
+             * Base Wr
+             * @description other teams' win rate on it
+             */
+            base_wr?: number | null;
             /** Champion */
             champion: string;
             /** Edge */
@@ -4037,6 +4148,11 @@ export interface components {
         };
         /** UsualPick */
         UsualPick: {
+            /**
+             * Base Wr
+             * @description other teams' win rate on the champion (the shrink prior)
+             */
+            base_wr?: number | null;
             build: components["schemas"]["BuildPath"] | null;
             /** Champion */
             champion: string;
@@ -4070,15 +4186,28 @@ export interface components {
         Verdict: {
             /** Basis */
             basis: string;
-            /** Lane Edge */
+            /**
+             * Lane Edge
+             * @description win_chance - start_wp (audit H1)
+             */
             lane_edge: number;
             /**
              * Lanes Counted
              * @default 0
              */
             lanes_counted: number;
+            /**
+             * P Even
+             * @description the side's even lane: M2 win chance of a mirror lane
+             */
+            p_even: number;
             /** Start Wp */
             start_wp: number;
+            /**
+             * Win Chance
+             * @description sigmoid(logit(start) + 1/5 x sum of counted lanes' log-odds edge over p_even)
+             */
+            win_chance: number;
         };
         /** VisionOut */
         VisionOut: {
@@ -4197,6 +4326,12 @@ export interface components {
         WinPathsOut: {
             /** Best */
             best: string;
+            /**
+             * Best Basis
+             * @description how `best` is chosen (win chance once the route lands)
+             * @default
+             */
+            best_basis: string;
             /** Routes */
             routes: components["schemas"]["WinRoute"][];
         };

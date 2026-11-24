@@ -99,11 +99,15 @@ def hist_quantiles(
     width: float,
     quantiles: Sequence[float] = (0.25, 0.5, 0.75),
     weight: str = "n_eff",
+    discrete: bool = False,
 ) -> pl.DataFrame:
     """Quantiles from a fixed-bin histogram (`bin` = lower edge index, value = bin * width).
 
-    Linear interpolation inside the bin holding the quantile. Returns one row per key with
-    `p25`, `p50`, `p75` (names follow the quantiles) plus the summed raw `n` and `n_eff`.
+    Continuous values (clocks, gold): linear interpolation inside the bin holding the quantile.
+    `discrete=True` is for whole-number values stored one per bin (level, items owned): the
+    quantile is the value of the first bin whose cumulative weight reaches it, so a column where
+    every player is level 1 has p50 = 1, not 1.5. Returns one row per key with `p25`, `p50`,
+    `p75` (names follow the quantiles) plus the summed raw `n` and `n_eff`.
     """
     keys = list(keys)
     ordered = hist.sort([*keys, "bin"]).with_columns(
@@ -123,9 +127,33 @@ def hist_quantiles(
                 pl.col("total").first(),
             )
         )
-        value = (pl.col("bin") + 1 - (pl.col("cum") - pl.col("total") * q) / pl.col("mass")) * width
+        inside = 1 - (pl.col("cum") - pl.col("total") * q) / pl.col("mass")
+        value = (pl.col("bin") if discrete else pl.col("bin") + inside) * width
         out = out.join(hit.select(*keys, value.alias(f"p{round(q * 100)}")), on=keys, how="left")
     return out.rename({"n_eff_sum": "n_eff"})
+
+
+def with_latest_names(
+    frame: pl.DataFrame,
+    suff: pl.DataFrame,
+    id_col: str = "player_id",
+    name_col: str = "player_name",
+) -> pl.DataFrame:
+    """`frame` (grouped by `id_col`) with each id's name on its newest patch in `suff`, placed
+    right after the id, so a renamed player stays one row (audit L13).
+
+    Ties within one patch take the last name in sort order, so the result is deterministic.
+    """
+    names = (
+        suff.select(id_col, name_col, o=patch_ordinal(pl.col("patch")))
+        .sort("o", name_col)
+        .group_by(id_col)
+        .agg(pl.col(name_col).last())
+    )
+    cols = frame.columns
+    at = cols.index(id_col) + 1
+    named = frame.join(names, on=id_col, how="left")
+    return named.select(*cols[:at], name_col, *cols[at:])
 
 
 def to_bin(value: pl.Expr, width: float) -> pl.Expr:

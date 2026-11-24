@@ -51,16 +51,25 @@ class LaneSettings(BaseModel):
         10.0, ge=0.0, le=50.0, description="most games the player-form prior can weigh"
     )
     cover_threshold: float = Field(
-        0.52, ge=0.5, le=0.7, description="lane win chance at which our pick answers theirs"
+        0.52,
+        ge=0.5,
+        le=0.7,
+        description="side-neutral lane value (50% = an even lane) at which our pick answers theirs",
     )
     min_player_games: int = Field(
         3, ge=1, le=20, description="fewest games on a champion to use a player's own record"
     )
     push_at: float = Field(
-        0.53, ge=0.5, le=0.6, description="lane estimate at or above which the plan says push"
+        0.53,
+        ge=0.5,
+        le=0.6,
+        description="side-neutral lane value at or above which the plan says push",
     )
     survive_at: float = Field(
-        0.47, ge=0.4, le=0.5, description="lane estimate at or below which the plan says survive"
+        0.47,
+        ge=0.4,
+        le=0.5,
+        description="side-neutral lane value at or below which the plan says survive",
     )
 
     @model_validator(mode="after")

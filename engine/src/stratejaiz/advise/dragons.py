@@ -12,13 +12,10 @@ from typing import Any
 import polars as pl
 
 from stratejaiz.advise.context import Context
-from stratejaiz.model.zones import MAP_MAX
-from stratejaiz.settings import DragonSettings
+from stratejaiz.stats.maps import mirror_to_blue
 from stratejaiz.stats.vision import LEAGUE
 
 LOW_DATA_N = 10
-FIGHT_FOR = DragonSettings().fight_for  # default: 60%+ of an element's drakes (Settings, D-152)
-GIVE_UP = DragonSettings().give_up  # default: 40% or less
 LANES = ("mid", "bot", "top", "river", "other")
 LANE_LANES = {"mid", "bot", "top"}  # conversion is defined only for drops in a lane
 
@@ -92,14 +89,11 @@ def _herald(ctx: Context, team: str, mirror: bool) -> dict[str, Any]:
         )
     lanes.sort(key=lambda x: -x["drops"])
     h = ctx.table("herald_hexes").filter(pl.col("team_id") == team)
-    points = [
-        {
-            "x": round(MAP_MAX - r["x"] if mirror else r["x"]),
-            "y": round(MAP_MAX - r["y"] if mirror else r["y"]),
-            "drops": int(r["drops"]),
-        }
-        for r in h.to_dicts()
-    ]
+    points = []
+    for r in h.to_dicts():
+        # Stored in the team's view; the same lane-keeping mirror turns it back to red (H7).
+        x, y = mirror_to_blue(r["x"], r["y"]) if mirror else (r["x"], r["y"])
+        points.append({"x": round(x), "y": round(y), "drops": int(r["drops"])})
     return {"drops": total, "lanes": lanes, "points": points}
 
 

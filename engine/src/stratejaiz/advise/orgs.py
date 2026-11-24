@@ -12,6 +12,7 @@ from typing import Any
 import polars as pl
 
 from stratejaiz.advise.context import ROLES, AdviceError, Context
+from stratejaiz.advise.snowball import parts as snowball_parts
 from stratejaiz.advise.team_champions import signature_picks
 from stratejaiz.stats.core import patch_ordinal
 
@@ -144,6 +145,7 @@ def _identity(ctx: Context, team_id: str) -> dict[str, Any] | None:
     if not rows:
         return None
     r = rows[0]
+    lead, behind = snowball_parts(r).values()  # their n = games led / trailed at 15:00 (H3)
     return {
         "lead_conversion": r.get("lead_conversion"),
         "comeback_rate": r.get("comeback_rate"),
@@ -151,6 +153,8 @@ def _identity(ctx: Context, team_id: str) -> dict[str, Any] | None:
         "dragon_share": r.get("dragon_share"),
         "blind_pick_share": r.get("blind_pick_share"),
         "n": int(r.get("n") or 0),
+        "lead_n": lead["n"] if lead else None,
+        "behind_n": behind["n"] if behind else None,
     }
 
 

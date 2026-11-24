@@ -8,7 +8,12 @@ Walks the ten picks in pro order and answers, at every step, from data only:
 - their turn: their usual champions for open roles (share of their games), the cost to us if
   they take it and our reply; how they answer our latest picks (their own next picks after
   facing them, and their pool champions that win the lane, 10+ games of the pairing);
-- drift: their last pick was rare for them (under DRIFT_SHARE of their games).
+- drift: their last pick was rare for them (under DRIFT_SHARE of their games in that role's full
+  record, not only their top picks).
+
+Who picks first is its own input (`first_pick`, default blue): since 2026 the side and the first
+pick are separate choices, and red picked first in 54% of season-16 drafts (audit H5). The order
+and the step labels (B1 / R1 ...) follow the first picker.
 
 Numbers come from existing tables (usage scores, lane matchups, draft score) and the new
 draft_responses table; sentences are fixed templates (hard rule 3) and read as options (rule 11).
@@ -24,7 +29,7 @@ from stratejaiz.advise.context import ROLES, AdviceError, Context
 from stratejaiz.advise.draft_analysis import draft_score as _draft_score
 from stratejaiz.advise.orgs import org_report
 from stratejaiz.advise.team_champions import team_records
-from stratejaiz.advise.usage import top_by_role
+from stratejaiz.advise.usage import scored, top_by_role
 
 LANE_MIN_N = 10  # a lane pairing counts with 10+ games (same rule as the draft score)
 DRIFT_SHARE = 0.10
@@ -32,9 +37,9 @@ OPTIONS = 3
 PER_ROLE = 3
 RESPONSES = 3
 
-# Pro pick order for blue: B1, R1, R2, B2, B3, R3, R4, B4, B5, R5.
-BLUE_ORDER = ("blue", "red", "red", "blue", "blue", "red", "red", "blue", "blue", "red")
-STEP_LABEL = ("B1", "R1", "R2", "B2", "B3", "R3", "R4", "B4", "B5", "R5")
+# Pro pick order by who picks first: 1, 2, 2, 1, 1, 2, 2, 1, 1, 2 (B1, R1, R2, B2 ... when blue
+# picks first; R1, B1, B2, R2 ... when red does).
+FIRST_ORDER = (True, False, False, True, True, False, False, True, True, False)
 
 
 _SCORES: dict[str, dict[str, Any]] = {}
@@ -48,9 +53,28 @@ def draft_score(ctx: Context, *args: Any) -> dict[str, Any]:
     return _SCORES[key]
 
 
-def order_for(side: str) -> list[str]:
+def _other(side: str) -> str:
+    return "red" if side == "blue" else "blue"
+
+
+def sides_for(first_pick: str = "blue") -> list[str]:
+    """Which side picks at each of the ten steps when `first_pick` picks first."""
+    return [first_pick if first else _other(first_pick) for first in FIRST_ORDER]
+
+
+def order_for(side: str, first_pick: str = "blue") -> list[str]:
     """Who picks at each of the ten steps, as 'ours' or 'theirs', for our side."""
-    return ["ours" if s == side else "theirs" for s in BLUE_ORDER]
+    return ["ours" if s == side else "theirs" for s in sides_for(first_pick)]
+
+
+def step_labels(first_pick: str = "blue") -> list[str]:
+    """B1 / R1 ... for the ten steps, numbered per side in pick order."""
+    count = {"blue": 0, "red": 0}
+    out = []
+    for s in sides_for(first_pick):
+        count[s] += 1
+        out.append(f"{s[0].upper()}{count[s]}")
+    return out
 
 
 def _wc(score: dict[str, Any]) -> float:
@@ -171,14 +195,21 @@ def _pool_counters(
 
 
 def _their_usual(
-    ctx: Context, team: str, patch: str | None, open_roles: list[str], used: set[str]
+    ctx: Context,
+    team: str,
+    patch: str | None,
+    open_roles: list[str],
+    used: set[str],
+    per_role: int | None = PER_ROLE,
 ) -> list[dict[str, Any]]:
-    """Their usual champions for open roles, with the share of their games on each."""
+    """Their usual champions for open roles (top `per_role` by usage score; None = the role's
+    full record), with the share of their games on each."""
     games = int(org_report(ctx, team, patch)["record"]["games"]) or 1
-    top = top_by_role(ctx, team, patch, PER_ROLE)
+    rows = scored(ctx, team, patch)
     out = []
     for role in open_roles:
-        for r in top[role]:
+        in_role = [r for r in rows if r["role"] == role]
+        for r in in_role if per_role is None else in_role[:per_role]:
             if r["champion"] in used or not r["games"]:
                 continue
             out.append(
@@ -285,11 +316,13 @@ def draft_coach(
     sequence: list[dict[str, str]],
     series_picks: list[list[str]],
     patch: str | None,
+    first_pick: str = "blue",
 ) -> dict[str, Any]:
     """Coach for the current step. `sequence` = picks so far in pro order:
-    {who: 'ours'|'theirs', champion, role}."""
+    {who: 'ours'|'theirs', champion, role}; `first_pick` = the side that picks first."""
     _SCORES.clear()
-    order = order_for(side)
+    order = order_for(side, first_pick)
+    labels = step_labels(first_pick)
     for i, p in enumerate(sequence):
         ctx.check_champion(p["champion"])
         if i >= len(order) or p["who"] != order[i]:
@@ -306,9 +339,11 @@ def draft_coach(
     step = len(sequence)
     out: dict[str, Any] = {
         "step": step,
-        "label": STEP_LABEL[step] if step < 10 else "done",
+        "label": labels[step] if step < 10 else "done",
         "who": order[step] if step < 10 else None,
         "order": order,
+        "labels": labels,
+        "first_pick": first_pick,
         "win_chance": wc,
         "start_wp": float(base["overall"]["start_wp"]),
         "side_wp": base["overall"].get("side_wp"),
@@ -381,7 +416,8 @@ def draft_coach(
             )
     last = sequence[-1] if sequence else None
     if last and last["who"] == "theirs":
-        usual_all = _their_usual(ctx, their_team, patch, [last["role"]], set())
+        # The role's full record, so a regular pick outside their top three is not "rare" (H4).
+        usual_all = _their_usual(ctx, their_team, patch, [last["role"]], set(), per_role=None)
         mine = next((u for u in usual_all if u["champion"] == last["champion"]), None)
         share = mine["share"] if mine else 0.0
         if share < DRIFT_SHARE:

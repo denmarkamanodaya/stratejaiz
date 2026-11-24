@@ -12,9 +12,8 @@ from __future__ import annotations
 
 import polars as pl
 
-from stratejaiz.model.zones import MAP_MAX
 from stratejaiz.stats.inputs import Silver
-from stratejaiz.stats.maps import hex_cell, hex_center
+from stratejaiz.stats.maps import blue_view, hex_cell, hex_center
 from stratejaiz.stats.vision import LEAGUE, plan_phase
 
 BUFF_S = 180
@@ -160,8 +159,7 @@ def fights(s: Silver) -> pl.DataFrame:
     per = per.join(opp, on=["game_id", "fight", "opp_id"], how="left").with_columns(
         pl.col("deaths", "lost").fill_null(0)
     )
-    rx = pl.when(pl.col("side") == "blue").then(pl.col("x")).otherwise(MAP_MAX - pl.col("x"))
-    ry = pl.when(pl.col("side") == "blue").then(pl.col("y")).otherwise(MAP_MAX - pl.col("y"))
+    rx, ry = blue_view(pl.col("x"), pl.col("y"), pl.col("side") == "red")  # lanes kept (H7)
     return per.with_columns(
         won=pl.col("kills") > pl.col("deaths"),
         ace=pl.col("victims") >= ACE,

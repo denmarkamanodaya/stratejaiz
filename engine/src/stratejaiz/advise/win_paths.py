@@ -9,7 +9,8 @@ Three routes to a win, each a game state the planner already scores:
 Per route: the win chance once it lands (M1 at that state), the planner's best line from there
 (its moves, each with how many similar pro states back it), the win chance after that line
 (`wp`, an upper view: it assumes each move lands), and the smallest n on the line. Routes rank by
-the win chance once they land, the line value breaking ties. Options, not orders (hard
+the win chance once they land, the line value breaking ties; how often each route happens is not
+part of the ranking (audit I14), and `best_basis` says so. Options, not orders (hard
 rule 11): the web reads "if this route lands".
 """
 
@@ -19,6 +20,11 @@ from typing import Any
 
 from stratejaiz.advise.context import Context
 from stratejaiz.advise.planning import options_at
+
+BEST_BASIS = (
+    "Best = the highest win chance once the route lands; how often each route happens is not"
+    " counted."
+)
 
 ROUTES: tuple[dict[str, Any], ...] = (
     {
@@ -61,4 +67,4 @@ def win_paths(ctx: Context, our_team: str, their_team: str, side: str) -> dict[s
     # Best = highest win chance once the route lands; the line value (every planned move landing
     # too) only breaks ties, since it assumes success at each step.
     best = max(out, key=lambda p: (p["wp_start"], p["wp"]))["key"]
-    return {"routes": out, "best": best}
+    return {"routes": out, "best": best, "best_basis": BEST_BASIS}

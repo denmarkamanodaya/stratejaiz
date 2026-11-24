@@ -1,7 +1,7 @@
 // Play the plan (D-111): captions, map targets and the momentum series for story beats.
 // Fixed templates filled with engine numbers only (hard rule 3); options, not orders (rule 11).
 import type { GamePlan } from "../services/api";
-import { ACTION_LABEL, clock, pct, signedPct } from "./format";
+import { ACTION_LABEL, clock, pct, signedPts } from "./format";
 import { type MapGeometry, pointAtDepth, type Pt } from "./map";
 import { OBJ_LABEL, SPIKE_LABEL } from "./markers";
 import { type Phase, phaseGoal } from "./plan";
@@ -26,16 +26,16 @@ export function captionOf(b: Beat, phases: readonly Phase[]): Caption {
     case "phase": {
       const best = phase?.options[0];
       return { ...base, tone: "fg", head: `${phase?.name ?? ""} · ${clock(phase?.from_s ?? 0)}–${phase?.key === "late" ? "end" : clock(phase?.to_s ?? 0)}`,
-        text: phase ? phaseGoal(phase) : "", detail: best ? `Best option at ${clock(phase!.decision_s)}: ${act(best.action)} (${signedPct(best.dwp)}).` : "",
+        text: phase ? phaseGoal(phase) : "", detail: best ? `Best option at ${clock(phase!.decision_s)}: ${act(best.action)} (${signedPts(best.dwp)}).` : "",
         n: best?.n ?? null, lowData: (best?.n ?? 0) < LOW_OPTION_N };
     }
     case "decision":
       return { ...base, tone: "gold", lowData: (b.n ?? 0) < LOW_OPTION_N, head: "Decision",
-        text: `Best option: ${act(b.action)} (${signedPct(b.dwp ?? 0)} win chance).`,
-        detail: `${b.runner_up ? `Runner-up: ${act(b.runner_up.action)} (${signedPct(b.runner_up.dwp)}).` : ""}${replyText(b)} Assumes the take succeeds.` };
+        text: `Best option: ${act(b.action)} (${signedPts(b.dwp ?? 0)} win chance).`,
+        detail: `${b.runner_up ? `Runner-up: ${act(b.runner_up.action)} (${signedPts(b.runner_up.dwp)}).` : ""}${replyText(b)} Assumes the take succeeds.` };
     case "line":
       return { ...base, tone: "gold", lowData: (b.n ?? 0) < LOW_OPTION_N, head: "Pros' line",
-        text: `Next in the line: ${act(b.action)} (${signedPct(b.dwp ?? 0)} win chance).`, detail: `${replyText(b).trim()} Options, not orders.` };
+        text: `Next in the line: ${act(b.action)} (${signedPts(b.dwp ?? 0)} win chance).`, detail: `${replyText(b).trim()} Options, not orders.` };
     case "objective":
       return { ...base, tone: "them", head: "Objective window",
         text: `${OBJ_LABEL[b.objective ?? ""] ?? b.objective} at ~${clock(b.t)}${b.their_first_rate != null ? `: they take it first ${pct(b.their_first_rate)} of games` : ""}.`, detail: "" };

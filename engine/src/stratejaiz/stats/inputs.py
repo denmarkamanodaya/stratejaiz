@@ -33,6 +33,7 @@ class Silver:
     wards: pl.DataFrame  # game_id, clock_s, player_id, team_id, x, y (control wards placed, D-115)
     heralds: pl.DataFrame  # game_id, clock_s, player_id, team_id, x, y (Herald released, D-116)
     respawns: pl.DataFrame  # game_id, clock_s, player_id (player respawned, D-117)
+    level_ups: pl.DataFrame  # game_id, clock_s, player_id (one row per level gained)
     item_map: pl.DataFrame  # patch, grid_name, class, cost
     champions: pl.DataFrame  # patch, champion, damage_type, r_cooldown
 
@@ -57,6 +58,7 @@ def subset(s: Silver, game_ids: list[str]) -> Silver:
             "wards",
             "heralds",
             "respawns",
+            "level_ups",
         )
     }
     return Silver(**per_game, item_map=s.item_map, champions=s.champions)

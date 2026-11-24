@@ -234,7 +234,6 @@ svg.role-ico.dim { color: var(--muted); }
 .v2-duel .v { text-align: right; color: var(--fg); }
 .v2-build .ds-build { margin-top: 0; }
 .v2-legend { margin: 0; font-size: 12.5px; color: var(--muted); max-width: 110ch; }
-.v2-foot { display: flex; justify-content: flex-end; align-items: center; gap: 12px; flex-wrap: wrap; padding-top: 14px; border-top: 1px solid var(--line); }
 @media (prefers-reduced-motion: reduce) { .v2-pick.docked, .v2-report > *, .v2-arc, .v2-bar i { animation: none; transition: none; } .v2-spinner { animation: none; border-top-color: var(--gold); } }
 .v2-more { justify-self: start; }
 

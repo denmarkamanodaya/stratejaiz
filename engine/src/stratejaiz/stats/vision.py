@@ -2,7 +2,8 @@
 
 A control ward is used up when it is placed, so every `player-lost-item` "Control Ward" event
 outside base is a ward placement with time, team, player and position. Positions are turned to
-the warding team's view (its own base in the blue corner) so habits add up across sides.
+the warding team's view (its own base in the blue corner) with `maps.mirror_to_blue`, which keeps
+lanes (a red top-side ward stays top side), so habits add up across sides.
 Counts are plain sums over all games (like the other meta tables); team "*" is the league.
 """
 
@@ -10,9 +11,9 @@ from __future__ import annotations
 
 import polars as pl
 
-from stratejaiz.model.zones import MAP_MAX, zone_expr
+from stratejaiz.model.zones import zone_expr
 from stratejaiz.stats.inputs import MAP_DIAGONAL, Silver
-from stratejaiz.stats.maps import hex_cell, hex_center, relative_zone
+from stratejaiz.stats.maps import blue_view, hex_cell, hex_center, relative_zone
 
 LEAGUE = "*"
 PHASE_CUTS = (840, 1560)  # Laning 0-14, Mid 14-26, Late 26+ (the Game plan phases, D-110)
@@ -46,8 +47,7 @@ def placements(s: Silver) -> pl.DataFrame:
     w = s.wards.join(sides, on=["game_id", "team_id"]).join(
         roles, on=["game_id", "player_id"], how="left"
     )
-    rx = pl.when(pl.col("side") == "blue").then(pl.col("x")).otherwise(MAP_MAX - pl.col("x"))
-    ry = pl.when(pl.col("side") == "blue").then(pl.col("y")).otherwise(MAP_MAX - pl.col("y"))
+    rx, ry = blue_view(pl.col("x"), pl.col("y"), pl.col("side") == "red")
     w = w.with_columns(rx=rx, ry=ry, phase=plan_phase(pl.col("clock_s")))
     q, r = hex_cell(pl.col("rx"), pl.col("ry"))
     return w.with_columns(

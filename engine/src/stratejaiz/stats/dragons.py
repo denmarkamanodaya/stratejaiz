@@ -4,16 +4,18 @@ Drakes: every dragon kill carries its element (`objectives.subtype`). The rift t
 of the third drake, so the soul element of a game is the third drake's element, and the soul goes
 to the first team with four drakes. Herald: an "Eye of the Herald" leaving a player's inventory
 outside base is the Herald being released; its position gives the lane. Positions are turned to
-the releasing team's view (own base in the blue corner). Plain sums over all games.
+the releasing team's view (own base in the blue corner) with `maps.mirror_to_blue`, which keeps
+lanes, so the drop lane is the physical lane and conversion compares it with the physical lane of
+the plate or tower that fell. Plain sums over all games.
 """
 
 from __future__ import annotations
 
 import polars as pl
 
-from stratejaiz.model.zones import MAP_MAX, zone_expr
+from stratejaiz.model.zones import zone_expr
 from stratejaiz.stats.inputs import Silver
-from stratejaiz.stats.maps import hex_cell, hex_center
+from stratejaiz.stats.maps import blue_view, hex_cell, hex_center
 from stratejaiz.stats.vision import LEAGUE
 
 SOUL_DRAKES = 4
@@ -139,8 +141,7 @@ def herald_tables(s: Silver) -> dict[str, pl.DataFrame]:
     """herald_drops (lane, drops, time, delay after the take, conversion) and herald_hexes."""
     sides = _sides(s)
     u = s.heralds.join(sides.select("game_id", "team_id", "side"), on=["game_id", "team_id"])
-    rx = pl.when(pl.col("side") == "blue").then(pl.col("x")).otherwise(MAP_MAX - pl.col("x"))
-    ry = pl.when(pl.col("side") == "blue").then(pl.col("y")).otherwise(MAP_MAX - pl.col("y"))
+    rx, ry = blue_view(pl.col("x"), pl.col("y"), pl.col("side") == "red")
     u = u.with_columns(rx=rx, ry=ry).with_columns(
         lane=zone_expr(pl.col("rx"), pl.col("ry")).replace_strict(DROP_LANE, default="other")
     )

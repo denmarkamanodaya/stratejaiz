@@ -8,7 +8,6 @@ import { moveOf } from "../../../lib/story";
 import { svgPt } from "../../../lib/storyFrames";
 import { useState } from "react";
 import { N } from "../../ui/N";
-import { octagonTrack } from "../../../lib/shapes";
 import { OptionExplain } from "./OptionExplain";
 
 export type Option = Phase["options"][number];
@@ -85,7 +84,7 @@ export function ReplyFork({ option, start }: { option: Option; start: number }) 
       <span className="kicker">Their likely answer to "{label(option.action)}"</span>
       <svg viewBox="0 0 420 170" role="img" aria-label="Their likely replies and our win chance after each">
         <text x="400" y="12" textAnchor="end" className="dp-fk-m">our win chance after</text>
-        <path d={octagonTrack(52, 0, 14)} transform="translate(36 59)" className="dp-fk-c" />
+        <circle cx="62" cy="85" r="26" className="dp-fk-c" />
         <text x="62" y="83" textAnchor="middle" className="dp-fk-big">{pct(after)}</text>
         <text x="62" y="98" textAnchor="middle" className="dp-fk-m">if it lands</text>
         {replies.map((r, i) => (

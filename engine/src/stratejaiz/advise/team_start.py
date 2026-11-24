@@ -15,25 +15,17 @@ All patches, from the gold `org_matchups` table; n = the team's games on that si
 
 from __future__ import annotations
 
-import math
 from typing import Any
 
 import polars as pl
 
 from stratejaiz.advise.certainty import eb_strength, shrink
 from stratejaiz.advise.context import Context, cache_key, memo
+from stratejaiz.advise.draft_chance import logit as _logit
+from stratejaiz.advise.draft_chance import sigmoid as _sigmoid
 from stratejaiz.advise.state import start_wp
 
 LOW_DATA_N = 10
-
-
-def _logit(p: float) -> float:
-    p = min(max(p, 1e-6), 1 - 1e-6)
-    return math.log(p / (1 - p))
-
-
-def _sigmoid(x: float) -> float:
-    return 1 / (1 + math.exp(-x))
 
 
 def _side_records(ctx: Context) -> dict[str, Any]:

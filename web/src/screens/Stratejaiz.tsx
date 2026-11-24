@@ -274,6 +274,7 @@ function ReportView({ report, pick, theirName, onOpen, onLab, onMatch }: {
                 <span className="num">{a.percentile ?? "–"} <N n={a.n} lowData={a.low_data} /></span>
               </span>
             ))}
+            <button type="button" className="iconbtn primary v2-score-cta" onClick={onMatch}>Open the draft →</button>
           </div>
         </div>
       </section>
@@ -353,9 +354,6 @@ function ReportView({ report, pick, theirName, onOpen, onLab, onMatch }: {
         </p>
       </section>
 
-      <div className="v2-foot">
-        <button type="button" className="iconbtn primary" onClick={onMatch}>Open the draft →</button>
-      </div>
     </div>
   );
 }

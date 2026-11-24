@@ -1,5 +1,5 @@
 import type { GamePlan } from "../../services/api";
-import { ACTION_LABEL, clock, pct, signedPct } from "../../lib/format";
+import { ACTION_LABEL, clock, pct, signedPts } from "../../lib/format";
 import { OBJ_LABEL, SPIKE_LABEL } from "../../lib/markers";
 import type { Phase } from "../../lib/plan";
 import { curveAt } from "../../lib/formulas";
@@ -31,7 +31,8 @@ interface StoryChartProps {
 
 const act = (a: string) => ACTION_LABEL[a] ?? a;
 const X = (min: number) => L + (Math.min(END_MIN, Math.max(0, min)) / END_MIN) * (W - L - R);
-const Y = (p: number) => BOT - ((Math.min(0.9, Math.max(0.3, p)) - 0.3) / 0.6) * (BOT - TOP);
+// 25%–100%: plan lines reach the mid 90s, so the scale must not clip them (audit L12).
+const Y = (p: number) => BOT - ((Math.min(1, Math.max(0.25, p)) - 0.25) / 0.75) * (BOT - TOP);
 function pathOf(steps: readonly { t: number; wp: number }[], from = 0): string {
   let d = "";
   for (let s = from; s <= END_MIN * 60; s += 15) d += `${d ? " L" : "M"}${X(s / 60).toFixed(1)} ${Y(curveAt(steps, s)).toFixed(1)}`;
@@ -45,13 +46,13 @@ function pinsOf(plan: GamePlan): Pin[] {
     if (best) {
       const run = p.options[1];
       const reply = p.line.steps[0]?.replies[0];
-      out.push({ t: p.decision_s, kind: "gold", major: true, n: best.n, title: `${act(best.action)} ${signedPct(best.dwp)}`, tip: (
-        <>{run && <>Runner-up: {act(run.action)} {signedPct(run.dwp)}<br /></>}
+      out.push({ t: p.decision_s, kind: "gold", major: true, n: best.n, title: `${act(best.action)} ${signedPts(best.dwp)}`, tip: (
+        <>{run && <>Runner-up: {act(run.action)} {signedPts(run.dwp)}<br /></>}
           {reply && <>Their usual reply: {act(reply.reply)} {pct(reply.p)}<br /></>}
           <span className="st-faint">Win chance if it lands: {pct(best.wp_after)}. Assumes the take succeeds.</span></>) });
     }
     for (const s of p.line.steps) {
-      if (s.t > p.decision_s && s.t < p.to_s) out.push({ t: s.t, kind: "gold", major: false, n: s.n, title: `Pros' line: ${act(s.action)} ${signedPct(s.dwp)}`, tip: <span className="st-faint">Next move on the pros' line after the decision. Win chance after: {pct(s.wp_after)}.</span> });
+      if (s.t > p.decision_s && s.t < p.to_s) out.push({ t: s.t, kind: "gold", major: false, n: s.n, title: `Pros' line: ${act(s.action)} ${signedPts(s.dwp)}`, tip: <span className="st-faint">Next move on the pros' line after the decision. Win chance after: {pct(s.wp_after)}.</span> });
     }
     for (const tm of p.timings) {
       if (tm.kind === "objective") {
@@ -122,7 +123,7 @@ export function StoryChart({ plan, base, current, t, onPhase }: StoryChartProps)
             {i > 0 && <line x1={X(p.from_s / 60)} x2={X(p.from_s / 60)} y1={TOP - 22} y2={BOT} stroke="var(--line)" />}
           </g>
         ))}
-        {[0.4, 0.5, 0.6, 0.7, 0.8].map((p) => (
+        {[0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9].map((p) => (
           <g key={p}><line x1={L} x2={W - R} y1={Y(p)} y2={Y(p)} stroke="var(--line)" strokeDasharray={p === 0.5 ? undefined : "2 5"} />
             <text x={L - 6} y={Y(p) + 4} textAnchor="end" className="st-tick">{Math.round(p * 100)}%</text></g>
         ))}
@@ -177,7 +178,7 @@ function DetailLanes({ plan }: { plan: GamePlan }) {
         if (!v) return null;
         const h = Math.abs(v) * 14;
         return <rect key={c.minute} x={X(c.minute) + 1} y={v > 0 ? 22 - h : 22} width={X(1) - X(0) - 2} height={h} rx={2} fill={v > 0 ? "var(--us)" : "var(--them)"}
-          onMouseMove={(e) => show(e, <><b>{c.minute} min</b><br />{v > 0 ? "We" : "They"} reach more power spikes ({c.ours} vs {c.theirs})</>)} onMouseLeave={hide} />;
+          onMouseMove={(e) => show(e, <><b>{c.minute} min</b><br />{v > 0 ? "We" : "They"} reach more power spikes ({c.ours.toFixed(1)} vs {c.theirs.toFixed(1)}, weighted by how many games each spike rests on)</>)} onMouseLeave={hide} />;
       })}
       {habits.map((h) => <circle key={`h${h.t}`} cx={X(h.t / 60)} cy={58} r={5} fill="var(--them)" onMouseMove={(e) => show(e, h.tip)} onMouseLeave={hide} />)}
       {danger.map((d, i) => <path key={`d${d.t}${i}`} d={`M${X(d.t / 60)} 85 l6 11 h-12 z`} fill="var(--them)" onMouseMove={(e) => show(e, d.tip)} onMouseLeave={hide} />)}

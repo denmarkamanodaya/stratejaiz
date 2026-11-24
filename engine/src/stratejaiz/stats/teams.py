@@ -12,6 +12,9 @@ EARLY_S = 600
 DIFF_TICKS = (600, 900, 1200, 1500)
 CLOCK_BIN = 30
 FIRST_EPIC_CHOICES = ("dragon", "void_grub", "herald")
+# Raw games led / trailed by 2k gold at 15:00 and their wins: the true n behind lead_conversion
+# and comeback_rate (all games is the wrong denominator for those rates).
+LEAD_COUNTS = ("lead15_games", "lead15_wins", "behind15_games", "behind15_wins")
 
 
 def _team_games(s: Silver) -> pl.DataFrame:
@@ -67,8 +70,13 @@ def _blind_picks(s: Silver) -> pl.DataFrame:
 
 
 def team_suff(s: Silver) -> dict[str, pl.DataFrame]:
-    """Per team x patch counts behind team_tendencies and team_identity."""
+    """Per team x patch counts behind team_tendencies and team_identity.
+
+    Gold diffs stay null for games that ended before that minute, so they are left out of the
+    mean and of `n_gd*` (filling them with 0 pulled short stomps toward even).
+    """
     tg = _team_games(s)
+    gd_cols = [f"gd{t // 60}" for t in DIFF_TICKS]
     kills = (
         s.kills.filter(pl.col("clock_s") < EARLY_S)
         .group_by("game_id", pl.col("killer_team_id").alias("team_id"))
@@ -96,9 +104,8 @@ def team_suff(s: Silver) -> dict[str, pl.DataFrame]:
         .join(taken, on=["game_id", "team_id"], how="left")
         .join(totals, on="game_id", how="left")
         .join(_blind_picks(s), on=["game_id", "team_id"], how="left")
-        .with_columns(pl.col(pl.Int64, pl.UInt32).fill_null(0))
+        .with_columns(pl.col(pl.Int64, pl.UInt32).exclude(gd_cols).fill_null(0))
     )
-    gd_cols = [f"gd{t // 60}" for t in DIFF_TICKS]
     summary = rows.group_by("patch", "team_id").agg(
         pl.len().alias("games"),
         pl.col("won").sum().alias("wins"),
@@ -175,6 +182,7 @@ def team_tendencies_final(suff: dict[str, pl.DataFrame], weights: pl.DataFrame) 
         "early_kills_per_game",
         "lead_conversion",
         "comeback_rate",
+        *LEAD_COUNTS,
         "low_data",
     ).sort("team_id")
 
@@ -223,6 +231,7 @@ def team_identity_final(
             *[f"gd{t // 60}" for t in DIFF_TICKS],
             "lead_conversion",
             "comeback_rate",
+            *LEAD_COUNTS,
             "grub_share",
             "dragon_share",
             "first_epic_grub_share",

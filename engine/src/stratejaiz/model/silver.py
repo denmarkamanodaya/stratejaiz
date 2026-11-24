@@ -22,7 +22,7 @@ _OBJECTIVE_PATTERNS: dict[str, str] = {
     "void_grub": r"-completed-slayVoidGrub$",
     "herald": r"-completed-slayRiftHerald$",
     "baron": r"-completed-slayBaron$",
-    "atakhan": r"-completed-slay(Voracious|Ruinous)Atakhan$",
+    "atakhan": r"-completed-slay(Voracious|Ruinous|Thornbound)Atakhan$",
     "scuttle": r"-completed-slayRiftScuttler(Top|Bot)$",
     # Patch 15 names plates `...PlateTop`; patch 16 adds the turret tier (`...PlateTop2`), as
     # plates moved onto all three tiers (up to 45 per team). The tier, when present, is `subtype`.

@@ -12,7 +12,7 @@ from typing import Any
 import polars as pl
 
 from stratejaiz.advise.context import Context
-from stratejaiz.model.zones import MAP_MAX
+from stratejaiz.stats.maps import mirror_to_blue
 from stratejaiz.stats.vision import LEAGUE
 
 LOW_DATA_N = 10
@@ -116,15 +116,13 @@ def fights_report(ctx: Context, team_id: str, side: str) -> dict[str, Any]:
     """The team's Baron conversion and teamfight habits, map oriented to the side it plays."""
     ctx.check_team(team_id)
     mirror = side == "red"
-    hexes = [
-        {
-            "x": round(MAP_MAX - r["x"] if mirror else r["x"]),
-            "y": round(MAP_MAX - r["y"] if mirror else r["y"]),
-            "fights": int(r["fights"]),
-            "wins": int(r["wins"]),
-        }
-        for r in ctx.table("fight_hexes").filter(pl.col("team_id") == team_id).to_dicts()
-    ]
+    hexes = []
+    for r in ctx.table("fight_hexes").filter(pl.col("team_id") == team_id).to_dicts():
+        # Stored in the team's view; the same lane-keeping mirror turns it back to red (H7).
+        x, y = mirror_to_blue(r["x"], r["y"]) if mirror else (r["x"], r["y"])
+        hexes.append(
+            {"x": round(x), "y": round(y), "fights": int(r["fights"]), "wins": int(r["wins"])}
+        )
     return {
         "team_id": team_id,
         "team": ctx.team_names.get(team_id, team_id),

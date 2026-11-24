@@ -21,6 +21,7 @@ from stratejaiz.advise.fights import plan_facts
 from stratejaiz.advise.match import match_prep
 from stratejaiz.advise.planning import options_at
 from stratejaiz.advise.scout import roster
+from stratejaiz.advise.snowball import parts as snowball_parts
 from stratejaiz.advise.team_champions import team_records
 from stratejaiz.advise.timeline import (
     _enemy_expectations,
@@ -99,7 +100,8 @@ def zone_label(zone: str) -> str:
 def lane_style(
     p_lane: float, counted: bool, push_at: float = PUSH_AT, survive_at: float = SURVIVE_AT
 ) -> str:
-    """Push / even / survive from the lane estimate; lanes without basis read as even."""
+    """Push / even / survive from the side-neutral lane value (`p_fair`, H1: 0.5 = as good as
+    a mirror lane on this side); lanes without basis read as even."""
     if not counted:
         return "even"
     return "push" if p_lane >= push_at else "survive" if p_lane <= survive_at else "even"
@@ -266,10 +268,29 @@ def _their_comfort(
                     "games": int(r["picks"]),
                     "wins": int(r["wins"]),
                     "edge": round(float(r["edge"]), 4),
+                    "base_wr": round(float(r["base_wr"]), 4),
                     "n": int(r["picks"]),
                 }
             )
     return sorted(out, key=lambda r: -r["edge"])
+
+
+def _snowball(ident: dict[str, Any] | None) -> dict[str, Any] | None:
+    """Their lead conversion and comebacks with the games behind each (H2, H3); None when either
+    rate is missing (a team that never led or never trailed at 15:00)."""
+    if ident is None:
+        return None
+    lead, behind = snowball_parts(ident).values()
+    if lead is None or behind is None:
+        return None
+    return {
+        "lead_conversion": round(lead["rate"], 3),
+        "comeback_rate": round(behind["rate"], 3),
+        "n": lead["n"],
+        "lead_n": lead["n"],
+        "behind_n": behind["n"],
+        "low_data": lead["low_data"] or behind["low_data"],
+    }
 
 
 def _conditions(ctx: Context, prep: dict[str, Any], theirs: list[dict[str, str]]) -> dict:
@@ -279,22 +300,16 @@ def _conditions(ctx: Context, prep: dict[str, Any], theirs: list[dict[str, str]]
     objectives = [o for o in prep["_objectives"] if o["their_first_rate"] is not None]
     top_obj = max(objectives, key=lambda o: o["their_first_rate"], default=None)
     return {
-        "edges": sorted([ln for ln in counted if ln["p_lane"] > 0.5], key=lambda ln: -ln["p_lane"]),
-        "weak": sorted([ln for ln in counted if ln["p_lane"] < 0.5], key=lambda ln: ln["p_lane"]),
+        # Favoured / behind against the side's neutral lane, not 50% (H1).
+        "edges": sorted([ln for ln in counted if ln["p_fair"] > 0.5], key=lambda ln: -ln["p_fair"]),
+        "weak": sorted([ln for ln in counted if ln["p_fair"] < 0.5], key=lambda ln: ln["p_fair"]),
         "lanes_counted": len(counted),
         "their_comfort": _their_comfort(ctx, prep["their_team"]["id"], theirs),
         "windows": {
             "ours": [w for w in prep["spikes"]["windows"] if w["kind"] == "fight"],
             "theirs": [w for w in prep["spikes"]["windows"] if w["kind"] == "danger"],
         },
-        "snowball": None
-        if ident is None
-        else {
-            "lead_conversion": round(float(ident["lead_conversion"]), 3),
-            "comeback_rate": round(float(ident["comeback_rate"]), 3),
-            "n": int(ident["n"]),
-            "low_data": bool(ident["low_data"]),
-        },
+        "snowball": _snowball(ident),
         "objective": None
         if top_obj is None
         else {
@@ -322,10 +337,11 @@ def _lanes(prep: dict[str, Any], match: dict[str, Any], rule: LaneSettings) -> l
                 "ours": ln["ours"],
                 "theirs": ln["theirs"],
                 "p_lane": ln["p_lane"],
+                "p_fair": ln["p_fair"],
                 "counted": ln["counted"],
                 "basis_games": ln["basis_games"],
                 "n": ln["n"],
-                "style": lane_style(ln["p_lane"], ln["counted"], rule.push_at, rule.survive_at),
+                "style": lane_style(ln["p_fair"], ln["counted"], rule.push_at, rule.survive_at),
                 "gd15": ln.get("gd15"),
                 "lane_kill_rate": ln.get("lane_kill_rate"),
                 "lane_death_rate": ln.get("lane_death_rate"),
@@ -640,7 +656,8 @@ def _game_plan(
             "start_wp": verdict["start_wp"],
             "lane_edge": verdict["lane_edge"],
             "lanes_counted": verdict["lanes_counted"],
-            "wp": round(verdict["start_wp"] + verdict["lane_edge"], 4),
+            "wp": verdict["win_chance"],
+            "p_even": verdict["p_even"],
         },
         "conditions": _conditions(ctx, {**prep, "_objectives": match["objectives"]}, theirs),
         "phases": (phases := [_phase(ctx, match, p, scen) for p in PHASES]),

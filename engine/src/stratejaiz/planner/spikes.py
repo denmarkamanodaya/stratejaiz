@@ -3,6 +3,9 @@
 A champion's spike counts from its pro median clock (level 6, first and second completed item).
 Minutes where we have reached more spikes than they have are fight windows; the reverse are
 danger windows. Each spike's M1 bump (P5) is listed as context. Not an order.
+
+A median from few games is a weak clock (L7): each spike weighs min(n, 10) / 10, so a spike seen
+in 1 game counts 0.1 and one seen in 10+ games counts 1. Every spike carries its n and low_data.
 """
 
 from __future__ import annotations
@@ -12,15 +15,20 @@ from typing import Any
 import polars as pl
 
 TIMELINE_MIN = 35
+FULL_WEIGHT_N = 10  # the low-data line (repo rule 4): from 10 games on, a spike counts fully
 
 
 def _weights(
     comp: list[tuple[str, str]], spikes: pl.DataFrame, bumps: pl.DataFrame
 ) -> pl.DataFrame:
     keys = pl.DataFrame({"champion": [c for c, _ in comp], "role": [r for _, r in comp]})
-    s = spikes.join(keys, on=["champion", "role"]).select("champion", "role", "spike", "p50")
+    s = spikes.join(keys, on=["champion", "role"]).select(
+        "champion", "role", "spike", "p50", "n", "low_data"
+    )
     b = bumps.select("champion", "role", "spike", "wp_bump")
-    return s.join(b, on=["champion", "role", "spike"], how="left").with_columns(w=pl.lit(1.0))
+    return s.join(b, on=["champion", "role", "spike"], how="left").with_columns(
+        w=pl.col("n").cast(pl.Float64).clip(upper_bound=FULL_WEIGHT_N) / FULL_WEIGHT_N
+    )
 
 
 def spike_windows(

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import polars as pl
 
-from stratejaiz.stats.core import low_data, weighted
+from stratejaiz.stats.core import low_data, weighted, with_latest_names
 from stratejaiz.stats.inputs import Silver, players
 
 PRIOR_GAMES = 10.0  # league-average pseudo-games behind each team's draft prior
@@ -154,18 +154,19 @@ def player_pools_suff(s: Silver) -> pl.DataFrame:
 def player_pools_final(suff: pl.DataFrame, weights: pl.DataFrame) -> pl.DataFrame:
     """Per player x champion: n, WR, share of the player's games; plus pool depth (n >= 3).
 
-    "Still unlocked at game N" is the pool minus the series' Fearless lock set (applied at query
-    time from `series_draft.fearless_locked`).
+    Rows group by player id and carry the player's newest name, so a renamed player keeps one
+    pool. "Still unlocked at game N" is the pool minus the series' Fearless lock set (applied at
+    query time from `series_draft.fearless_locked`).
     """
-    keys = ["player_id", "player_name", "champion"]
-    w = weighted(suff, weights, keys)
-    return w.with_columns(
+    w = weighted(suff, weights, ["player_id", "champion"])
+    out = w.with_columns(
         wr=pl.col("wins") / pl.col("n"),
         share=pl.col("n_eff") / pl.col("n_eff").sum().over("player_id"),
         pool_depth=(pl.col("n") >= POOL_MIN_GAMES).sum().over("player_id"),
         player_games=pl.col("n").sum().over("player_id"),
         low_data=low_data(pl.col("n")),
-    ).sort("player_id", "n_eff", descending=[False, True])
+    )
+    return with_latest_names(out, suff).sort("player_id", "n_eff", descending=[False, True])
 
 
 def meta_context_final(baseline_suff: dict[str, pl.DataFrame]) -> pl.DataFrame:

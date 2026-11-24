@@ -76,11 +76,18 @@ body { font: 14px/1.55 var(--f-body); -webkit-font-smoothing: antialiased; }
 .st-pinno { border-radius: 0; clip-path: polygon(0 0, calc(100% - 5px) 0, 100% 5px, 100% 100%, 0 100%); }
 .ift-br { stroke-linecap: butt; }
 .v2-arc, .st-gauge-arc { transition: stroke-dashoffset 0.9s cubic-bezier(0.2, 0.7, 0.2, 1); }
-.v2-ring svg { transform: none; }
 .mo-dots i { border-radius: 0; transform: rotate(45deg) scale(.85); }
 .ob-no { border-radius: 0; clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%); }
 /* D-154: the remaining circles. Dots and markers become diamonds; round buttons and portraits square off. */
 .bdot, .s2-legend i, .dst-phase .dot, .rc i, .dot, .risk i, .ift-trig i, .pw-wp i { border-radius: 0; transform: rotate(45deg) scale(0.85); }
 .dp-dw .pt, .st-tug .dot { border-radius: 0; transform: translateX(-50%) rotate(45deg) scale(0.85); }
-.mb-swap, .v2-swap, .play, .info-btn, .v2-ck, .dm-ring { border-radius: var(--r); }
+.mb-swap, .v2-swap, .play, .info-btn, .v2-ck { border-radius: var(--r); }
 .pp .c .chip-img, .s2r-av .chip-img, .og2-champ .chip-img { border-radius: var(--r); }
+
+/* D-156: wider score / chance card so each area's figure and n sit on one row; CTA inside it. */
+.v2-head { grid-template-columns: minmax(0, 1fr) 500px; }
+.v2-headl-only { width: calc(100% - 520px); }
+.v2-part { grid-template-columns: 104px minmax(0, 1fr) auto; }
+.v2-part > .num { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; justify-self: end; }
+.v2-score-cta { justify-self: start; margin-top: 6px; }
+.mo-seg-l { align-self: center; padding: 0 8px; font: 500 10px var(--f-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--faint); }

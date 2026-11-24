@@ -2,12 +2,15 @@
 
     form      = shrunk win rate on the champion (toward the player's own overall) - overall
                 (team record on the champion when the player has too few games on it)
+    side edge = p_even(side) - 0.5      (the side's neutral lane, M2 intercept; draft_chance)
     prior     = 0.5 + side edge + (form_ours - form_theirs) / 2          clamped to 0.05..0.95
     W         = min(form games ours, form games theirs, form_prior_games)
     p_lane    = (n_matchup * p_matchup + W * prior) / (n_matchup + W)
+    basis     = n_matchup + W           (audit L2: the capped weight, not the raw form games)
 
 p_matchup is the M2 lane win chance for the pairing (already side-aware). The lane counts toward
-the draft win chance when matchup games + form games used reach 10 (hard rule 4).
+the draft win chance when the basis reaches 10 (hard rule 4). `p_fair` is the lane measured
+against the side's neutral lane (0.5 = as good as a mirror lane); thresholds read it (H1).
 """
 
 from __future__ import annotations
@@ -17,8 +20,8 @@ from typing import Any
 import polars as pl
 
 from stratejaiz.advise.context import Context
+from stratejaiz.advise.draft_chance import fair, p_even
 from stratejaiz.advise.lanes import lane_report
-from stratejaiz.advise.state import start_wp
 from stratejaiz.settings import LaneSettings, UsageSettings
 
 LOW_DATA_N = 10
@@ -104,16 +107,17 @@ def estimate(
     report = lane_report(ctx, role, ours, theirs, side)
     f_ours = form(ctx, sides[0], teams[0], role, ours, usage, lane)
     f_theirs = form(ctx, sides[1], teams[1], role, theirs, usage, lane)
-    side_edge = start_wp(ctx, side) - 0.5
-    prior = prior_of(side_edge, f_ours["form"], f_theirs["form"])
+    even = p_even(ctx, side)
+    prior = prior_of(even - 0.5, f_ours["form"], f_theirs["form"])
     weight = min(f_ours["games"], f_theirs["games"], lane.form_prior_games)
     n_match = report["n"]
     p_lane = blend(n_match, report["p_win"], prior, weight)
-    # Form games count toward the basis only when the form prior is actually used.
-    basis = n_match + (min(f_ours["games"], f_theirs["games"]) if weight > 0 else 0)
+    # The form prior adds only the weight it actually gets (capped), never the raw form games.
+    basis = n_match + weight
     source = "matchup" if weight == 0 else "form" if n_match == 0 else "form + matchup"
     return {
         "p_win": round(p_lane, 4),
+        "p_fair": round(fair(p_lane, even), 4),
         "p_matchup": report["p_win"],
         "n": n_match,
         "low_data": report["low_data"],

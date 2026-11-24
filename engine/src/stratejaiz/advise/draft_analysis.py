@@ -12,10 +12,12 @@ from typing import Any
 import polars as pl
 
 from stratejaiz.advise.context import ROLES, AdviceError, Context, cache_key, memo
+from stratejaiz.advise.draft_chance import draft_chance
 from stratejaiz.advise.lane_estimate import estimate
 from stratejaiz.advise.lanes import counter_picks
 from stratejaiz.advise.orgs import org_report
 from stratejaiz.advise.scout import roster
+from stratejaiz.advise.snowball import parts as snowball_parts
 from stratejaiz.advise.team_champions import team_records
 from stratejaiz.advise.team_start import team_start
 from stratejaiz.advise.usage import top_by_role
@@ -86,6 +88,7 @@ def _usual(ctx: Context, team_id: str, patch: str | None) -> list[dict[str, Any]
                     "wins": int(r["wins"]),
                     "usage_score": r["score"],
                     "shrunk_wr": _num(rec["shrunk_wr"]) if rec else None,
+                    "base_wr": _num(rec["base_wr"]) if rec else None,
                     "edge": _num(rec["edge"]) if rec else None,
                     "low_data": int(r["games"]) < LOW_DATA_N,
                     "build": _build_path(ctx, r["champion"], role),
@@ -174,22 +177,17 @@ def _plays(ctx: Context, team_id: str) -> list[dict[str, Any]]:
     tend = _one(ctx, "team_tendencies", team_id)
     if tend:
         n = int(tend["n"])
-        plays.append(
-            {
-                "kind": "snowball",
-                "share": _num(tend["lead_conversion"]),
-                "n": n,
-                "low_data": bool(tend["low_data"]),
-            }
-        )
-        plays.append(
-            {
-                "kind": "comeback",
-                "share": _num(tend["comeback_rate"]),
-                "n": n,
-                "low_data": bool(tend["low_data"]),
-            }
-        )
+        # n = games led (or trailed) at 15:00, the rate's own denominator; no rate, no play (H3).
+        for kind, part in zip(("snowball", "comeback"), snowball_parts(tend).values(), strict=True):
+            if part:
+                plays.append(
+                    {
+                        "kind": kind,
+                        "share": _num(part["rate"]),
+                        "n": part["n"],
+                        "low_data": part["low_data"],
+                    }
+                )
         plays.append(
             {
                 "kind": "early_kills",
@@ -387,7 +385,8 @@ def _draft_score(
         if theirs_c:
             enemy_count += 1
             # Covered only when OUR pick is favoured with a basis, not when an answer merely exists.
-            if counted and lane["p_win"] >= cfg.lane.cover_threshold:
+            # The threshold reads the side-neutral lane value, so the side isn't counted (H1).
+            if counted and lane["p_fair"] >= cfg.lane.cover_threshold:
                 covered += 1
         rec = records.get(theirs_c) if theirs_c else None
         their_comfort = (
@@ -395,6 +394,7 @@ def _draft_score(
                 "picks": int(rec["picks"]),
                 "wins": int(rec["wins"]),
                 "edge": round(float(rec["edge"]), 4),
+                "base_wr": round(float(rec["base_wr"]), 4),
             }
             if rec and rec["picks"] >= LOW_DATA_N and rec["edge"] >= THEIR_COMFORT_EDGE
             else None
@@ -407,6 +407,7 @@ def _draft_score(
                 "expected_enemy": None if theirs_c else enemy,
                 "lane": {
                     "p_win": lane["p_win"],
+                    "p_fair": lane["p_fair"],
                     "n": lane["n"],
                     "low_data": lane["low_data"],
                     "counted": counted,
@@ -427,7 +428,7 @@ def _draft_score(
                 "answer": answer,
             }
         )
-    lane_edge = sum(p - 0.5 for p in lane_wins) / len(lane_wins) if lane_wins else 0.0
+    chance = draft_chance(ctx, side, start, lane_wins)  # side counted once (H1, M8)
     comforts = [r["comfort"] for r in rows if r["comfort"]]
     comfort_score = (
         sum(min(c["games"], COMFORT_FULL_GAMES) / COMFORT_FULL_GAMES for c in comforts)
@@ -437,7 +438,7 @@ def _draft_score(
     )
     return {
         "overall": {
-            "win_chance": round(start + lane_edge, 4),
+            "win_chance": chance["win"],
             "start_wp": round(start, 4),
             "side_wp": ts["side_wp"],
             "team_edge": ts["team_edge"],
@@ -447,11 +448,13 @@ def _draft_score(
             "start_terms": ts["terms"],
             "start_swapped": ts["swapped"],
             "start_coverage": ts["coverage"],
-            "lane_edge": round(lane_edge, 4),
+            "lane_edge": chance["lane_edge"],
+            "p_even": chance["p_even"],
             "n_lanes": len(lane_wins),
             "n_lanes_shown": shown,
             "basis": "Start = M1 at 0:00 on this side plus both teams' records on these sides"
-            " (pulled toward the league); then the mean lane edge of lanes with 10+ games",
+            " (pulled toward the league); then each lane with 10+ games of basis adds a fifth of"
+            " its log-odds edge over the side's neutral lane",
         },
         "lanes": {
             "mean_p_win": round(sum(lane_wins) / len(lane_wins), 4) if lane_wins else None,

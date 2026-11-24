@@ -18,12 +18,13 @@ const LANE_WORD: Record<string, string> = { top: "top", mid: "mid", bot: "bot", 
 const ROLE_WORD: Record<string, string> = { top: "top laner", jungle: "jungler", mid: "mid laner", bot: "bot laner", support: "support" };
 
 export const TRIGGER_LABEL: Record<string, string> = {
-  death_top_before_10: "If our top laner dies before 10:00",
-  death_mid_before_10: "If our mid laner dies before 10:00",
-  death_bot_before_10: "If our bot lane loses a player before 10:00",
-  kill_top_before_10: "If our top laner gets a kill before 10:00",
-  kill_mid_before_10: "If our mid laner gets a kill before 10:00",
-  kill_bot_before_10: "If our bot lane gets a kill before 10:00",
+  // The data keys on where the kill happened (the lane zone), not who died (audit M11, D-156).
+  death_top_before_10: "If we lose a player in top lane before 10:00",
+  death_mid_before_10: "If we lose a player in mid lane before 10:00",
+  death_bot_before_10: "If we lose a player in bot lane before 10:00",
+  kill_top_before_10: "If we get a kill in top lane before 10:00",
+  kill_mid_before_10: "If we get a kill in mid lane before 10:00",
+  kill_bot_before_10: "If we get a kill in bot lane before 10:00",
   first_dragon_lost: "If we lose first dragon",
   gold_deficit_crossed_1000: "If we fall 1,000 gold behind",
   gold_lead_crossed_1000: "If we get 1,000 gold ahead",

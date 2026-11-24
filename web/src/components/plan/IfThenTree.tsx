@@ -4,7 +4,7 @@
 // = how often this opponent did the same follow-up. Clicking one of our follow-ups opens the second
 // step: their likely answer at that point of the plan (the planner's reply data). Engine numbers only.
 import { useState } from "react";
-import { ACTION_LABEL, clock, pct, signedPct } from "../../lib/format";
+import { ACTION_LABEL, clock, pct, signedPts } from "../../lib/format";
 import { type IfThen, type Phase, TRIGGER_LABEL } from "../../lib/plan";
 import { N } from "../ui/N";
 import { ReplyFork } from "./story/DecisionPanel";
@@ -57,7 +57,7 @@ export function IfThenTree({ cards, phases, their }: IfThenTreeProps) {
                   {list.map((c) => (
                     <button key={c.trigger} type="button" className="ift-trig" aria-pressed={c.trigger === card.trigger} onClick={() => { setSel(c.trigger); setOpen(null); }}>
                       <i className={c.scope === "them" ? "them" : "us"} /><span>{labelOf(c)}</span>
-                      {c.dwp_mean == null ? <N n={c.n} lowData={c.low_data} /> : <b className={`num ${c.dwp_mean >= 0 ? "pos" : "neg"}`}>{signedPct(c.dwp_mean)}</b>}
+                      {c.dwp_mean == null ? <N n={c.n} lowData={c.low_data} /> : <b className={`num ${c.dwp_mean >= 0 ? "pos" : "neg"}`}>{signedPts(c.dwp_mean)}</b>}
                     </button>
                   ))}
                 </div>
@@ -92,7 +92,7 @@ function readOf(c: IfThen, their: string): string {
   const top = c.next[0];
   if (!top) return "";
   if (c.scope === "them") return `Expect: after they ${labelOf(c).replace(/^they /, "")}, ${their} ${moveOf(c, top.action).toLowerCase()} ${pct(top.share)} of the time within 60 s (their games, n ${c.n}). Set up for that follow-up.`;
-  return `How teams answered: ${moveOf(c, top.action).toLowerCase()} was the most common follow-up (${pct(top.share)}). Average win-chance change after the moment: ${signedPct(c.dwp_mean ?? 0)} (n ${c.n}). What pros did and how often, not proof it works.`;
+  return `How teams answered: ${moveOf(c, top.action).toLowerCase()} was the most common follow-up (${pct(top.share)}). Average win-chance change after the moment: ${signedPts(c.dwp_mean ?? 0)} (n ${c.n}). What pros did and how often, not proof it works.`;
 }
 
 interface TreeProps { card: IfThen; their: string; open: number | null; onOpen?: ((i: number) => void) | undefined; compact?: boolean }
@@ -114,7 +114,7 @@ function Tree({ card, their, open, onOpen, compact = false }: TreeProps) {
       <path d={chamferBox(rx, ry - rh / 2, rw, rh, 12)} className="ift-root" />
       <text x={rx + 14} y={ry - 24} className="ift-k">{them ? `IF · ${their.toUpperCase()}'S GAMES` : "IF · ALL PROS"}</text>
       <foreignObject x={rx + 14} y={ry - 18} width={rw - 24} height={40}><div className="ift-root-l">{labelOf(card)}</div></foreignObject>
-      <text x={rx + 14} y={ry + 36} className="ift-m">{card.dwp_mean == null ? `n ${card.n}` : `Δ win ${signedPct(card.dwp_mean)} · n ${card.n}`}{card.low_data ? " · low data" : ""}</text>
+      <text x={rx + 14} y={ry + 36} className="ift-m">{card.dwp_mean == null ? `n ${card.n}` : `Δ win ${signedPts(card.dwp_mean)} · n ${card.n}`}{card.low_data ? " · low data" : ""}</text>
       {card.when && (
         <g>
           <line x1={rx + 10} x2={rx + rw - 10} y1={ry + rh / 2 + 20} y2={ry + rh / 2 + 20} className="ift-strip" />
@@ -143,7 +143,7 @@ function Tree({ card, their, open, onOpen, compact = false }: TreeProps) {
               <path d={chamferBox(lx, ly - lh / 2, lw, lh, 10)} />
               {i === best && <text x={lx + lw - 12} y={ly - lh / 2 + 15} textAnchor="end" className="ift-best">{them ? "MOST LIKELY" : "BEST ON AVERAGE"}</text>}
               <text x={lx + 14} y={ly - 6} className="ift-name">{moveOf(card, x.action)}</text>
-              <text x={lx + 14} y={ly + 13} className="ift-m">{pct(x.share)} of {them ? "their games" : "games"}{x.n != null ? ` · n ${x.n}` : ""}{x.n != null && x.n < 10 ? " · low data" : ""}</text>
+              <text x={lx + 14} y={ly + 13} className="ift-m">{pct(x.share)} of {them ? "their won fights" : "these moments"}{x.n != null ? ` · n ${x.n}` : ""}{x.n != null && x.n < 10 ? " · low data" : ""}</text>
               {them
                 ? <text x={lx + lw - 12} y={ly + 26} textAnchor="end" className="ift-m">within 60 s</text>
                 : x.win_after != null && <text x={lx + lw - 12} y={ly + 26} textAnchor="end" className="ift-win">win after {pct(x.win_after)}</text>}

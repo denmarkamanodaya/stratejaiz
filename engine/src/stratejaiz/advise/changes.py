@@ -3,7 +3,8 @@
 A team's latest RECENT_PATCHES patches against all its earlier patches:
 
 - rates from `org_matchups` (win rate, first dragon, first Baron): recent vs before, with a 95%
-  interval on the difference of two proportions and `certainty` clear/maybe (clear = the interval
+  Newcombe interval on the difference of two proportions (Wilson score intervals combined, so it
+  holds at 0% / 100% and small n; audit L3) and `certainty` clear/maybe (clear = the interval
   excludes 0); fewer than 10 games on either side is flagged low data, never hidden;
 - new in their pool: a champion with 3+ recent picks in a role and none before.
 
@@ -18,7 +19,7 @@ from typing import Any
 
 import polars as pl
 
-from stratejaiz.advise.certainty import Z95
+from stratejaiz.advise.certainty import wilson
 from stratejaiz.advise.context import Context
 from stratejaiz.advise.receipt import _span
 from stratejaiz.stats.core import patch_ordinal
@@ -34,11 +35,15 @@ RATES = (
 
 
 def diff_interval(k1: float, n1: int, k2: float, n2: int) -> tuple[float, float, float]:
-    """Difference of two proportions (recent minus before) with a 95% Wald interval."""
+    """Difference of two proportions (recent minus before) with a 95% Newcombe interval (method
+    10: each rate's Wilson score interval, combined as a square-root sum)."""
     p1, p2 = k1 / n1, k2 / n2
-    se = math.sqrt(p1 * (1 - p1) / n1 + p2 * (1 - p2) / n2)
+    l1, u1 = wilson(p1, n1)
+    l2, u2 = wilson(p2, n2)
     d = p1 - p2
-    return d, d - Z95 * se, d + Z95 * se
+    lo = d - math.sqrt((p1 - l1) ** 2 + (u2 - p2) ** 2)
+    hi = d + math.sqrt((u1 - p1) ** 2 + (p2 - l2) ** 2)
+    return d, lo, hi
 
 
 def what_changed(ctx: Context, team: str) -> dict[str, Any]:

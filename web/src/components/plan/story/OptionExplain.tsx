@@ -26,11 +26,12 @@ export function OptionExplain({ phase, option, open, onClose }: OptionExplainPro
           <div className="se-body">
             <section className="se-box">
               <span className="kicker">Formula</span>
-              <pre className="se-f">{`win now  = M1(game state at the decision)
-value(a) = DR average, over the most similar pro moments
-           at the same clock, of the win chance 3 min later
-           if the team did a
-Δ win    = value(a) − win now          (percentage points)`}</pre>
+              <pre className="se-f">{`win now     = M1(game state at the decision)
+Δ win(a)    = DR average, over the 300 most similar pro moments
+              at the same clock, of each team's change in win chance
+              over the next 3 min if it did a (the game result when
+              the game ended sooner)                (percentage points)
+if it lands = win now + Δ win(a)`}</pre>
               <span className="se-key">DR = doubly robust: a model of what happens after each move, corrected for the moves teams actually picked (M7), so a popular move isn't flattered because strong teams pick it.</span>
             </section>
             <section className="se-box">
@@ -62,7 +63,7 @@ value(a) = DR average, over the most similar pro moments
             )}
             <section className="se-box">
               <span className="kicker">How it moves the plan</span>
-              <span className="se-key">On the story chart the curve rises by the chosen move's Δ win after its decision time ({pct(now, 1)} → {pct(option.wp_after, 1)} here), and the next decision starts from there. The plan's final % is the chain of the chosen moves. A what-if swaps one step for the swing's own value, so its path splits off from that minute. What pros in similar spots did and how often it worked, not a promise.</span>
+              <span className="se-key">On the story chart the curve rises by the chosen move's Δ win after its decision time ({pct(now, 1)} → {pct(option.wp_after, 1)} here), and later moves in the same phase build on it. Each phase (laning, mid, late) is planned from an even game at its own decision time (or from the what-if state), so the curve starts over at 15:00 and 26:00: the value at the end is the late phase's plan, not a chain of every move. A what-if replans from that state, so its path splits off from that minute. What pros in similar spots did and how often it worked, not a promise.</span>
             </section>
           </div>
         )}

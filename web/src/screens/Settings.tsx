@@ -144,7 +144,8 @@ volume = min(games, ${u.games_cap}) ÷ ${u.games_cap}`}</pre>
               <pre className="sg-f">{`prior = 0.5 + side edge + (form_ours − form_theirs) ÷ 2      clamped 0.05 … 0.95
 W     = min(form games ours, form games theirs, ${draft.lane.form_prior_games})
 lane  = (matchup games × matchup % + W × prior) ÷ (matchup games + W)
-counts when matchup games + W ≥ 10 · answers theirs at ≥ ${draft.lane.cover_threshold.toFixed(2)} · push ≥ ${draft.lane.push_at.toFixed(2)} · survive ≤ ${draft.lane.survive_at.toFixed(2)}`}</pre>
+counts when matchup games + W ≥ 10
+thresholds use the side-neutral lane σ(logit lane − logit p_even): answers theirs ≥ ${draft.lane.cover_threshold.toFixed(2)} · push ≥ ${draft.lane.push_at.toFixed(2)} · survive ≤ ${draft.lane.survive_at.toFixed(2)}`}</pre>
               <p className="sg-help">Worked example: 4 matchup games at 58%, prior 54%, form games 12 and 8 → W <b className="num">{ln.w}</b> · lane <b className="num">{pct(ln.p, 1)}</b> · {ln.counted ? "counts" : "does not count yet"}</p>
               <span className="kicker">Preview on your current draft</span>
               {!laneScore && <p className="sg-help">Pick champions on the draft to preview lanes here.</p>}

@@ -1,5 +1,5 @@
 import type { GamePlan } from "../../services/api";
-import { ACTION_LABEL, clock, signedPct } from "../../lib/format";
+import { ACTION_LABEL, clock, signedPts } from "../../lib/format";
 import { type Phase, phaseGoal } from "../../lib/plan";
 import { PhaseColumns } from "../plan/PhaseColumns";
 import { N } from "../ui/N";
@@ -43,8 +43,8 @@ export function StoryPage({ plan, base, current, t, scenario, loading, onPhase, 
             <button type="button" key={p.key} className={`st-col${p.key === current ? " on" : ""}`} onClick={() => onPhase(p)}>
               <span className="st-kicker">{p.name} · {clock(p.from_s)}–{p.key === "late" ? "end" : clock(p.to_s)}{p.scenario_applied && " · what-if"}</span>
               <span className="st-goal">{phaseGoal(p)}</span>
-              {best && <span className="st-move">◆ {ACTION_LABEL[best.action] ?? best.action} at {clock(p.decision_s)}<b className="pos">{signedPct(best.dwp)}</b> <N n={best.n} lowData={best.n < 30} /></span>}
-              {run && <span className="st-faint">Runner-up: {ACTION_LABEL[run.action] ?? run.action} {signedPct(run.dwp)}</span>}
+              {best && <span className="st-move">◆ {ACTION_LABEL[best.action] ?? best.action} at {clock(p.decision_s)}<b className="pos">{signedPts(best.dwp)}</b> <N n={best.n} lowData={best.n < 30} /></span>}
+              {run && <span className="st-faint">Runner-up: {ACTION_LABEL[run.action] ?? run.action} {signedPts(run.dwp)}</span>}
             </button>
           );
         })}

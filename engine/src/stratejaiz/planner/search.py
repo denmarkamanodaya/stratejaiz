@@ -4,6 +4,11 @@ Each step is 3 minutes. For every frontier state: find similar pro states (M3), 
 opponent's top-3 replies from M7 (seen from their side, renormalised), and for each legal action
 average M1 over the M6 next states. Keep the best `beam` lines; prune moves with n < 15. The
 result is ranked options with values, n and fallback flags, never a single order (D-33).
+
+Each M6 next state is the frontier state plus the neighbours' mean 3-minute change (H8). A step's
+value is the reply-weighted mean of M1 at each reply's mean next state: M1 of a mean state, not
+the mean of M1 over the neighbours' own next states (I12). Flags such as "Baron buff up" can be
+fractions in a mean state, and M1 is not linear in them.
 """
 
 from __future__ import annotations
@@ -31,7 +36,7 @@ class Step:
 
     t: int
     action: str
-    value: float  # expected M1 after the step (probability of winning)
+    value: float  # expected M1 over their replies, each at its mean next state (P(win))
     dwp: float  # value minus M1 at the step's start
     n_min: int  # smallest support over the replies used
     replies: list[dict] = field(default_factory=list)  # {reply, p, n, fallback}
@@ -91,7 +96,7 @@ def _expand(
     for a in legal_actions(state, engine.windows, history=history):
         nexts, probs, info = [], [], []
         for r, p in replies:
-            tr = sample_mean(engine, view, a, r)
+            tr = sample_mean(engine, view, a, r, state)
             info.append({"reply": ACTIONS[r], "p": round(p, 3), "n": tr.n, "fallback": tr.fallback})
             if tr.state is None:
                 nexts = []
@@ -179,7 +184,7 @@ def _branches(
     a = ACTIONS.index(first.action)
     out = {}
     for reply in first.replies:
-        tr = sample_mean(engine, view, a, ACTIONS.index(reply["reply"]))
+        tr = sample_mean(engine, view, a, ACTIONS.index(reply["reply"]), state)
         if tr.state is None:
             continue
         nxt = tr.state.copy()

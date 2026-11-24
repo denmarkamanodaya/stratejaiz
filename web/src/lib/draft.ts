@@ -8,14 +8,16 @@ export type Side = "blue" | "red";
 /** One filled draft slot; `role` is set for picks once known. */
 export interface Slot { champion: string; role?: Role }
 
-/** One game's draft: our side, the 20 slots in pro order, and the result once played. */
-export interface GameDraft { ourSide: Side; slots: (Slot | null)[]; result: "won" | "lost" | null }
+/** One game's draft: our side, who picks first (D-156: since 2026 side and first pick are
+ *  separate choices; missing = blue), the 20 slots in pro order, and the result once played. */
+export interface GameDraft { ourSide: Side; firstPick?: Side; slots: (Slot | null)[]; result: "won" | "lost" | null }
 
 interface Step { side: Side; kind: "ban" | "pick"; label: string; phase: string }
 
 const step = (side: Side, kind: "ban" | "pick", label: string, phase: string): Step => ({ side, kind, label, phase });
 
-/** Tournament draft order: bans 1-6, picks 1-6, bans 7-10, picks 7-10. */
+/** Tournament draft order: bans 1-6, picks 1-6, bans 7-10, picks 7-10. `side` here is the
+ *  first-picking team as "blue"; `slotSide` maps it to the real side for each game. */
 export const ORDER: readonly Step[] = [
   step("blue", "ban", "B1", "Ban phase 1"), step("red", "ban", "B1", "Ban phase 1"),
   step("blue", "ban", "B2", "Ban phase 1"), step("red", "ban", "B2", "Ban phase 1"),
@@ -31,8 +33,14 @@ export const ORDER: readonly Step[] = [
 
 export const emptyDraft = (ourSide: Side): GameDraft => ({ ourSide, slots: ORDER.map(() => null), result: null });
 
+/** The real side that fills slot `i`, given who picks first. */
+export const slotSide = (d: GameDraft, i: number): Side => {
+  const first = d.firstPick ?? "blue";
+  return ORDER[i]!.side === "blue" ? first : first === "blue" ? "red" : "blue";
+};
+
 /** "ours" when slot `i` belongs to our team in this game. */
-export const ownerOf = (d: GameDraft, i: number): "ours" | "theirs" => (ORDER[i]!.side === d.ourSide ? "ours" : "theirs");
+export const ownerOf = (d: GameDraft, i: number): "ours" | "theirs" => (slotSide(d, i) === d.ourSide ? "ours" : "theirs");
 
 /** Picks of one team, in draft order. */
 export const picksOf = (d: GameDraft, who: "ours" | "theirs"): Slot[] =>

@@ -3,6 +3,11 @@
 On track = clock vs the pro median purchase time of the next core item; minutes to afford =
 (cost - gold) / the role's median gold per minute at this minute. Counter items = lift vs the
 enemy laner (>= 1.03, min support 8).
+
+The next core item is the first one (by median time) the player doesn't own yet when `owned` is
+given, so "behind" (clock more than a minute past its median) can fire (audit L4). Without
+`owned`, items whose median is over a minute past are taken as bought, and the status reads
+"on track".
 """
 
 from __future__ import annotations
@@ -18,13 +23,23 @@ BEHIND_MARGIN_S = 60
 
 
 def item_clock(
-    ctx: Context, champion: str, role: str, enemy: str | None, clock_s: int, gold: int
+    ctx: Context,
+    champion: str,
+    role: str,
+    enemy: str | None,
+    clock_s: int,
+    gold: int,
+    owned: list[str] | None = None,
 ) -> dict[str, Any]:
     """Next core item, on-track status, minutes to afford, and counter items vs the enemy."""
-    timing = ctx.table("item_timing").filter(pl.col("champion") == champion, pl.col("role") == role)
-    upcoming = timing.filter(
-        pl.col("p50") >= clock_s - BEHIND_MARGIN_S, pl.col("share") >= 0.25
-    ).sort("p50")
+    timing = ctx.table("item_timing").filter(
+        pl.col("champion") == champion, pl.col("role") == role, pl.col("share") >= 0.25
+    )
+    if owned is None:
+        upcoming = timing.filter(pl.col("p50") >= clock_s - BEHIND_MARGIN_S)
+    else:
+        upcoming = timing.filter(~pl.col("item").is_in(owned))
+    upcoming = upcoming.sort("p50")
     items = ctx.engine.static_items.select(pl.col("name").alias("item"), "cost")
     nxt = upcoming.join(items, on="item", how="left").head(1).to_dicts()
     minute = (clock_s // 60) * 60

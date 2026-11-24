@@ -783,13 +783,14 @@ def test_thin_matchups_use_player_form_and_coverage_judges_our_actual_pick(real_
     assert top["n"] < 10 and top["counted"] and top["source"] == "form + matchup"
     assert top["basis_games"] >= 10
     assert not no_form["roles"][0]["lane"]["counted"]  # without form, 5 matchup games aren't enough
-    # Coverage counts only lanes where our own pick is favoured, not where an answer exists.
+    # Coverage counts only lanes where our own pick is favoured, not where an answer exists;
+    # favoured is judged against the side's even lane (p_fair, audit 2026-11-24 H1).
     favoured = sum(
         1
         for r in score["roles"]
         if r["lane"]
         and r["lane"]["counted"]
-        and r["lane"]["p_win"] >= ctx.settings.lane.cover_threshold
+        and r["lane"]["p_fair"] >= ctx.settings.lane.cover_threshold
     )
     assert score["coverage"]["covered"] == favoured < score["coverage"]["n"]
     assert score["roles"][0]["their_comfort"]["picks"] >= 10
@@ -922,7 +923,8 @@ def test_vision_shares_add_up_red_mirrors_blue_and_gaps_follow_the_rule(real_app
     for pb, pr in zip(blue["phases"], red["phases"], strict=True):
         assert pb["team"]["wards"] > 0 and pb["team"]["games"] > 0
         assert sum(h["share"] for h in pb["hexes"]) <= 1.0001
-        assert {(14800 - h["x"], 14800 - h["y"]) for h in pb["hexes"]} == {
+        # Red is the lane-keeping mirror of blue: (x, y) -> (MAP_MAX - y, MAP_MAX - x) (H7).
+        assert {(14800 - h["y"], 14800 - h["x"]) for h in pb["hexes"]} == {
             (h["x"], h["y"]) for h in pr["hexes"]
         }
         for g in pb["gaps"]:
@@ -954,21 +956,20 @@ def test_vision_tables_count_every_control_ward_once():
 
 
 def test_dragons_shares_add_up_and_red_mirrors_herald_drops(real_app):
-    from stratejaiz.advise.dragons import FIGHT_FOR, GIVE_UP
-
-    app, _ctx, (a, _) = real_app
+    app, ctx, (a, _) = real_app
+    rule = ctx.settings.dragons
     blue = json.loads(call(app, "GET", f"/v1/dragons/{a}?side=blue")[2])
     red = json.loads(call(app, "GET", f"/v1/dragons/{a}?side=red")[2])
     for e in blue["elements"]:
         assert 0 <= e["taken"] <= e["drakes"] and e["soul_wins"] <= e["soul_games"]
     assert sum(e["soul_games"] for e in blue["elements"]) == blue["summary"]["soul_games"]
     shares = {e["element"]: e["share"] for e in blue["elements"]}
-    assert all(shares[x] >= FIGHT_FOR for x in blue["fight_for"])
-    assert all(shares[x] <= GIVE_UP for x in blue["give_up"])
+    assert all(shares[x] >= rule.fight_for for x in blue["fight_for"])
+    assert all(shares[x] <= rule.give_up for x in blue["give_up"])
     lanes = blue["herald"]["lanes"]
     assert sum(x["drops"] for x in lanes) == blue["herald"]["drops"]
     assert all(x["conversion"] is None for x in lanes if x["lane"] in {"river", "other"})
-    assert {(14800 - p["x"], 14800 - p["y"]) for p in blue["herald"]["points"]} == {
+    assert {(14800 - p["y"], 14800 - p["x"]) for p in blue["herald"]["points"]} == {
         (p["x"], p["y"]) for p in red["herald"]["points"]
     }
     assert call(app, "GET", "/v1/dragons/nope")[0] == 422
@@ -1018,7 +1019,7 @@ def test_fights_report_is_consistent_and_red_mirrors_fight_areas(real_app):
         assert sum(x["n"] for x in f["next"]) == f["n"]
     assert blue["after_ace"]["n"] <= blue["after_win"]["n"]
     assert 0 <= blue["took"]["ended_share"] <= 1
-    assert {(14800 - h["x"], 14800 - h["y"]) for h in blue["hexes"]} == {
+    assert {(14800 - h["y"], 14800 - h["x"]) for h in blue["hexes"]} == {
         (h["x"], h["y"]) for h in red["hexes"]
     }
     assert call(app, "GET", "/v1/fights/nope")[0] == 422
@@ -1646,8 +1647,15 @@ def test_heroes_insights_rank_champion_cards_and_comfort_leaves_gameplay(real_ap
     heroes = json.loads(call(app, "POST", "/v1/insights", {**body, "scope": "heroes"})[2])
     story = heroes["story"]
     assert 1 <= len(story) <= 5
-    scores = [i["score"] for i in story]
-    assert scores == sorted(scores, reverse=True)
+    # Clear cards first, then cards without an interval ("most played" is descriptive since the
+    # 2026-11-24 audit, I3), then "maybe"; scores fall within each tier.
+    tier = {"clear": 0, None: 1, "maybe": 2}
+    tiers = [tier[i.get("certainty")] for i in story]
+    assert tiers == sorted(tiers)
+    for t in set(tiers):
+        scores = [i["score"] for i in story if tier[i.get("certainty")] == t]
+        assert scores == sorted(scores, reverse=True)
+    assert all(i.get("certainty") is None for i in story if i["kind"] == "most_played")
     kinds = {i["kind"] for i in story + heroes["quiet"]}
     assert kinds <= {
         "comfort",

@@ -53,7 +53,9 @@ def objective_windows_final(
     """Clock p25/p50/p75, earliest and latest first-kill clock of each objective; per team: the
     first-take rate.
 
-    Rows with `team_id = '*'` are global (all games).
+    Rows with `team_id = '*'` are global (all games, `games` null). Team rows carry the team's
+    raw `games`, the denominator of `first_rate`, and their low-data flag is on those games;
+    `n` stays the number of first takes behind the clock quantiles.
     """
     glob = weighted(suff["objective_first_hist"], weights, ["objective", "bin"])
     gq = (
@@ -65,7 +67,11 @@ def objective_windows_final(
             ),
             on="objective",
         )
-        .with_columns(team_id=pl.lit("*"), first_rate=pl.lit(None, dtype=pl.Float64))
+        .with_columns(
+            team_id=pl.lit("*"),
+            first_rate=pl.lit(None, dtype=pl.Float64),
+            games=pl.lit(None, dtype=pl.Int64),
+        )
     )
     team = weighted(
         suff["objective_first_team_hist"], team_weights, ["team_id", "objective", "bin"]
@@ -78,7 +84,7 @@ def objective_windows_final(
         on=["team_id", "objective"],
     )
     games = weighted(suff["team_games"], team_weights, ["team_id"]).select(
-        "team_id", pl.col("n_eff").alias("games_eff")
+        "team_id", pl.col("n").cast(pl.Int64).alias("games"), pl.col("n_eff").alias("games_eff")
     )
     tq = (
         tq.join(games, on="team_id")
@@ -86,9 +92,10 @@ def objective_windows_final(
         .drop("games_eff")
     )
     cols = ["team_id", "objective", "n", "n_eff", "p25", "p50", "p75", "earliest_s", "latest_s"]
-    cols.append("first_rate")
+    cols += ["first_rate", "games"]
     out = pl.concat([gq.select(cols), tq.select(cols)])
-    return out.with_columns(low_data=low_data(pl.col("n"))).sort("team_id", "objective")
+    base = pl.coalesce("games", "n")  # team rows: team games; global rows: games with a take
+    return out.with_columns(low_data=low_data(base)).sort("team_id", "objective")
 
 
 def ult_usage_suff(s: Silver) -> dict[str, pl.DataFrame]:

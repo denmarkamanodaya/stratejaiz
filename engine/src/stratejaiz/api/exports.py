@@ -11,6 +11,17 @@ def _pct(x: float | None) -> str:
     return "n/a" if x is None else f"{x:.0%}"
 
 
+def _signed(x: float) -> str:
+    """A change in win chance as signed percentage points (U+2212 minus): 0.094 -> "+9.4"."""
+    sign = "+" if x >= 0 else "\u2212"
+    return f"{sign}{abs(x) * 100:.1f}"
+
+
+def _pts(x: float) -> str:
+    """A change in win chance in percentage points, as the drawers print it: 0.094 -> "+9.4 pts"."""
+    return f"{_signed(x)} pts"
+
+
 def prep_markdown(prep: dict[str, Any]) -> str:
     """Match Prep as a printable brief (aggregates only, with n everywhere)."""
     lines = [
@@ -39,12 +50,14 @@ def prep_markdown(prep: dict[str, Any]) -> str:
         lines.append(
             f"- {step['t'] // 60}:{step['t'] % 60:02d} {step['action']}: "
             f"WP after {_pct(step['wp_after'])} "
-            f"({step['dwp']:+.1%}, n = {step['n']})"
+            f"({_pts(step['dwp'])}, n = {step['n']})"
         )
     lines += ["", "Ranked options at the first decision point:", ""]
+    now = plan["start_wp"]  # ci90 is on the win chance; print it as a change, like dwp (M12)
     for opt in plan["options"]:
+        lo, hi = (c - now for c in opt["ci90"])
         lines.append(
-            f"- {opt['action']}: {opt['dwp']:+.1%} (90% {opt['ci90'][0]:.0%}-{opt['ci90'][1]:.0%}, "
+            f"- {opt['action']}: {_pts(opt['dwp'])} (90% {_signed(lo)} to {_pts(hi)}, "
             f"n = {opt['n']})"
         )
     lines += ["", f"_{plan['caveat']}_", "", "## Builds", ""]

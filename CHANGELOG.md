@@ -3,6 +3,22 @@
 All numbers in stratejaiz come from the engine and show their sample size (n). Decision numbers
 (D-N) refer to [`MEMORY.md`](MEMORY.md).
 
+## v3.2.0 — 2026-11-24
+
+- Analytics audit with raw-GRID hand-checks (docs/audit/), and every finding fixed:
+  - draft win chance counts the side once, and a favoured pick never lowers it;
+  - scouting no longer crashes for small teams;
+  - Snowball / Comeback show the true number of games led or trailed;
+  - red-side maps use one lane-keeping mirror (Herald conversion was ~13%, now ~87%);
+  - item ownership over time stays at or under 100%;
+  - what-if Δ win is measured from the current state;
+  - matchup rates use raw counts;
+  - Thornbound Atakhan is counted.
+- Draft: a "1st pick" toggle (since 2026, side and first pick are separate).
+- Differences read "pts"; trigger labels name the lane; the story-curve copy matches the engine.
+- Circle gauges are back; the score and draft-chance cards are wider; "Open the draft" sits inside
+  the score card.
+
 ## v3.1.0 — 2026-11-24
 
 - New interface: the Analyst Console design system. New fonts, graphite surfaces with one Ember accent, square corners, cut-corner primary buttons, mono labels and numbers, Ember tabs and rail, a chart grid; dark and light themes both at WCAG AA contrast.

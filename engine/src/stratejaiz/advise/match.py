@@ -9,6 +9,7 @@ from __future__ import annotations
 from typing import Any
 
 from stratejaiz.advise.context import ROLES, AdviceError, Context
+from stratejaiz.advise.draft_chance import draft_chance
 from stratejaiz.advise.lane_estimate import estimate
 from stratejaiz.advise.planning import options_at
 from stratejaiz.advise.scout import locked_set, roster, scout_report
@@ -79,6 +80,7 @@ def match_prep(
             {
                 **est["report"],
                 "p_lane": est["p_win"],
+                "p_fair": est["p_fair"],
                 "source": est["source"],
                 "basis_games": est["basis_games"],
                 "counted": est["counted"],
@@ -86,6 +88,10 @@ def match_prep(
         )
     # Side start plus both teams' side records (D-144), the same start the draft score uses.
     start_wp = team_start(ctx, our_team, their_team, side)["start"]
+    # Only lanes with 10+ games of basis (matchup + player form) count (D-105, D-109); each
+    # adds its own edge over the side's neutral lane, so the side counts once (H1, M8).
+    counted = [lane for lane in lanes if lane["counted"]]
+    chance = draft_chance(ctx, side, start_wp, [lane["p_lane"] for lane in counted])
     their_names = [p["champion"] for p in theirs]
     builds = [
         build_for(
@@ -113,12 +119,12 @@ def match_prep(
         "game_number": game_number,
         "verdict": {
             "start_wp": round(start_wp, 4),
-            "basis": "M1 at 0:00 on this side plus both teams' side records (D-144); lane edge from"
-            " lanes with 10+ games of basis, matchup plus player form (D-79, D-105, D-109)",
-            # Only lanes with 10+ games of basis (matchup + player form) count (D-105, D-109).
-            "lane_edge": round(sum(lane["p_lane"] - 0.5 for lane in counted) / len(counted), 4)
-            if (counted := [lane for lane in lanes if lane["counted"]])
-            else 0.0,
+            "basis": "M1 at 0:00 on this side plus both teams' side records (D-144); each lane"
+            " with 10+ games of basis (matchup plus player form, D-79, D-105, D-109) adds a fifth"
+            " of its log-odds edge over the side's neutral lane",
+            "lane_edge": chance["lane_edge"],
+            "win_chance": chance["win"],
+            "p_even": chance["p_even"],
             "lanes_counted": len(counted),
         },
         "lanes": lanes,

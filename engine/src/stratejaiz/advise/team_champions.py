@@ -3,7 +3,9 @@
 A team's win rate on a champion is shrunk toward the champion's overall win rate over the same
 patches (`stats.core.shrunk_rate`, K from Settings, default 10 games), so a 5-0 record doesn't
 read as 100%. `edge` is the shrunk rate minus that average: how much better this team does on it
-than everyone else.
+than everyone else. With a patch filter that average is itself pulled toward the champion's
+all-patch rate by the same K, so one game on a patch never makes the prior 0 or 1 (audit L5);
+`role_base_rates` does the same per role for the usage score.
 These are "what pros did and how often it worked", not causes (hard rule 4).
 """
 
@@ -26,18 +28,48 @@ def _window(frame: pl.DataFrame, patch: str | None) -> pl.DataFrame:
     return frame if patch is None else frame.filter(pl.col("patch") == patch)
 
 
-def _base_rates(ctx: Context, patch: str | None) -> pl.DataFrame:
-    """Each champion's overall win rate over the patch window (the shrinkage prior)."""
-    return (
-        _window(ctx.table("champion_stats"), patch)
-        .group_by("champion")
-        .agg(pl.col("picks").sum().alias("all_picks"), pl.col("wins").sum().alias("all_wins"))
-        .with_columns(
-            base_wr=pl.when(pl.col("all_picks") > 0)
-            .then(pl.col("all_wins") / pl.col("all_picks"))
-            .otherwise(0.5)
-        )
+def _pulled(frame: pl.DataFrame, k: float) -> pl.DataFrame:
+    """Win rate over the window (`all_picks`, `all_wins`) pulled toward the all-patch rate
+    (`overall`, 0.5 when unknown) by K games; with no patch filter the two rates coincide."""
+    return frame.with_columns(pl.col("overall").fill_null(0.5)).with_columns(
+        base_wr=pl.when(pl.col("all_picks") + k > 0)
+        .then(shrunk_rate(pl.col("all_wins"), pl.col("all_picks"), pl.col("overall"), k))
+        .otherwise(pl.col("overall"))
     )
+
+
+def _rates(frame: pl.DataFrame, keys: list[str], games: str) -> pl.DataFrame:
+    return frame.group_by(keys).agg(
+        pl.col(games).sum().alias("all_picks"), pl.col("wins").sum().alias("all_wins")
+    )
+
+
+def _base_rates(ctx: Context, patch: str | None) -> pl.DataFrame:
+    """Each champion's win rate over the patch window (the shrinkage prior), pulled toward its
+    all-patch rate (see the module doc)."""
+    stats = ctx.table("champion_stats")
+    overall = _rates(stats, ["champion"], "picks").select(
+        "champion", (pl.col("all_wins") / pl.col("all_picks")).alias("overall")
+    )
+    window = _rates(_window(stats, patch), ["champion"], "picks")
+    k = ctx.settings.usage.prior_games
+    return _pulled(window.join(overall, on="champion", how="left"), k)
+
+
+def role_base_rates(ctx: Context, patch: str | None) -> pl.DataFrame:
+    """Each (champion, role) win rate over the patch window, pulled toward its all-patch rate in
+    that role: the usage score's prior (audit L5). Raw counts, so no patch weighting."""
+    trc = ctx.table("team_role_champions")
+    keys = ["champion", "role"]
+    overall = _rates(trc, keys, "picks").select(
+        *keys,
+        pl.when(pl.col("all_picks") > 0)
+        .then(pl.col("all_wins") / pl.col("all_picks"))
+        .alias("overall"),
+    )
+    window = _rates(_window(trc, patch), keys, "picks")
+    k = ctx.settings.usage.prior_games
+    return _pulled(window.join(overall, on=keys, how="left"), k)
 
 
 def team_records(ctx: Context, patch: str | None = None) -> pl.DataFrame:

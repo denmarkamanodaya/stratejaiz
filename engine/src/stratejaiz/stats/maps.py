@@ -12,7 +12,13 @@ import math
 import polars as pl
 
 from stratejaiz.model.zones import MAP_MAX, zone_expr
-from stratejaiz.stats.core import hist_quantiles, low_data, to_bin, weighted
+from stratejaiz.stats.core import (
+    hist_quantiles,
+    low_data,
+    to_bin,
+    weighted,
+    with_latest_names,
+)
 from stratejaiz.stats.inputs import Silver, phase_of, players, zone_of_kill
 
 HEX_WIDTH = 500.0
@@ -83,10 +89,22 @@ def heatmaps_suff(s: Silver) -> pl.DataFrame:
     return pl.concat(out)
 
 
-def mirror_to_blue(x: pl.Expr, y: pl.Expr) -> tuple[pl.Expr, pl.Expr]:
+def mirror_to_blue[P: (pl.Expr, float)](x: P, y: P) -> tuple[P, P]:
     """Red-side spot seen from blue: (x, y) -> (MAP_MAX - y, MAP_MAX - x). It swaps the bases and
-    keeps every lane its own (top stays top), so red and blue habits can be pooled (D-137)."""
+    keeps every lane its own (top stays top), so red and blue habits can be pooled (D-137).
+
+    The one map mirror for every red-side position (audit H7, M13). It is its own inverse, so
+    the advice layer turns a blue-view spot back to the red side with the same call. Works on
+    Polars expressions and on plain numbers.
+    """
     return MAP_MAX - y, MAP_MAX - x
+
+
+def blue_view(x: pl.Expr, y: pl.Expr, is_red: pl.Expr) -> tuple[pl.Expr, pl.Expr]:
+    """Positions turned to the acting team's view (own base in the blue corner): red-side rows
+    go through `mirror_to_blue`, blue-side rows stay as they are."""
+    mx, my = mirror_to_blue(x, y)
+    return pl.when(is_red).then(mx).otherwise(x), pl.when(is_red).then(my).otherwise(y)
 
 
 def fight_spots_suff(s: Silver) -> pl.DataFrame:
@@ -95,12 +113,8 @@ def fight_spots_suff(s: Silver) -> pl.DataFrame:
     k = zone_of_kill(s).filter(pl.col("x").is_not_null())
     out = []
     for who in ("killer", "victim"):
-        red = pl.col(f"{who}_side") == "red"
-        mx, my = mirror_to_blue(pl.col("x"), pl.col("y"))
-        e = k.with_columns(
-            bx=pl.when(red).then(mx).otherwise(pl.col("x")),
-            by=pl.when(red).then(my).otherwise(pl.col("y")),
-        )
+        bx, by = blue_view(pl.col("x"), pl.col("y"), pl.col(f"{who}_side") == "red")
+        e = k.with_columns(bx=bx, by=by)
         q, r = hex_cell(pl.col("bx"), pl.col("by"))
         out.append(
             e.with_columns(q=q, r=r, phase=phase_of(pl.col("clock_s")))
@@ -185,7 +199,7 @@ def jungle_paths_suff(s: Silver) -> dict[str, pl.DataFrame]:
         .first()
     )
     gank = gank.with_columns(lane=pl.col("zone").replace_strict(LANE_ZONES))
-    keys = ["patch", "team_id", "player_id", "player_name"]
+    keys = ["patch", "team_id", "player_id", "player_name"]  # name is dropped on read (L13)
     return {
         "jungle_start": paths.group_by(*keys, "start").len("n"),
         "jungle_path3": paths.group_by(*keys, "path").len("n"),
@@ -199,8 +213,11 @@ def jungle_paths_suff(s: Silver) -> dict[str, pl.DataFrame]:
 def jungle_paths_final(
     suff: dict[str, pl.DataFrame], weights: pl.DataFrame, by: str
 ) -> pl.DataFrame:
-    """Per jungler (`by='player'`) or per team: start-side shares, top path, first gank lane."""
-    keys = ["team_id", "player_id", "player_name"] if by == "player" else ["team_id"]
+    """Per jungler (`by='player'`) or per team: start-side shares, top path, first gank lane.
+
+    Players group by id; `player_name` is their newest name (renamed players stay one row).
+    """
+    keys = ["team_id", "player_id"] if by == "player" else ["team_id"]
     games = weighted(suff["jungle_games"], weights, keys).select(
         *keys, pl.col("n").alias("games"), pl.col("n_eff").alias("games_eff")
     )
@@ -240,14 +257,13 @@ def jungle_paths_final(
         for c in out.columns
         if c.startswith(("own_jungle", "enemy_jungle", "first_gank_")) and c != "first_gank_p50"
     ]
-    return (
-        out.with_columns(
-            *((pl.col(c).fill_null(0) / pl.col("games_eff")).alias(c) for c in share_cols),
-            low_data=low_data(pl.col("games")),
-        )
-        .rename({"games": "n"})
-        .sort(keys)
-    )
+    out = out.with_columns(
+        *((pl.col(c).fill_null(0) / pl.col("games_eff")).alias(c) for c in share_cols),
+        low_data=low_data(pl.col("games")),
+    ).rename({"games": "n"})
+    if by == "player":
+        out = with_latest_names(out, suff["jungle_games"])
+    return out.sort(keys)
 
 
 def jungler_location_suff(s: Silver) -> pl.DataFrame:
@@ -260,20 +276,20 @@ def jungler_location_final(suff: pl.DataFrame, weights: pl.DataFrame, by: str) -
     """P(zone | t) per jungler or team, smoothed with 0.5 raw sightings per zone.
 
     The pseudo-count is scaled by n_eff / n, so heavy patch decay does not flatten the estimate.
+    Players group by id with their newest name, like `jungle_paths_final`.
     """
-    keys = ["team_id", "player_id", "player_name"] if by == "player" else ["team_id"]
+    keys = ["team_id", "player_id"] if by == "player" else ["team_id"]
     w = weighted(suff, weights, [*keys, "t", "zone_rel"])
     zones = w["zone_rel"].unique().len()
     grp = [*keys, "t"]
     alpha = PRIOR_ALPHA * pl.col("n_eff").sum().over(grp) / pl.col("n").sum().over(grp)
-    return (
-        w.with_columns(
-            p=(pl.col("n_eff") + alpha) / (pl.col("n_eff").sum().over(grp) + alpha * zones),
-            n_t=pl.col("n").sum().over(grp),
-        )
-        .with_columns(low_data=low_data(pl.col("n_t")))
-        .sort(*keys, "t", "p", descending=[False] * (len(keys) + 1) + [True])
-    )
+    out = w.with_columns(
+        p=(pl.col("n_eff") + alpha) / (pl.col("n_eff").sum().over(grp) + alpha * zones),
+        n_t=pl.col("n").sum().over(grp),
+    ).with_columns(low_data=low_data(pl.col("n_t")))
+    if by == "player":
+        out = with_latest_names(out, suff)
+    return out.sort(*keys, "t", "p", descending=[False] * (len(keys) + 1) + [True])
 
 
 def gank_windows_suff(s: Silver) -> dict[str, pl.DataFrame]:

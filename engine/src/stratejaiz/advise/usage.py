@@ -1,6 +1,7 @@
 """Usage score: how effective a team is with a champion, from its games and wins (D-108). Pure.
 
-    shrunk_wr = (wins + K * base_wr) / (games + K)      base_wr: the champion's win rate, all teams
+    shrunk_wr = (wins + K * base_wr) / (games + K)      base_wr: the champion's win rate in that
+                                                        role, all teams (role_base_rates)
     volume    = min(games, games_cap) / games_cap
     score     = 100 * (w * shrunk_wr + (1 - w) * volume)
 
@@ -14,7 +15,7 @@ from typing import Any
 import polars as pl
 
 from stratejaiz.advise.context import ROLES, Context, cache_key, memo
-from stratejaiz.advise.team_champions import _base_rates
+from stratejaiz.advise.team_champions import role_base_rates
 from stratejaiz.settings import UsageSettings
 
 LOW_DATA_N = 10
@@ -49,12 +50,14 @@ def score_parts(games: int, wins: int, base_wr: float, s: UsageSettings) -> dict
 def role_scores(
     ctx: Context, team_id: str, patch: str | None, s: UsageSettings | None = None
 ) -> pl.DataFrame:
-    """Every (role, champion) the team picked in the window with games, wins, base win rate."""
+    """Every (role, champion) the team picked in the window with games, wins and the champion's
+    win rate in that role (the shrink prior, audit L5)."""
+    base = role_base_rates(ctx, patch).select("champion", "role", "base_wr")
     rows = (
         _window(ctx.table("team_role_champions").filter(pl.col("team_id") == team_id), patch)
         .group_by("role", "champion")
         .agg(pl.col("picks").sum().alias("games"), pl.col("wins").sum())
-        .join(_base_rates(ctx, patch).select("champion", "base_wr"), on="champion", how="left")
+        .join(base, on=["champion", "role"], how="left")
         .with_columns(pl.col("base_wr").fill_null(0.5))
     )
     return rows
