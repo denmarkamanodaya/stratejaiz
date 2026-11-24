@@ -3,9 +3,9 @@
 All numbers in stratejaiz come from the engine and show their sample size (n). Decision numbers
 (D-N) refer to [`MEMORY.md`](MEMORY.md).
 
-## Unreleased
+## v3.3.0 — 2026-11-24
 
-- Ask stratejaiz: a drawer on every screen (`/` or the rail button) that answers plain-English questions from the engine, with no API key and no model. 17 question types (records, head-to-head, objectives, dragons, after-fight, Swings, counters, lane matchups, champion stats, team picks, draft chance, team scores, formulas, help). Every number carries its n and low-data flag and links to its screen; push-to-talk voice and read-aloud through the browser.
+- Ask stratejaiz: a drawer on every screen (`/` or the rail button) that answers plain-English questions from the engine, with no API key and no model. 17 question types (records, head-to-head, objectives, dragons, after-fight, Swings, counters, lane matchups, champion stats, team picks, draft chance, team scores, formulas, help). Every number carries its n and low-data flag and links to its screen; push-to-talk voice and read-aloud through the browser. The rail button uses an AI sparkle icon.
 
 ## v3.2.1 — 2026-11-24
 

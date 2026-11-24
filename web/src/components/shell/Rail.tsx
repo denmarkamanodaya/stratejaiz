@@ -24,7 +24,7 @@ export function Rail({ current, onAsk, askOpen }: { current: Screen; onAsk: () =
       <span className="rail-group">Library</span>
       {SCREENS.filter((s) => s.group === "library").map(link)}
       <button type="button" className="nav ask-launch" onClick={onAsk} aria-expanded={askOpen} aria-keyshortcuts="/" title="Ask stratejaiz (/)">
-        <Icon name="help" />Ask<kbd>/</kbd>
+        <Icon name="sparkle" />Ask<kbd>/</kbd>
       </button>
     </nav>
   );

@@ -36,6 +36,8 @@ const PATHS = {
   plan: <><path d="M4 6h10M4 12h16M4 18h7" /><circle cx="18" cy="6" r="2" /></>,
   ifthen: <path d="M5 5v6a3 3 0 0 0 3 3h11M15 10l4 4-4 4" />,
   help: <><circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 0 1 5 .3c0 1.7-2.5 2-2.5 3.7M12 17h.01" /></>,
+  // AI sparkle (Ask): two filled four-point stars.
+  sparkle: <g fill="currentColor" stroke="none"><path d="M10 6Q10.8 13.2 18 14Q10.8 14.8 10 22Q9.2 14.8 2 14Q9.2 13.2 10 6Z" /><path d="M18.5 2Q18.85 5.15 22 5.5Q18.85 5.85 18.5 9Q18.15 5.85 15 5.5Q18.15 5.15 18.5 2Z" /></g>,
   lane: <path d="M4 20 20 4M4 4v16h16" />,
   jungle: <><path d="M12 21v-6M7 15h10l-5-10z" /><path d="M5 18h14" /></>,
   gap: <circle cx="12" cy="12" r="8" strokeDasharray="3 3" />,

@@ -27,7 +27,7 @@ by **Jan 11**. Rules summary: [`docs/05-rules-and-judging.md`](docs/05-rules-and
 
 **Next (2026-11-23, owner):** further owner-led refinements (the owner plans to revisit the score computation), then PA (Turnaround). AWS deploy waits on the owner's profile and `.env` secrets; JetBrains evidence still needs real Junie / AI Assistant tasks (D-99). Work through D-118 is pushed; Work through D-121 is pushed; D-122 (storytelling redesign) is built locally, not yet committed. Next from the audit: stage/recency filter; then PA.
 
-**2026-11-24 Ask stratejaiz (engine mode, D-158/D-159) done.** 363 tests, e2e 52/52, web build clean. Parser: dev 80/80; held-back sets 34/40, 34/40, then 38/40 (95%) after a second fix round.
+**2026-11-24 Ask stratejaiz (engine mode, D-158/D-159) done, tagged v3.3.0 (rail icon: AI sparkle).** 363 tests, e2e 52/52, web build clean. Parser: dev 80/80; held-back sets 34/40, 34/40, then 38/40 (95%) after a second fix round.
 
 **2026-11-24 Snowball / Comeback rates are the raw record behind their n (D-157). Pushed as v3.2.1.** 263 tests, e2e 46/46.
 
