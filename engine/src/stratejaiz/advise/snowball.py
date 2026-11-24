@@ -8,8 +8,10 @@ that never led (or never trailed) has no rate (None) and its card or condition i
 league baseline is pooled over every team (sum of wins / sum of games), so a team with three
 games weighs three games, not as much as a team with a hundred.
 
-Gold built before `lead15_games` / `behind15_games` existed falls back to all games as n (the old
-behaviour) until it is rebuilt; wins fall back to rate x games.
+The rate is the raw record (wins / games led or trailed) whenever raw counts exist, so the rate,
+its n, the interval and the pooled baseline share one scale (owner Q2: raw counts, as synergy since
+D-123; D-157). Gold built before `lead15_games` / `behind15_games` existed falls back to the stored
+(patch-weighted) rate with all games as n until it is rebuilt.
 """
 
 from __future__ import annotations
@@ -31,7 +33,10 @@ def _part(row: dict[str, Any], rate_col: str, prefix: str) -> dict[str, Any] | N
     if n <= 0:
         return None
     wins = row.get(f"{prefix}_wins")
-    w = int(wins) if wins is not None else round(float(rate) * n)
+    if games is not None and wins is not None:
+        w = int(wins)
+        return {"rate": w / n, "n": n, "wins": w, "low_data": n < LOW_DATA_N}
+    w = round(float(rate) * n)
     return {"rate": float(rate), "n": n, "wins": w, "low_data": n < LOW_DATA_N}
 
 

@@ -646,3 +646,23 @@ def test_option_output_carries_neighbour_distance_through_the_response_schema(mo
     assert out["options"][0]["neighbour_distance"] == 0.432
     wire = DecisionOut.model_validate(out).model_dump()
     assert wire["options"][0]["neighbour_distance"] == 0.432
+
+
+def test_snowball_rate_is_the_raw_record_when_raw_counts_exist():
+    """D-157: rate = wins / games led, so it matches its n (Fnatic-like: 22 of 24 games led)."""
+    from stratejaiz.advise.snowball import parts
+
+    row = {
+        "lead_conversion": 0.998,  # patch-weighted value stored in gold
+        "comeback_rate": 0.2,
+        "lead15_games": 24,
+        "lead15_wins": 22,
+        "behind15_games": 25,
+        "behind15_wins": 4,
+        "n": 120,
+    }
+    got = parts(row)
+    assert got["lead"]["rate"] == 22 / 24 and got["lead"]["n"] == 24
+    assert got["behind"]["rate"] == 4 / 25 and got["behind"]["n"] == 25
+    old = parts({"lead_conversion": 0.8, "comeback_rate": 0.1, "n": 50})  # gold without counts
+    assert old["lead"]["rate"] == 0.8 and old["lead"]["n"] == 50

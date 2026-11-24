@@ -147,8 +147,9 @@ def _identity(ctx: Context, team_id: str) -> dict[str, Any] | None:
     r = rows[0]
     lead, behind = snowball_parts(r).values()  # their n = games led / trailed at 15:00 (H3)
     return {
-        "lead_conversion": r.get("lead_conversion"),
-        "comeback_rate": r.get("comeback_rate"),
+        # The raw record behind lead_n / behind_n (D-157), not the patch-weighted gold rate.
+        "lead_conversion": round(lead["rate"], 4) if lead else None,
+        "comeback_rate": round(behind["rate"], 4) if behind else None,
         "grub_share": r.get("grub_share"),
         "dragon_share": r.get("dragon_share"),
         "blind_pick_share": r.get("blind_pick_share"),

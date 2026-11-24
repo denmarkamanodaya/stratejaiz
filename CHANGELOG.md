@@ -3,6 +3,10 @@
 All numbers in stratejaiz come from the engine and show their sample size (n). Decision numbers
 (D-N) refer to [`MEMORY.md`](MEMORY.md).
 
+## v3.2.1 — 2026-11-24
+
+- Snowball and Comeback rates are the raw record behind their n (e.g. Fnatic leads converted 91.7%, 22 of 24, was a patch-weighted 99.8%).
+
 ## v3.2.0 — 2026-11-24
 
 - Analytics audit with raw-GRID hand-checks (docs/audit/), and every finding fixed:
