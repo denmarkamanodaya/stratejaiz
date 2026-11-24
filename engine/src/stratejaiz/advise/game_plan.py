@@ -371,12 +371,30 @@ def _their_cards(facts: dict[str, Any]) -> list[dict[str, Any]]:
     return out
 
 
-def _if_then(ctx: Context, facts: dict[str, Any]) -> list[dict[str, Any]]:
+def _theirs(ctx: Context, their_team: str) -> dict[str, dict[str, Any]]:
+    """This opponent's own row per trigger: n and the share of each follow-up (D-149)."""
+    if ctx.trigger_teams is None:
+        return {}
+    rows = ctx.trigger_teams.filter(pl.col("team_id") == their_team).to_dicts()
+    return {r["trigger"]: r for r in rows}
+
+
+def _if_then(ctx: Context, facts: dict[str, Any], their_team: str) -> list[dict[str, Any]]:
+    """If/then cards: this opponent's fight follow-ups first, then what all pros did after each
+    league trigger, with the win chance 3 minutes later per follow-up, when the trigger usually
+    happens, and how often this opponent did the same follow-ups (D-149)."""
     out = _their_cards(facts)
+    theirs = _theirs(ctx, their_team)
     for r in ctx.triggers.sort("n", descending=True).to_dicts():
         shares = sorted(
             ((k.removeprefix("share_"), v) for k, v in r.items() if k.startswith("share_")),
             key=lambda kv: -kv[1],
+        )
+        own = theirs.get(r["trigger"])
+        when = (
+            [int(r["t_p25"]), int(r["t_med"]), int(r["t_p75"])]
+            if r.get("t_med") is not None
+            else None
         )
         out.append(
             {
@@ -385,7 +403,21 @@ def _if_then(ctx: Context, facts: dict[str, Any]) -> list[dict[str, Any]]:
                 "dwp_mean": round(float(r["dwp_mean"]), 4),
                 "low_data": bool(r["low_data"]),
                 "scope": "league",
-                "next": [{"action": a, "share": round(s, 3)} for a, s in shares[:3] if s > 0],
+                "when": when,
+                "their_n": int(own["n"]) if own else 0,
+                "next": [
+                    {
+                        "action": a,
+                        "share": round(s, 3),
+                        "n": int(r.get(f"n_{a}") or 0),
+                        "win_after": round(float(r[f"win_{a}"]), 4)
+                        if r.get(f"win_{a}") is not None
+                        else None,
+                        "their_share": round(float(own[f"share_{a}"]), 3) if own else None,
+                    }
+                    for a, s in shares[:3]
+                    if s > 0
+                ],
             }
         )
     return out
@@ -612,7 +644,7 @@ def _game_plan(
         "story": story(phases, prep["spikes"], facts),
         "spike_curve": prep["spikes"]["curve"],
         "lanes": _lanes(prep, match),
-        "if_then": _if_then(ctx, facts),
+        "if_then": _if_then(ctx, facts, their_team),
         "notes": [
             "Options are what pro teams did in similar states and how often it worked; "
             "objective moves assume the take succeeds.",

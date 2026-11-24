@@ -518,3 +518,7 @@ svg.role-ico.dim { color: var(--muted); }
 .tp-none { color: var(--muted); cursor: default; }
 .og2-tools .tp { min-width: 260px; }
 .v2-scope-note { margin: 0; font-size: 12px; color: var(--muted); }
+/* Option explainer (D-149). */
+.se-t td.num, .se-t th.num { text-align: right; }
+.se-t tr.se-sum td { color: var(--gold); font-weight: 600; }
+.dp-how { justify-self: start; font-size: 12.5px; }

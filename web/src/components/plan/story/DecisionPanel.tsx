@@ -6,7 +6,9 @@ import type { MapGeometry } from "../../../lib/map";
 import type { Phase } from "../../../lib/plan";
 import { moveOf } from "../../../lib/story";
 import { svgPt } from "../../../lib/storyFrames";
+import { useState } from "react";
 import { N } from "../../ui/N";
+import { OptionExplain } from "./OptionExplain";
 
 export type Option = Phase["options"][number];
 const TOP = 3;
@@ -27,6 +29,7 @@ export function DecisionPanel({ phase, pick, onPick }: DecisionPanelProps) {
   const opts = topOptions(phase);
   const start = phase.start_wp;
   const sel = opts.find((o) => o.action === pick) ?? opts[0];
+  const [explain, setExplain] = useState(false);
   if (!sel) return null;
   const best = opts[0]!;
   const ranges = opts.map((o) => rangeOf(o, start));
@@ -56,6 +59,7 @@ export function DecisionPanel({ phase, pick, onPick }: DecisionPanelProps) {
           );
         })}
       </div>
+      <button type="button" className="st-link dp-how" onClick={() => setExplain(true)}>What do these numbers mean?</button>
       <ReplyFork option={sel} start={start} />
       <div className="dp-outs">
         <div className="dp-out ok"><span className="kicker">If it lands</span><b className="num">{pct(sel.wp_after, 1)}</b><small>{sgn(sel.dwp)} from {pct(start, 1)}</small></div>
@@ -64,12 +68,13 @@ export function DecisionPanel({ phase, pick, onPick }: DecisionPanelProps) {
           : <div className="dp-out"><span className="kicker">If it fails</span><b className="num">–</b><small>no failure state for this move</small></div>}
       </div>
       {sel !== best && <button type="button" className="st-link dp-back" onClick={() => onPick(best.action)}>Back to the best option</button>}
+      <OptionExplain phase={phase} option={sel} open={explain} onClose={() => setExplain(false)} />
     </aside>
   );
 }
 
-/** Their most likely replies to one move, and our win chance after each. */
-function ReplyFork({ option, start }: { option: Option; start: number }) {
+/** Their most likely replies to one move, and our win chance after each (also the trees' second step, D-149). */
+export function ReplyFork({ option, start }: { option: Option; start: number }) {
   const replies = option.replies ?? [];
   if (!replies.length) return <p className="st-faint">No reply data for this move.</p>;
   const after = option.wp_after;

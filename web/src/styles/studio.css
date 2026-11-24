@@ -22,7 +22,6 @@
 .st-more > summary::before { content: "+ "; }
 .st-more[open] > summary::before { content: "− "; }
 .st-more[open] > summary { margin-bottom: 14px; }
-.st-more-panel { margin-top: 4px; }
 .st-tip { position: fixed; z-index: 70; pointer-events: none; background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 13px; line-height: 1.45; max-width: 300px; box-shadow: 0 14px 34px var(--scrim); }
 
 /* Brief */
@@ -189,3 +188,101 @@
 @media (max-width: 1100px) { .op-grid { grid-template-columns: minmax(0, 1fr); } }
 @media (prefers-reduced-motion: reduce) { .is-card { animation: none; } .is-cmp .fill { transition: none; } }
 .op-clock svg { width: 100%; max-width: 900px; height: auto; display: block; overflow: visible; }
+
+/* Story chart v2 (D-149): numbered pins on one smooth curve, hover tooltip, thin detail lanes. */
+.st-end { font: 600 12px var(--f-body); paint-order: stroke; stroke: var(--bg); stroke-width: 4px; }
+.st-end.gold { fill: var(--gold); }
+.st-end.them { fill: var(--them); }
+.st-pin { animation: st-pop 0.35s ease-out both; transform-box: fill-box; transform-origin: center; pointer-events: none; }
+.st-pin-stem { stroke-opacity: 0.3; }
+.st-pin.gold .st-pin-stem { stroke: var(--gold); }
+.st-pin.them .st-pin-stem { stroke: var(--them); }
+.st-pin-c { fill: var(--bg); stroke-width: 2; }
+.st-pin.gold .st-pin-c { stroke: var(--gold); }
+.st-pin.them .st-pin-c { stroke: var(--them); }
+.st-pin-n { font: 700 11.5px var(--f-mono, ui-monospace, monospace); }
+.st-pin.gold .st-pin-n { fill: var(--gold); }
+.st-pin.them .st-pin-n { fill: var(--them); }
+.st-pin-dot { fill: var(--gold); opacity: 0.7; }
+.st-pinno { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; margin-right: 6px; font: 700 11px var(--f-mono, ui-monospace, monospace); color: var(--bg); vertical-align: middle; }
+.st-pinno.gold { background: var(--gold); }
+.st-pinno.them { background: var(--them); }
+.st-tipwp { color: var(--gold); font-size: 12px; }
+.st-chart > svg { cursor: crosshair; }
+.st-lanes { margin-top: 4px; }
+.st-lanes summary { cursor: pointer; color: var(--muted); font-size: 13px; }
+.st-lanes-svg { width: 100%; height: auto; display: block; margin-top: 6px; }
+
+/* If/then decision trees (D-149). */
+.ift { display: grid; gap: 14px; }
+.ift-view { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ift-view button { font: 500 13px var(--f-body); color: var(--muted); background: var(--panel-2); border: 1px solid var(--line); border-radius: 99px; padding: 6px 13px; cursor: pointer; }
+.ift-view button[aria-pressed="true"] { color: var(--bg); background: var(--fg); border-color: var(--fg); }
+.ift-grid { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 18px; }
+.ift-pick { display: grid; gap: 14px; align-content: start; }
+.ift-group { display: grid; gap: 3px; }
+.ift-trig { display: flex; gap: 8px; align-items: center; text-align: left; background: none; border: 1px solid transparent; border-radius: 10px; padding: 8px 10px; color: var(--fg); font: 500 13px var(--f-body); cursor: pointer; }
+.ift-trig:hover { background: var(--panel-2); }
+.ift-trig[aria-pressed="true"] { background: var(--panel-2); border-color: var(--line); }
+.ift-trig > span { flex: 1; min-width: 0; }
+.ift-trig i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.ift-trig i.us { background: var(--us); }
+.ift-trig i.them { background: var(--them); }
+.ift-trig b { font-size: 12px; }
+.ift-canvas { background: var(--panel-2); border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: grid; gap: 10px; min-width: 0; align-content: start; }
+.ift-tree { width: 100%; height: auto; display: block; }
+.ift-root { fill: var(--panel); stroke-width: 1.5; }
+.ift-tree.us .ift-root { stroke: var(--us); }
+.ift-tree.them .ift-root { stroke: var(--them); }
+.ift-k { font: 600 10.5px var(--f-body); letter-spacing: 0.1em; }
+.ift-tree.us .ift-k, .ift-tree.us .ift-share, .ift-tree.us .ift-dot { fill: var(--us); }
+.ift-tree.them .ift-k, .ift-tree.them .ift-share, .ift-tree.them .ift-dot { fill: var(--them); }
+.ift-root-l { font: 600 15px/1.25 var(--f-body); color: var(--fg); }
+.ift-m { font: 500 11.5px var(--f-mono, ui-monospace, monospace); fill: var(--muted); }
+.ift-strip { stroke: var(--line); stroke-width: 2; }
+.ift-band { opacity: 0.45; }
+.ift-tree.us .ift-band { fill: var(--us); }
+.ift-tree.them .ift-band { fill: var(--them); }
+.ift-br { fill: none; stroke-opacity: 0.5; stroke-linecap: round; }
+.ift-tree.us .ift-br { stroke: var(--us); }
+.ift-tree.them .ift-br { stroke: var(--them); }
+.ift-share { font: 700 12.5px var(--f-mono, ui-monospace, monospace); }
+.ift-tick { stroke: var(--them); stroke-width: 3; }
+.ift-tick-l { font: 500 10px var(--f-mono, ui-monospace, monospace); fill: var(--them); }
+.ift-leaf rect { fill: var(--panel); stroke: var(--line); }
+.ift-leaf.best rect { stroke: var(--gold); stroke-width: 1.5; }
+.ift-leaf.on rect { stroke: var(--fg); stroke-width: 1.5; }
+.ift-leaf.click { cursor: pointer; }
+.ift-leaf.click:hover rect { stroke: var(--fg); }
+.ift-leaf.click:focus-visible { outline: none; }
+.ift-leaf.click:focus-visible rect { stroke: var(--gold); stroke-width: 2.5; }
+.ift-leaf text { pointer-events: none; }
+.ift-best { font: 600 9.5px var(--f-body); letter-spacing: 0.08em; fill: var(--gold); }
+.ift-name { font: 600 13.5px var(--f-body); fill: var(--fg); }
+.ift-win { font: 600 11.5px var(--f-mono, ui-monospace, monospace); fill: var(--gold); }
+.ift-read { margin: 0; font-size: 13px; color: var(--muted); max-width: 76ch; }
+.ift-hint { margin: 0; }
+.ift-step { display: grid; gap: 6px; border-top: 1px solid var(--line); padding-top: 10px; }
+.ift-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+.ift-pairwrap { display: grid; }
+.ift-step .dp-fork svg { max-width: 560px; }
+
+/* Objectives & fights story (D-151): takeaways, objective clock, numbered chapters. Reuses st-mod,
+   st-els, st-cols, st-kpis, st-pills and the story chart's pins. */
+.ob-take { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 26px; }
+.ob-tk { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
+.ob-tk b { font-size: 15px; line-height: 1.3; }
+.ob-rank { font: 700 11px var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--gold); }
+.ob-gap { font: 700 30px/1 var(--f-display); }
+.ob-gap.them { color: var(--them); }
+.ob-gap.us { color: var(--us); }
+.ob-clock { display: flex; flex-direction: column; gap: 6px; padding-bottom: 26px; margin-bottom: 30px; border-bottom: 1px solid var(--line); }
+.ob-clock svg { width: 100%; height: auto; display: block; overflow: visible; }
+.ob-pin { pointer-events: auto; cursor: default; }
+.ob-ch { display: grid; grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1.1fr); gap: 18px; align-items: start; }
+.ob-no { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; border: 2px solid var(--them); color: var(--them); font-weight: 700; }
+.ob-txt { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.ob-txt .st-muted { margin: 0; }
+.ob-opt { border-left: 3px solid var(--gold); background: var(--panel); padding: 8px 12px; border-radius: 0 10px 10px 0; font-size: 13px; }
+.ob-opt b { color: var(--gold); }
+.ob-viz { display: flex; flex-direction: column; gap: 14px; min-width: 0; }

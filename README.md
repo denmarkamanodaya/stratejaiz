@@ -38,6 +38,14 @@ with a live draft win chance. When the draft is done, **Open game plan** slides 
 happen, rails show levels, gold and items filling by the clock, a power tug-of-war swings as spikes
 land, objective timers count down on the pits, and each story beat spotlights its part of the map.
 
+The game plan has five tabs: **Brief**; **Game story**, a win-chance curve with numbered moments and
+hover details, where a what-if draws its own path and shades its cost; **Lanes & builds**;
+**Objectives & fights**, which shows their three biggest gaps from the league, an objective clock and a
+chapter per objective with options; and **Swings**, decision trees for the moments that swing a game
+(a lost fight, a gold swing, an early kill). Each tree shows what came next, how often, the win chance
+after each follow-up and the opponent's own habit. In Play the plan, every decision option has a
+"What do these numbers mean?" drawer with the formula and the option's own numbers.
+
 It also answers single questions, recomputing on every change:
 
 - **Draft:** read the opponent's playbook and draft with a live score: win chance, lane matchups,
@@ -57,7 +65,7 @@ writes the plan in plain words from the engine's numbers. It never invents a sta
 
 ## Status
 
-Version **v2.1.0** ([release notes](CHANGELOG.md)). Working locally: Stratejaiz (scouting report, draft coach, game plan with Play the plan), Champions, Orgs and Settings (desktop and laptop). Turnaround (upload a lost game) and the hosted
+Version **v2.3.0** ([release notes](CHANGELOG.md)). Working locally: Stratejaiz (scouting report, draft coach, game plan with Play the plan), Champions, Orgs and Settings (desktop and laptop). Turnaround (upload a lost game) and the hosted
 demo come next. See [`STATUS.md`](STATUS.md) and [`docs/`](docs/).
 
 ## Running it

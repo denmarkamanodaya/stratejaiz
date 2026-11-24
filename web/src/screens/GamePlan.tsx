@@ -10,16 +10,13 @@ import { BuildLabDrawer, type LabTarget } from "../components/match/BuildLab";
 import { EvidenceDrawer } from "../components/story/EvidenceDrawer";
 import { WinConditions } from "../components/plan/WinConditions";
 import { StoryPage } from "../components/studio/StoryPage";
-import { BestMoves } from "../components/prep/BestMoves";
-import { type Expectation, HabitList } from "../components/prep/HabitList";
-import { NowCard } from "../components/prep/NowCard";
-import { PlayerRows } from "../components/prep/PlayerRows";
+import { IfThenTree } from "../components/plan/IfThenTree";
 import { TimelineTrack } from "../components/prep/TimelineTrack";
 import type { SetupState } from "../components/Setup";
 import type { Role } from "../services/api";
-import { ApiError, api, type Decision, type GamePlan, type Meta, type Timeline, type Dragons, type Vision, type Fights, type Duels, type Insight, type InsightsOut, type S } from "../services/api";
+import { ApiError, api, type GamePlan, type Meta, type Timeline, type Dragons, type Vision, type Fights, type Duels, type Insight, type InsightsOut, type S } from "../services/api";
 import { assignRoles, emptyDraft, isComplete, picksOf } from "../lib/draft";
-import { clock, pct } from "../lib/format";
+import { clock } from "../lib/format";
 import type { MapGeometry } from "../lib/map";
 import { buildMarkers, PHASES } from "../lib/markers";
 import type { Phase, Scenario } from "../lib/plan";
@@ -64,8 +61,8 @@ function request(s: SetupState) {
 }
 
 interface Hex { x: number; y: number; n: number; share: number }
-type Page = "brief" | "story" | "lanes" | "objectives";
-const PAGES: readonly [Page, string][] = [["brief", "Brief"], ["story", "Game story"], ["lanes", "Lanes & builds"], ["objectives", "Objectives & fights"]];
+type Page = "brief" | "story" | "lanes" | "objectives" | "swings";
+const PAGES: readonly [Page, string][] = [["brief", "Brief"], ["story", "Game story"], ["lanes", "Lanes & builds"], ["objectives", "Objectives & fights"], ["swings", "Swings"]];
 const PAGE_KEY = "stratejaiz.prep.page";
 const readPage = (): Page => {
   try { const v = localStorage.getItem(PAGE_KEY); return PAGES.some(([k]) => k === v) ? (v as Page) : "brief"; } catch { return "brief"; }
@@ -85,6 +82,7 @@ export function GamePlanScreen({ meta, setup, onSetup }: GamePlanProps) {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [scenario, setScenario] = useState("plan");
+  const [basePlan, setBasePlan] = useState<GamePlan | null>(null);
   const [index, setIndex] = useState(12);
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(1);
@@ -116,10 +114,6 @@ export function GamePlanScreen({ meta, setup, onSetup }: GamePlanProps) {
   const [evidence, setEvidence] = useState<{ open: boolean; insight: Insight | null }>({ open: false, insight: null });
   const openInsight = (i: Insight) => setEvidence({ open: true, insight: i });
   const openAll = () => setEvidence({ open: true, insight: null });
-  const [decision, setDecision] = useState<Decision | null>(null);
-  const [decisionLoading, setDecisionLoading] = useState(false);
-  const [decisionError, setDecisionError] = useState<string | null>(null);
-  const decisionCache = useRef(new Map<string, Decision>());
   const scenarios = useRef<Scenario[]>([]);
   const scen = scenarios.current.find((s) => s.key === scenario);
   const overrideT = scen?.t ?? null;
@@ -154,12 +148,15 @@ export function GamePlanScreen({ meta, setup, onSetup }: GamePlanProps) {
       setLoading(true);
       setError(null);
       try {
-        const [gp, tl] = await Promise.all([
+        const [gp, tl, bp] = await Promise.all([
           api.plan({ ...body, scenario }, ctrl.signal),
           api.timeline({ ...body, override_t: overrideT, overrides }, ctrl.signal),
+          // The plan with no what-if, drawn under the what-if path on the story chart (D-149).
+          scenario === "plan" ? Promise.resolve(null) : api.plan({ ...body, scenario: "plan" }, ctrl.signal),
         ]);
         scenarios.current = gp.scenarios;
         setPlan(gp);
+        setBasePlan(bp);
         setBeatI(null);
         setTimeline(tl);
       } catch (e) {
@@ -266,29 +263,6 @@ export function GamePlanScreen({ meta, setup, onSetup }: GamePlanProps) {
   });
 
   const t = index * STEP_S;
-  const decisionT = useMemo(() => {
-    if (!timeline || timeline.decision_points.length === 0) return null;
-    const past = timeline.decision_points.filter((d) => d <= t);
-    return past.length ? past[past.length - 1]! : timeline.decision_points[0]!;
-  }, [timeline, t]);
-
-  // Minute detail: options at the last decision point, under the scenario from its clock on.
-  useEffect(() => {
-    if (decisionT === null || !timeline) { setDecision(null); return; }
-    const applied = overrideT !== null && decisionT >= overrideT;
-    const body = { ...request(setup), t: decisionT, override_t: overrideT, overrides: applied ? overrides : {} };
-    const key = JSON.stringify(body);
-    const cached = decisionCache.current.get(key);
-    if (cached) { setDecision(cached); setDecisionError(null); return; }
-    const ctrl = new AbortController();
-    setDecisionLoading(true);
-    setDecisionError(null);
-    api.decision(body, ctrl.signal)
-      .then((d) => { decisionCache.current.set(key, d); setDecision(d); })
-      .catch((e) => { if (!ctrl.signal.aborted) setDecisionError(e instanceof ApiError ? e.message : String(e)); })
-      .finally(() => { if (!ctrl.signal.aborted) setDecisionLoading(false); });
-    return () => ctrl.abort();
-  }, [decisionT, timeline, reqKey]);
 
   const frame = timeline?.frames[index];
   const markers = useMemo(() => (timeline ? buildMarkers(timeline) : []), [timeline]);
@@ -345,22 +319,18 @@ export function GamePlanScreen({ meta, setup, onSetup }: GamePlanProps) {
             {page === "brief" && <BriefPage plan={plan} insights={story} onOpen={openInsight} onAll={openAll} onStory={() => goPage("story")} />}
             {page === "story" && <WinPaths data={winPaths} chosen={route} onChoose={setRoute} />}
             {page === "story" && (
-              <StoryPage plan={plan} current={current} t={t} scenario={scenario} loading={loading} onPhase={jumpTo} onScenario={setScenario} onPlay={togglePlay}>
-                <details className="panel gp-detail st-more-panel">
-                  <summary><h2>Minute-by-minute detail · <span className="num">{clock(t)}</span></h2><span className="meta">Win chance {pct(frame.wp.p)} ({frame.wp.basis}{frame.wp.n ? `, n ${frame.wp.n}` : ""})</span></summary>
-                  <div className="gp-detail-grid">
-                    <section><NowCard frame={frame} markers={markers} /><BestMoves decision={decision} t={decisionT} now={t} loading={decisionLoading} error={decisionError} /></section>
-                    <section><div className="ph"><h2>Their habits</h2><span className="lbl">What to expect</span></div>
-                      <HabitList frame={frame} expectations={timeline.enemy_expectations as unknown as Expectation[]} /></section>
-                  </div>
-                  <div className="ph" style={{ marginTop: 14 }}><h2>Our players · <span className="num">{clock(t)}</span></h2><span className="lbl">Tap a row for detail</span></div>
-                  <PlayerRows frame={frame} />
-                </details>
+              <StoryPage plan={plan} base={basePlan} current={current} t={t} scenario={scenario} loading={loading} onPhase={jumpTo} onScenario={setScenario} onPlay={togglePlay}>
               </StoryPage>
             )}
             {page === "lanes" && <LanesPage lanes={plan.lanes} duels={duels} scope={duelScope} onScope={setDuelScope}
               onLab={(l) => openLab(l.theirs, l.role as Role, l.ours)} />}
-            {page === "objectives" && <ObjectivesPage dragons={dragons} fights={fights} />}
+            {page === "objectives" && <ObjectivesPage dragons={dragons} fights={fights} plan={plan} onSwings={() => goPage("swings")} />}
+            {page === "swings" && (
+              <div className="st-page">
+                <div><h2 className="st-h2">Swings</h2><p className="st-muted">Moments that swing a game, and what came next: this opponent's own habits and what all pros did. Pick a moment to read its tree.</p></div>
+                <IfThenTree cards={plan.if_then} phases={plan.phases} their={plan.their_team.name} />
+              </div>
+            )}
           </div>
         </div>
       )}

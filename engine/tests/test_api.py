@@ -851,6 +851,16 @@ def test_game_plan_has_three_phases_with_n_and_matches_the_prep_estimate(real_ap
     assert plan["if_then"][: len(theirs)] == theirs  # their own cards come first
     assert all(c["dwp_mean"] is None and c["next"] for c in theirs)
     assert all(c["dwp_mean"] is not None for c in plan["if_then"] if c["scope"] == "league")
+    # D-149: league cards carry when the trigger happens, win-after and n per follow-up, and
+    # this opponent's share of the same follow-ups.
+    for c in (c for c in plan["if_then"] if c["scope"] == "league"):
+        p25, med, p75 = c["when"]
+        assert 0 <= p25 <= med <= p75
+        if c["trigger"].endswith("_before_10"):
+            assert p75 < 600
+        for x in c["next"]:
+            assert x["n"] > 0 and 0 <= x["win_after"] <= 1
+            assert (x["their_share"] is None) == (c["their_n"] == 0)
     barons = [x for x in plan["story"] if x["kind"] == "baron"]
     assert len(barons) == 1 and barons[0]["n"] > 0 and barons[0]["towers"] is not None
 

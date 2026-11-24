@@ -3,6 +3,14 @@
 All numbers in stratejaiz come from the engine and show their sample size (n). Decision numbers
 (D-N) refer to [`MEMORY.md`](MEMORY.md).
 
+## v2.3.0 — 2026-11-24
+
+- Game story chart: one smooth win-chance curve with numbered moments and hover details; what-ifs draw their own path with the cost shaded; detail lanes on demand.
+- If/then as decision trees: when each moment happens, win chance after each follow-up (with n), this opponent's own habit beside all pros, good-vs-bad compare per lane, and their likely answer as a second step.
+- 'What do these numbers mean?' drawer on decision options: the formula with the option's own numbers.
+- New Swings tab holds the if/then trees; the minute-by-minute detail panel is removed from Game story.
+- Objectives & fights reads as a story: their three biggest gaps from the league, an objective clock against the league, and numbered chapters with our options.
+
 ## v2.2.1 — 2026-11-24
 
 - Team and org pickers list every org on focus and filter as you type (the old list only showed the current team).

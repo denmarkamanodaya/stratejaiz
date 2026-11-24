@@ -34,13 +34,13 @@ The engine answers five questions, and recomputes whenever an input changes:
 
 ## Status
 
-As of 2026-11-23: P0–P8 and PU (Coach Board redesign) done and running locally; local and Docker-image
+As of 2026-11-24: P0–P8 and PU (Coach Board redesign) done and running locally; local and Docker-image
 end-to-end checks green (26). Added after PU: Champions screen (D-100), team-by-champion records (D-101),
 desktop-only cleanup (D-102), Orgs screen (D-103), Draft analysis (D-104), basis-only scoring
 (D-105: lanes and counters need 10+ games of the pairing), picking from the Draft Score with board tabs
 (D-106), the Draft legend (D-107), a central usage score with a Settings screen and quick-load lineups
 (D-108), and lane estimates that blend matchup games with player form, with designed tooltip cards (D-109), Prep rebuilt as a Game plan (D-110) Play the plan, a narrated story on the scrubber (D-111), Counter folded into Champions with a legend (D-112, D-113), no team logos (D-114), a vision map of their control wards on the Prep map (D-115), dragon soul by element plus Herald drops (D-116), Baron conversion plus teamfights (D-117), and their fight follow-ups as if/then cards plus a Baron Play beat (D-118), player duels against the role average (D-119), legend drawers on every legend screen (D-120), Prep Studio (D-121), the storytelling redesign: ranked insight cards and evidence drawers (D-122), and the total redesign (D-123): a Match Bar on every screen, one Match room (Scout, Draft, Game plan; Post-game = Review), role icons, and a Build Lab (build, counter build, synergy) with builds under every drafted champion, the Draft story layer (D-124): phase-aware ranked draft cards, Match V2 (D-126): a clean scouting flow with an overall team score, and Open Match (D-127): a pick-by-pick draft coach from the opponent's own data, then the game plan, and Play the plan v2 (D-133): champion tokens, items, levels and a power tug-of-war that animate the story, and story upgrades (D-134..D-137): faster engine, opponent thesis, game shape, mirror scorecard, visible certainty, what changed, win paths and side-aware fight spots.
-Tunable values live in `var/settings.json` (defaults in `engine/src/stratejaiz/settings.py`). Screens in rail order (D-143): Stratejaiz (scout → draft → game plan; Match v1 was removed), then Library: Champions, Orgs, Settings. Open: more interface refinements (owner-led), PA (Turnaround),
+Tunable values live in `var/settings.json` (defaults in `engine/src/stratejaiz/settings.py`). Since then: team-aware draft start with its explainer and linked-teams gate (D-144..D-147), team pickers and ward layer (D-148), the story redesign with decision trees (D-149), the Swings tab (D-150) and Objectives & fights as a story (D-151), v2.3.0. Screens in rail order (D-143): Stratejaiz (scout → draft → game plan: Brief, Game story, Lanes & builds, Objectives & fights, Swings), then Library: Champions, Orgs, Settings. Open: more interface refinements (owner-led), PA (Turnaround),
 AWS deploy (waits on the owner), P9, PR, P10. The phase table
 and next step are in `STATUS.md`. The plan is in `docs/`.
 

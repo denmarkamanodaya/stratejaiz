@@ -44,6 +44,7 @@ class Context:
     champions: set[str] = field(default_factory=set)
     team_names: dict[str, str] = field(default_factory=dict)
     cache: dict[Any, Any] = field(default_factory=dict)
+    trigger_teams: pl.DataFrame | None = None  # per-team follow-up shares (D-149), optional
     settings: Settings = field(default_factory=defaults)
     var_dir: Path | None = None
 
@@ -98,6 +99,9 @@ def load_context(var_dir: Path) -> Context:
         gold=gold,
         duo=pl.read_parquet(var_dir / "models" / "m5_duo_synergy.parquet"),
         triggers=pl.read_parquet(var_dir / "models" / "m4_triggers.parquet"),
+        trigger_teams=pl.read_parquet(var_dir / "models" / "m4_trigger_teams.parquet")
+        if (var_dir / "models" / "m4_trigger_teams.parquet").exists()
+        else None,
         champions=set(gold["champ_role_baseline"]["champion"].to_list()),
         team_names=dict(zip(teams["team_id"], teams["name"], strict=True)),
         settings=load_settings(var_dir),

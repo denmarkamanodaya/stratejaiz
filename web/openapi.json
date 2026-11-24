@@ -4059,9 +4059,29 @@
       "title": "Scope",
       "type": "string"
      },
+     "their_n": {
+      "default": 0,
+      "title": "Their N",
+      "type": "integer"
+     },
      "trigger": {
       "title": "Trigger",
       "type": "string"
+     },
+     "when": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "integer"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Clock seconds: 25th percentile, median, 75th percentile",
+      "title": "When"
      }
     },
     "required": [
@@ -5748,9 +5768,44 @@
       "title": "Action",
       "type": "string"
      },
+     "n": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "N"
+     },
      "share": {
       "title": "Share",
       "type": "number"
+     },
+     "their_share": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "This opponent's share of the same follow-up",
+      "title": "Their Share"
+     },
+     "win_after": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Mean win chance 3 min later when this follow-up came next",
+      "title": "Win After"
      }
     },
     "required": [

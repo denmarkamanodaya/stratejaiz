@@ -1921,8 +1921,18 @@ export interface components {
              * @enum {string}
              */
             scope: "league" | "them";
+            /**
+             * Their N
+             * @default 0
+             */
+            their_n: number;
             /** Trigger */
             trigger: string;
+            /**
+             * When
+             * @description Clock seconds: 25th percentile, median, 75th percentile
+             */
+            when?: number[] | null;
         };
         /** Insight */
         Insight: {
@@ -2508,8 +2518,20 @@ export interface components {
         NextShare: {
             /** Action */
             action: string;
+            /** N */
+            n?: number | null;
             /** Share */
             share: number;
+            /**
+             * Their Share
+             * @description This opponent's share of the same follow-up
+             */
+            their_share?: number | null;
+            /**
+             * Win After
+             * @description Mean win chance 3 min later when this follow-up came next
+             */
+            win_after?: number | null;
         };
         /** ObjectiveHabit */
         ObjectiveHabit: {

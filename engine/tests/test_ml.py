@@ -207,3 +207,30 @@ def test_spike_bump_is_the_wp_change_around_the_spike():
 
     assert out["wp_bump"] == pytest.approx(0.62 - 0.50)
     assert out["n"] == 1
+
+
+def test_trigger_tables_give_win_after_per_follow_up_and_when_it_happens():
+    import polars as pl
+
+    from stratejaiz.ml.actions import ACTIONS, trigger_tables, trigger_team_tables
+
+    zeros = {a: [0, 0, 0, 0] for a in ACTIONS}
+    rows = pl.DataFrame(
+        {
+            "trigger": ["kill_top_before_10"] * 4,
+            "team_id": ["a", "a", "b", "b"],
+            "clock_s": [100, 200, 300, 400],
+            "dwp": [0.02, 0.04, -0.02, 0.0],
+            "win_after": [0.6, 0.7, 0.4, 0.5],
+            **zeros,
+            "dragon": [1, 1, 0, 0],
+            "reset_farm": [0, 0, 1, 1],
+        }
+    )
+    t = trigger_tables(rows).row(0, named=True)
+    assert t["n"] == 4 and t["share_dragon"] == 0.5 and t["n_dragon"] == 2
+    assert abs(t["win_dragon"] - 0.65) < 1e-9 and abs(t["win_reset_farm"] - 0.45) < 1e-9
+    assert t["win_baron"] is None  # no game had that follow-up
+    assert t["t_med"] == 250 and t["t_p25"] <= t["t_med"] <= t["t_p75"]
+    teams = trigger_team_tables(rows).filter(pl.col("team_id") == "a").row(0, named=True)
+    assert teams["n"] == 2 and teams["share_dragon"] == 1.0

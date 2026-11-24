@@ -171,8 +171,10 @@ def _m3_m4(
     kills = zone_of_kill(s).with_columns(
         lane=pl.col("zone").replace_strict(LANE_OF_ZONE, default=None)
     )
-    triggers = actions.trigger_tables(sf, labels, delta, s.objectives, kills)
+    rows = actions.trigger_rows(sf, labels, delta, s.objectives, kills, wp)
+    triggers = actions.trigger_tables(rows)
     triggers.write_parquet(out / "m4_triggers.parquet")
+    actions.trigger_team_tables(rows).write_parquet(out / "m4_trigger_teams.parquet")
     rng = np.random.default_rng(SEED)
     t = sf["t"].to_numpy()
     pick = rng.choice(np.where(t >= LATE_S)[0], SANITY_STATES, replace=False)
@@ -322,6 +324,27 @@ def _spikes(s: Silver, sf: pl.DataFrame, wp: np.ndarray, out: Path) -> dict[str,
             for r in bumps.group_by("spike").agg(pl.col("wp_bump").median()).to_dicts()
         },
     }
+
+
+def refresh_triggers(var_dir: Path) -> int:
+    """Rebuild only the M4 trigger tables from saved labels (D-149), without refitting models.
+    Uses the same state frame and kill zones as `train_all`. Returns the number of trigger rows."""
+    out = var_dir / "models"
+    s = load_silver(var_dir)
+    sf = _states(s)
+    saved = pl.read_parquet(out / "m4_labels.parquet")
+    if saved.height != sf.height:
+        raise ValueError("m4_labels.parquet does not match the state frame; run `train`")
+    labels = saved.drop("wp", "dwp", "series_id")
+    kills = zone_of_kill(s).with_columns(
+        lane=pl.col("zone").replace_strict(LANE_OF_ZONE, default=None)
+    )
+    rows = actions.trigger_rows(
+        sf, labels, saved["dwp"].to_numpy(), s.objectives, kills, saved["wp"].to_numpy()
+    )
+    actions.trigger_tables(rows).write_parquet(out / "m4_triggers.parquet")
+    actions.trigger_team_tables(rows).write_parquet(out / "m4_trigger_teams.parquet")
+    return rows.height
 
 
 def train_all(var_dir: Path) -> dict[str, Any]:

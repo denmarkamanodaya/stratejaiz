@@ -121,14 +121,16 @@ def action_values(
     return out
 
 
-def trigger_tables(
+def trigger_rows(
     states: pl.DataFrame,
     labels: pl.DataFrame,
     delta: np.ndarray,
     objectives: pl.DataFrame,
     kills_with_lanes: pl.DataFrame,
+    wp: np.ndarray | None = None,
 ) -> pl.DataFrame:
-    """After each trigger, the share of next actions and mean dWP (n per trigger).
+    """One row per trigger hit: team, clock, the next-action labels, dWP and (if `wp` is given)
+    the win chance 3 minutes later.
 
     Triggers: lane kill / death before 10:00 (per lane), first dragon lost, gold diff crossing
     +1,000 or -1,000. The frame used is the first 30 s tick at or after the trigger.
@@ -183,14 +185,42 @@ def trigger_tables(
         ["game_id", "team_id", "t", "trigger"]
     )
     lab = labels.with_columns(dwp=pl.Series(delta))
-    joined = hit.join(lab, on="row")
+    if wp is not None:
+        lab = lab.with_columns(win_after=pl.Series(wp + delta))
+    return hit.join(lab, on="row")
+
+
+def trigger_tables(rows: pl.DataFrame) -> pl.DataFrame:
+    """Per trigger: n, mean dWP, the share of each next action, the win chance 3 minutes later
+    in the games where that action followed (with its n), and when the trigger happens
+    (quartiles of the clock, seconds). D-149 added the last two for the decision trees."""
+    has_win = "win_after" in rows.columns
+    per_action = []
+    for a in ACTIONS:
+        per_action.append(pl.col(a).sum().alias(f"n_{a}"))
+        if has_win:
+            per_action.append(pl.col("win_after").filter(pl.col(a) == 1).mean().alias(f"win_{a}"))
     return (
-        joined.group_by("trigger")
+        rows.group_by("trigger")
         .agg(
             pl.len().alias("n"),
             pl.col("dwp").mean().alias("dwp_mean"),
             *(pl.col(a).mean().alias(f"share_{a}") for a in ACTIONS),
+            *per_action,
+            pl.col("clock_s").quantile(0.25).alias("t_p25"),
+            pl.col("clock_s").median().alias("t_med"),
+            pl.col("clock_s").quantile(0.75).alias("t_p75"),
         )
         .with_columns(low_data=pl.col("n") < MIN_N)
         .sort("trigger")
+    )
+
+
+def trigger_team_tables(rows: pl.DataFrame) -> pl.DataFrame:
+    """Per trigger and team: n and the share of each next action, so a card can show how often
+    this opponent did each follow-up next to all pros (D-149)."""
+    return (
+        rows.group_by("trigger", "team_id")
+        .agg(pl.len().alias("n"), *(pl.col(a).mean().alias(f"share_{a}") for a in ACTIONS))
+        .sort("trigger", "team_id")
     )

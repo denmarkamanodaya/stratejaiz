@@ -1027,6 +1027,13 @@ class LanePlan(BaseModel):
 class NextShare(BaseModel):
     action: str
     share: float
+    n: int | None = None  # games where this follow-up came next (league cards, D-149)
+    win_after: float | None = Field(
+        default=None, description="Mean win chance 3 min later when this follow-up came next"
+    )
+    their_share: float | None = Field(
+        default=None, description="This opponent's share of the same follow-up"
+    )
 
 
 class IfThen(BaseModel):
@@ -1035,6 +1042,10 @@ class IfThen(BaseModel):
     dwp_mean: float | None  # empty for cards from this opponent's own games (D-118)
     low_data: bool
     scope: Literal["league", "them"] = "league"
+    when: list[int] | None = Field(
+        default=None, description="Clock seconds: 25th percentile, median, 75th percentile"
+    )
+    their_n: int = 0  # this opponent's trigger count behind their_share
     next: list[NextShare]
 
 
