@@ -972,10 +972,22 @@ export interface components {
             options: components["schemas"]["CoachOption"][];
             /** Order */
             order: ("ours" | "theirs")[];
+            /** Side Wp */
+            side_wp?: number | null;
+            start_coverage?: components["schemas"]["StartCoverage"] | null;
+            /** Start Steps */
+            start_steps?: components["schemas"]["StartStep"][];
+            /** Start Swapped */
+            start_swapped?: number | null;
+            /** Start Teams */
+            start_teams?: components["schemas"]["StartTeam"][];
+            start_terms?: components["schemas"]["StartTerms"] | null;
             /** Start Wp */
             start_wp: number;
             /** Step */
             step: number;
+            /** Their View */
+            their_view?: number | null;
             /** Threats */
             threats: components["schemas"]["CoachUsual"][];
             /** Usual */
@@ -2679,8 +2691,25 @@ export interface components {
             n_lanes: number;
             /** N Lanes Shown */
             n_lanes_shown: number;
-            /** Start Wp */
+            /** Side Wp */
+            side_wp?: number | null;
+            start_coverage?: components["schemas"]["StartCoverage"] | null;
+            /** Start Steps */
+            start_steps?: components["schemas"]["StartStep"][];
+            /** Start Swapped */
+            start_swapped?: number | null;
+            start_terms?: components["schemas"]["StartTerms"] | null;
+            /**
+             * Start Wp
+             * @description side start plus both teams' side records (D-144)
+             */
             start_wp: number;
+            /** Team Edge */
+            team_edge?: number | null;
+            /** Teams */
+            teams?: components["schemas"]["StartTeam"][];
+            /** Their View */
+            their_view?: number | null;
             /** Win Chance */
             win_chance: number;
         };
@@ -3281,6 +3310,95 @@ export interface components {
             team: "ours" | "theirs";
             /** Value */
             value: number | null;
+        };
+        /**
+         * StartCoverage
+         * @description What links the two teams' records (D-147).
+         */
+        StartCoverage: {
+            /**
+             * Comparable
+             * @description 2+ shared opponents or any head-to-head game
+             */
+            comparable: boolean;
+            /** H2H Games */
+            h2h_games: number;
+            /** Shared Opponents */
+            shared_opponents: number;
+        };
+        /**
+         * StartStep
+         * @description One step of the start: the chance after adding this input (D-145).
+         */
+        StartStep: {
+            /** Delta */
+            delta: number | null;
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "side" | "ours" | "theirs";
+            /** Label */
+            label: string;
+            /** Value */
+            value: number;
+        };
+        /**
+         * StartTeam
+         * @description One team's record on the side it plays here (D-144).
+         */
+        StartTeam: {
+            /** Games */
+            games: number;
+            /**
+             * K
+             * @description games of league average blended in (empirical Bayes)
+             */
+            k: number;
+            /** League */
+            league: number;
+            /**
+             * League Games
+             * @default 0
+             */
+            league_games: number;
+            /**
+             * League Wins
+             * @default 0
+             */
+            league_wins: number;
+            /** Low Data */
+            low_data: boolean;
+            /**
+             * Rate
+             * @description win rate pulled toward the league rate for that side
+             */
+            rate: number;
+            /** Raw */
+            raw?: number | null;
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "blue" | "red";
+            /** Team */
+            team: string;
+            /** Wins */
+            wins: number;
+        };
+        /**
+         * StartTerms
+         * @description The start formula's terms on the log-odds scale (D-146).
+         */
+        StartTerms: {
+            /** Ours */
+            ours: number;
+            /** Side */
+            side: number;
+            /** Theirs */
+            theirs: number;
+            /** Total */
+            total: number;
         };
         /** StateRequest */
         StateRequest: {

@@ -3,6 +3,18 @@
 All numbers in stratejaiz come from the engine and show their sample size (n). Decision numbers
 (D-N) refer to [`MEMORY.md`](MEMORY.md).
 
+## v2.2.0 — 2026-11-24
+
+- **Stratejaiz is the home screen.** The old Match room is removed; the scouting report, the draft
+  and the game plan live under Stratejaiz. Old links redirect.
+- **Champions** is a clean ranked list in the centred layout, with a drawer for builds and counters.
+- **The draft chance now knows the teams:** before any lane counts it starts from the side plus
+  both teams' records on the sides they play (pulled toward the league), shown under the ring, with
+  a formula-first "How is this computed?" drawer. Team records count only when the two teams are
+  linked (2+ shared opponents or a head-to-head game); otherwise the side alone sets the start, and a
+  coverage line says so.
+- **Orgs** (was Teams) is a centred dossier with a quick "Scout in Stratejaiz".
+
 ## v2.1.0 — 2026-11-24
 
 ### Story upgrades (D-134 to D-137)

@@ -1,17 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { MapView } from "../components/MapView";
 import { StoryRibbon } from "../components/plan/StoryRibbon";
 import { StoryStage } from "../components/plan/StoryStage";
 import { WinPaths } from "../components/match/StoryUpgrades";
 import type { StoryFrames } from "../lib/storyFrames";
-import { VisionPanel } from "../components/plan/VisionPanel";
 import { BriefPage } from "../components/studio/BriefPage";
 import { LanesPage } from "../components/studio/LanesPage";
 import { ObjectivesPage } from "../components/studio/ObjectivesPage";
-import { OpponentPage, ScoutRoster } from "../components/studio/OpponentPage";
-import { DraftZone } from "../components/match/DraftZone";
 import { BuildLabDrawer, type LabTarget } from "../components/match/BuildLab";
-import { ReviewScreen } from "./Review";
 import { EvidenceDrawer } from "../components/story/EvidenceDrawer";
 import { WinConditions } from "../components/plan/WinConditions";
 import { StoryPage } from "../components/studio/StoryPage";
@@ -21,10 +16,8 @@ import { NowCard } from "../components/prep/NowCard";
 import { PlayerRows } from "../components/prep/PlayerRows";
 import { TimelineTrack } from "../components/prep/TimelineTrack";
 import type { SetupState } from "../components/Setup";
-import { InsightStory } from "../components/story/InsightStory";
 import type { Role } from "../services/api";
-import { N } from "../components/ui/N";
-import { ApiError, api, type Decision, type GamePlan, type Meta, type Timeline, type Vision, type Dragons, type Fights, type Duels, type Insight, type InsightsOut, type S } from "../services/api";
+import { ApiError, api, type Decision, type GamePlan, type Meta, type Timeline, type Dragons, type Fights, type Duels, type Insight, type InsightsOut, type S } from "../services/api";
 import { assignRoles, emptyDraft, isComplete, picksOf } from "../lib/draft";
 import { clock, pct } from "../lib/format";
 import type { MapGeometry } from "../lib/map";
@@ -71,16 +64,8 @@ function request(s: SetupState) {
 }
 
 interface Hex { x: number; y: number; n: number; share: number }
-type Layer = "wards" | "jungler" | "drops" | "fights" | "danger";
-const MAP_LAYERS: readonly [Layer, string][] = [["wards", "Their wards"], ["jungler", "Jungler"], ["drops", "Herald drops"], ["fights", "Fights"], ["danger", "Danger"]];
 type Page = "brief" | "story" | "lanes" | "objectives";
 const PAGES: readonly [Page, string][] = [["brief", "Brief"], ["story", "Game story"], ["lanes", "Lanes & builds"], ["objectives", "Objectives & fights"]];
-type Zone = "scout" | "draft" | "plan";
-const ZONES: readonly [Zone, string][] = [["scout", "Scout"], ["draft", "Draft"], ["plan", "Game plan"]];
-const COLLAPSE_KEY = "stratejaiz.match.collapsed";
-const readCollapsed = (): Partial<Record<Zone, boolean>> => {
-  try { return JSON.parse(localStorage.getItem(COLLAPSE_KEY) ?? "{}") as Partial<Record<Zone, boolean>>; } catch { return {}; }
-};
 const PAGE_KEY = "stratejaiz.prep.page";
 const readPage = (): Page => {
   try { const v = localStorage.getItem(PAGE_KEY); return PAGES.some(([k]) => k === v) ? (v as Page) : "brief"; } catch { return "brief"; }
@@ -90,16 +75,11 @@ const savePage = (v: Page) => { try { localStorage.setItem(PAGE_KEY, v); } catch
 /** Phase key for a clock (same cut points as the scrubber bands). */
 const phaseAt = (t: number): (typeof PHASE_KEYS)[number] => PHASE_KEYS[Math.max(0, PHASES.findIndex((p) => t >= p.from && t < p.to))] ?? "late";
 
-interface MatchRoomProps {
-  meta: Meta; setup: SetupState; onSetup: (s: SetupState) => void;
-  mode: "pre" | "post"; onMode: (m: "pre" | "post") => void; zone: Zone | null;
-  /** "plan": render only the game plan (Open Match, D-127): no header, zone bar, scout or draft. */
-  only?: "plan";
-}
+interface GamePlanProps { meta: Meta; setup: SetupState; onSetup: (s: SetupState) => void }
 
-/** Match room (D-123): scout, draft and game plan on one page; the plan unlocks when the draft is complete.
- *  Post-game mode holds the review. One context from the Match Bar feeds every zone. */
-export function MatchRoomScreen({ meta, setup, onSetup, mode, onMode, zone, only }: MatchRoomProps) {
+/** The game plan for a finished draft (D-123, D-143): Play the plan, Brief, Game story, Lanes and
+ *  Objectives. Shown on the Stratejaiz plan page; the scout and draft live on Stratejaiz itself. */
+export function GamePlanScreen({ meta, setup, onSetup }: GamePlanProps) {
   const [plan, setPlan] = useState<GamePlan | null>(null);
   const [timeline, setTimeline] = useState<Timeline | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -112,36 +92,15 @@ export function MatchRoomScreen({ meta, setup, onSetup, mode, onMode, zone, only
   const [storyOpen, setStoryOpen] = useState(false);
   const stageRef = useRef<HTMLDivElement>(null);
 
-  const [vision, setVision] = useState<Vision | null>(null);
-  const [wardMode, setWardMode] = useState<"heat" | "diff">("heat");
   const [dragons, setDragons] = useState<Dragons | null>(null);
   const [fights, setFights] = useState<Fights | null>(null);
   const [duels, setDuels] = useState<Duels | null>(null);
   const [duelScope, setDuelScope] = useState<"all" | "champion">("all");
   const [page, setPage] = useState<Page>(readPage);
   const [story, setStory] = useState<InsightsOut | null>(null);
-  const [oppStory, setOppStory] = useState<InsightsOut | null>(null);
-  const [mostPlayed, setMostPlayed] = useState<Record<string, { champion: string; wins: number; games: number }> | null>(null);
-  useEffect(() => {
-    const ctrl = new AbortController();
-    api.lineup(setup.theirTeam, null, [], ctrl.signal, "played")
-      .then((l) => setMostPlayed(Object.fromEntries(l.rows.filter((r) => r.champion).map((r) => [r.role, { champion: r.champion!, wins: r.wins, games: r.games }]))))
-      .catch(() => { if (!ctrl.signal.aborted) setMostPlayed(null); });
-    return () => ctrl.abort();
-  }, [setup.theirTeam]);
-  const [collapsed, setCollapsed] = useState(readCollapsed);
-  const [forcePlan, setForcePlan] = useState(false);
   const [lab, setLab] = useState<LabTarget | null>(null);
-  const [report, setReport] = useState(false);
-  const toggleZone = (z: Zone) => setCollapsed((c) => {
-    const next = { ...c, [z]: !c[z] };
-    try { localStorage.setItem(COLLAPSE_KEY, JSON.stringify(next)); } catch { /* storage unavailable */ }
-    return next;
-  });
   const reqKey = JSON.stringify(request(setup));
   const draftDone = isComplete(setup.draft);
-  const planReady = draftDone || forcePlan;
-  const picksIn = picksOf(setup.draft, "ours").length + picksOf(setup.draft, "theirs").length;
 
   // A complete draft becomes the plan's lineups (both comps and our side).
   useEffect(() => {
@@ -153,15 +112,9 @@ export function MatchRoomScreen({ meta, setup, onSetup, mode, onMode, zone, only
     }
   }, [draftDone, setup.draft]);
 
-  // Landing from an old link (#draft, #prep) scrolls to that zone.
-  useEffect(() => {
-    if (!zone) return;
-    window.setTimeout(() => document.getElementById(`zone-${zone}`)?.scrollIntoView({ behavior: "smooth", block: "start" }), 700);
-  }, [zone]);
   const [evidence, setEvidence] = useState<{ open: boolean; insight: Insight | null }>({ open: false, insight: null });
   const openInsight = (i: Insight) => setEvidence({ open: true, insight: i });
   const openAll = () => setEvidence({ open: true, insight: null });
-  const [mapLayer, setMapLayer] = useState<Layer>("wards");
   const [decision, setDecision] = useState<Decision | null>(null);
   const [decisionLoading, setDecisionLoading] = useState(false);
   const [decisionError, setDecisionError] = useState<string | null>(null);
@@ -222,7 +175,6 @@ export function MatchRoomScreen({ meta, setup, onSetup, mode, onMode, zone, only
   useEffect(() => {
     const ctrl = new AbortController();
     const theirSide = setup.side === "blue" ? "red" : "blue";
-    api.vision(setup.theirTeam, theirSide, ctrl.signal).then(setVision).catch(() => { if (!ctrl.signal.aborted) setVision(null); });
     api.dragons(setup.theirTeam, theirSide, ctrl.signal).then(setDragons).catch(() => { if (!ctrl.signal.aborted) setDragons(null); });
     api.fights(setup.theirTeam, theirSide, ctrl.signal).then(setFights).catch(() => { if (!ctrl.signal.aborted) setFights(null); });
     return () => ctrl.abort();
@@ -240,8 +192,6 @@ export function MatchRoomScreen({ meta, setup, onSetup, mode, onMode, zone, only
   useEffect(() => {
     const ctrl = new AbortController();
     setStory(null);
-    setOppStory(null);
-    api.insights({ ...request(setup), scope: "opponent" }, ctrl.signal).then(setOppStory).catch(() => { if (!ctrl.signal.aborted) setOppStory(null); });
     api.insights({ ...request(setup), scope: "plan" }, ctrl.signal).then(setStory).catch(() => { if (!ctrl.signal.aborted) setStory(null); });
     return () => ctrl.abort();
   }, [reqKey]);
@@ -277,7 +227,7 @@ export function MatchRoomScreen({ meta, setup, onSetup, mode, onMode, zone, only
     // Decision moments on the V2 game plan page (D-140): Play pauses until Continue, so the
     // decision never flashes past; other beats hold HOLD_MS.
     holdRef.current = Date.now() + HOLD_MS / speed;
-    if (only === "plan" && b.kind === "decision") setPlaying(false);
+    if (b.kind === "decision") setPlaying(false);
   };
   const openStory = () => {
     setStoryOpen(true);
@@ -343,16 +293,15 @@ export function MatchRoomScreen({ meta, setup, onSetup, mode, onMode, zone, only
   const threats = (timeline?.threat_zones[frame?.phase ?? "0-6"] ?? []) as unknown as Hex[];
   const current = phaseAt(t);
   const jumpTo = (p: Phase) => scrubTo(Math.round(p.decision_s / STEP_S));
-  const goPage = (p: Page) => { setPage(p); savePage(p); document.getElementById("zone-plan")?.scrollIntoView({ behavior: "smooth", block: "start" }); };
+  const goPage = (p: Page) => { setPage(p); savePage(p); };
   const openLab = (champion: string, role: Role, vs: string | null) => setLab({ champion, role, vs });
-  const mapLayers = { jungler: mapLayer === "jungler", safe: mapLayer === "danger", threat: mapLayer === "danger" };
   const currentBeat = beatI !== null ? plan?.story[beatI] ?? null : null;
   const showCaption = currentBeat !== null && t - currentBeat.t <= CAPTION_S && t >= Math.floor(currentBeat.t / STEP_S) * STEP_S;
   // The scrubber: a sticky dock in Match v1; inside Play the plan on the V2 page (D-141).
   const track = plan && timeline ? (
     <TimelineTrack markers={markers} index={index} playing={playing} onIndex={scrubTo} onPlay={togglePlay}
           top={<StoryRibbon plan={plan} t={t} onSeek={(s) => scrubTo(Math.max(0, Math.min(70, Math.floor(s / STEP_S))))}
-            onDecision={only === "plan" ? (i) => { openStory(); enterBeat(i); } : undefined} currentBeat={beatI} />}
+            onDecision={(i) => { openStory(); enterBeat(i); }} currentBeat={beatI} />}
           tip={showCaption && currentBeat ? `${clock(currentBeat.t)} · ${captionOf(currentBeat, plan.phases).text}` : undefined}
           controls={
             <span className="story-ctrl">
@@ -363,85 +312,10 @@ export function MatchRoomScreen({ meta, setup, onSetup, mode, onMode, zone, only
           } />
   ) : null;
 
-  const teamName = (id: string) => String(meta.teams.find((x) => String(x.team_id) === id)?.name ?? id);
-  const [ourName, theirName] = [teamName(setup.ourTeam), teamName(setup.theirTeam)];
-  const head = (
-    <div className="room-head">
-      <div>
-        <span className="kicker">Match · {mode === "pre" ? "pre-game" : "post-game"}</span>
-        <h1 className="room-h1">{ourName} vs {theirName}</h1>
-        <p className="room-lead">{mode === "pre"
-          ? "Scout, draft and plan on one page. Each zone folds away; the plan unlocks when the draft is complete."
-          : "After the game: why it slipped, what we learned about them, and the changed plan for the next game."}</p>
-      </div>
-      <span className="seg" role="group" aria-label="Mode">
-        <button type="button" aria-pressed={mode === "pre"} onClick={() => onMode("pre")}>Pre-game</button>
-        <button type="button" aria-pressed={mode === "post"} onClick={() => onMode("post")}>Post-game</button>
-      </span>
-    </div>
-  );
-  if (mode === "post") return <div className="room">{head}<ReviewScreen /></div>;
 
-  const jump = (z: Zone) => document.getElementById(`zone-${z}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
-  const zoneBox = (z: Zone, step: number, title: string, sub: string, body: React.ReactNode) => (
-    <section className="zone" id={`zone-${z}`} aria-labelledby={`zone-${z}-h`}>
-      <div className="zone-h">
-        <span className="zone-t"><span className="zone-step">{step}</span><h2 id={`zone-${z}-h`}>{title}</h2><span className="meta">{sub}</span></span>
-        <button type="button" className="zone-fold" aria-expanded={!collapsed[z]} onClick={() => toggleZone(z)}>{collapsed[z] ? "Show" : "Hide"}</button>
-      </div>
-      {!collapsed[z] && body}
-    </section>
-  );
-  const ourIn = (role: string) => setup.ours.find((p) => p.role === role)?.champion ?? null;
 
-  const mapNode = plan && timeline && frame ? (
-    <>
-      <div className="st-row"><h3 className="st-kicker">Their map habits · {plan.phases.find((p) => p.key === current)?.name}</h3><span className="num st-faint">{clock(t)}</span></div>
-      <div className="st-pills" role="group" aria-label="Map layer">
-        {MAP_LAYERS.map(([k, label]) => <button key={k} type="button" aria-pressed={mapLayer === k} onClick={() => setMapLayer(k)}>{label}</button>)}
-      </div>
-      <div className="mapwrap st-map">
-        <MapView geometry={meta.map as unknown as MapGeometry} frame={frame} side={setup.side} layers={mapLayers} threats={threats} showOurs={false}
-          wards={mapLayer === "wards" && vision ? { hexes: vision.phases.find((p) => p.phase === current)?.hexes ?? [], gaps: vision.phases.find((p) => p.phase === current)?.gaps ?? [], mode: wardMode } : null}
-          drops={mapLayer === "drops" && dragons ? dragons.herald.points : null}
-          fights={mapLayer === "fights" && fights ? fights.hexes : null} />
-      </div>
-      <p className="st-caption">
-        {mapLayer === "wards" && <>{wardMode === "heat" ? "Yellow: where they place control wards this phase." : "Red: they ward more than the league · blue: less."} Dashed blue circles: gaps, spots the league wards and they rarely do.</>}
-        {mapLayer === "jungler" && (frame.enemy_jungler ? <>Red glow: where their jungler is usually seen at {clock(t)} ({frame.enemy_jungler.scope}) <N n={frame.enemy_jungler.n} lowData={frame.enemy_jungler.low_data} /></> : <>Their jungler's location is tracked until 15:00; move the timeline earlier.</>)}
-        {mapLayer === "drops" && <>White dots: where they released Herald (bigger = more drops).</>}
-        {mapLayer === "fights" && <>Purple: where their teamfights happen (brighter = more fights).</>}
-        {mapLayer === "danger" && <>Amber: where fights end in deaths this phase · gold dash: deaths mostly happen past this line.</>}
-        {" "}Only observed data. Map: Riot Data Dragon.
-      </p>
-      {mapLayer === "wards" && (
-        <>
-          <span className="st-pills" role="group" aria-label="Ward view">
-            <button type="button" aria-pressed={wardMode === "heat"} onClick={() => setWardMode("heat")}>Where</button>
-            <button type="button" aria-pressed={wardMode === "diff"} onClick={() => setWardMode("diff")}>vs league</button>
-          </span>
-          {vision && <VisionPanel vision={vision} phase={current} />}
-        </>
-      )}
-    </>
-  ) : null;
 
-  const scout = (
-    <div className="zone-body">
-      <InsightStory data={oppStory} onOpen={openInsight} onAll={() => setReport(true)} allLabel="Full scouting report" />
-      <ScoutRoster theirs={setup.theirs} duels={duels} mostPlayed={mostPlayed} onLab={(c, r) => openLab(c, r, ourIn(r))} onReport={() => setReport(true)} />
-    </div>
-  );
-
-  const planBody = !planReady ? (
-    <div className="room-locked">
-      <b>Complete the draft to see the plan</b>
-      <span className="prog" aria-hidden="true"><i style={{ width: `${picksIn * 10}%` }} /></span>
-      <span className="meta">{picksIn} of 10 picks · the plan fills in as soon as both comps are in</span>
-      <button type="button" className="iconbtn" onClick={() => setForcePlan(true)}
-        title="Use the last lineups the plan was built for">Plan with the last lineups ({setup.ours.map((p) => p.champion).filter(Boolean).join(", ")})</button>
-    </div>
-  ) : (
+  const planBody = (
     <div className="zone-body">
       {error && <div className="error" role="alert">{error}</div>}
       {loading && !plan && <div className="panel skeleton">Building the game plan for this matchup…</div>}
@@ -452,12 +326,11 @@ export function MatchRoomScreen({ meta, setup, onSetup, mode, onMode, zone, only
               <StoryStage plan={plan} story={storyFrames} frame={frame} t={t} beatI={beatI} showCaption={showCaption}
                 geometry={meta.map as unknown as MapGeometry} side={setup.side} threats={threats}
                 scenario={scenario} loading={loading} onScenario={setScenario}
-                decisions={only === "plan"} onContinue={() => { holdRef.current = 0; setPlaying(true); }}
-                track={only === "plan" ? track : undefined}
+                decisions onContinue={() => { holdRef.current = 0; setPlaying(true); }}
+                track={track}
                 onBeat={(i) => { setPlaying(false); enterBeat(i); }} onClose={() => { setPlaying(false); setStoryOpen(false); }} />
             )}
           </div>
-          {forcePlan && !draftDone && <p className="note-warn">Planning with the last lineups; finish the draft to plan with the drafted comps.</p>}
           <nav className="st-nav" aria-label="Game plan pages">
             {PAGES.map(([k, label], i) => (
               <button key={k} type="button" aria-current={page === k ? "page" : undefined} onClick={() => goPage(k)}>
@@ -491,29 +364,13 @@ export function MatchRoomScreen({ meta, setup, onSetup, mode, onMode, zone, only
     </div>
   );
 
-  const planOnly = only === "plan";
   return (
-    <div className="room" style={planReady && !planOnly && !collapsed.plan ? { paddingBottom: 150 } : undefined}>
-      {!planOnly && head}
-      {!planOnly && <nav className="zonenav" aria-label="Match zones">
-        {ZONES.map(([k, label], i) => <a key={k} href={`#zone-${k}`} onClick={(e) => { e.preventDefault(); jump(k); }}>{i + 1} · {label}</a>)}
-        <span className="grow" />
-        <span className="meta">{picksIn}/10 picks</span>
-      </nav>}
-      {!planOnly && zoneBox("scout", 1, `Scout ${theirName}`, "ranked findings and who they play", scout)}
-      {!planOnly && zoneBox("draft", 2, "Draft", "score, role board with builds, series and bans", <div className="zone-body"><DraftZone meta={meta} setup={setup} onSetup={onSetup} onLab={openLab} /></div>)}
-      {planOnly ? (draftDone ? planBody : null) : zoneBox("plan", 3, "Game plan", planReady ? (draftDone ? "live from the draft" : "from the last lineups") : "locked until the draft is complete", planBody)}
-
+    <div className="room">
+      {draftDone ? planBody : null}
       <EvidenceDrawer open={evidence.open} insight={evidence.insight} onClose={() => setEvidence({ open: false, insight: null })} title="All plan evidence">
         {plan && <WinConditions plan={plan} />}
       </EvidenceDrawer>
-      <EvidenceDrawer open={report} insight={null} onClose={() => setReport(false)} title={`Full scouting report · ${theirName}`}>
-        {plan ? <OpponentPage insights={oppStory} plan={plan} duels={duels} theirs={setup.theirs} onOpen={(i) => { setReport(false); openInsight(i); }} onAll={() => undefined} map={mapNode} />
-          : <p className="st-faint">Loading their habits…</p>}
-        <ObjectivesPage dragons={dragons} fights={fights} />
-      </EvidenceDrawer>
       <BuildLabDrawer target={lab} onClose={() => setLab(null)} />
-      {planReady && !planOnly && !collapsed.plan && track}
     </div>
   );
 }

@@ -671,9 +671,59 @@ class RoleScore(BaseModel):
     answer: Answer | None
 
 
+class StartTeam(BaseModel):
+    """One team's record on the side it plays here (D-144)."""
+
+    team: str
+    side: Side
+    wins: int
+    games: int
+    rate: float = Field(description="win rate pulled toward the league rate for that side")
+    raw: float | None = None
+    league: float
+    league_wins: int = 0
+    league_games: int = 0
+    k: float = Field(description="games of league average blended in (empirical Bayes)")
+    low_data: bool
+
+
+class StartTerms(BaseModel):
+    """The start formula's terms on the log-odds scale (D-146)."""
+
+    side: float
+    ours: float
+    theirs: float
+    total: float
+
+
+class StartCoverage(BaseModel):
+    """What links the two teams' records (D-147)."""
+
+    shared_opponents: int
+    h2h_games: int
+    comparable: bool = Field(description="2+ shared opponents or any head-to-head game")
+
+
+class StartStep(BaseModel):
+    """One step of the start: the chance after adding this input (D-145)."""
+
+    key: Literal["side", "ours", "theirs"]
+    label: str
+    value: float
+    delta: float | None
+
+
 class OverallScore(BaseModel):
     win_chance: float
-    start_wp: float
+    start_wp: float = Field(description="side start plus both teams' side records (D-144)")
+    side_wp: float | None = None
+    team_edge: float | None = None
+    teams: list[StartTeam] = Field(default_factory=list)
+    start_steps: list[StartStep] = Field(default_factory=list)
+    their_view: float | None = None
+    start_terms: StartTerms | None = None
+    start_swapped: float | None = None
+    start_coverage: StartCoverage | None = None
     lane_edge: float
     n_lanes: int
     n_lanes_shown: int
@@ -1472,6 +1522,13 @@ class CoachOut(BaseModel):
     order: list[Literal["ours", "theirs"]]
     win_chance: float
     start_wp: float
+    side_wp: float | None = None
+    start_teams: list[StartTeam] = Field(default_factory=list)
+    start_steps: list[StartStep] = Field(default_factory=list)
+    their_view: float | None = None
+    start_terms: StartTerms | None = None
+    start_swapped: float | None = None
+    start_coverage: StartCoverage | None = None
     options: list[CoachOption]
     threats: list[CoachUsual]
     usual: list[CoachUsual]

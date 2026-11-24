@@ -12,7 +12,7 @@ from stratejaiz.advise.context import ROLES, AdviceError, Context
 from stratejaiz.advise.lane_estimate import estimate
 from stratejaiz.advise.planning import options_at
 from stratejaiz.advise.scout import locked_set, roster, scout_report
-from stratejaiz.advise.state import state_vector
+from stratejaiz.advise.team_start import team_start
 from stratejaiz.planner.builds import build_for
 from stratejaiz.planner.spikes import spike_windows
 
@@ -84,7 +84,8 @@ def match_prep(
                 "counted": est["counted"],
             }
         )
-    start_wp = float(ctx.engine.m1.predict(state_vector(0, side).reshape(1, -1))[0])
+    # Side start plus both teams' side records (D-144), the same start the draft score uses.
+    start_wp = team_start(ctx, our_team, their_team, side)["start"]
     their_names = [p["champion"] for p in theirs]
     builds = [
         build_for(
@@ -112,8 +113,8 @@ def match_prep(
         "game_number": game_number,
         "verdict": {
             "start_wp": round(start_wp, 4),
-            "basis": "M1 at 0:00 for an even game on this side; lane edge from lanes with 10+ games"
-            " of basis, matchup plus player form (D-79, D-105, D-109)",
+            "basis": "M1 at 0:00 on this side plus both teams' side records (D-144); lane edge from"
+            " lanes with 10+ games of basis, matchup plus player form (D-79, D-105, D-109)",
             # Only lanes with 10+ games of basis (matchup + player form) count (D-105, D-109).
             "lane_edge": round(sum(lane["p_lane"] - 0.5 for lane in counted) / len(counted), 4)
             if (counted := [lane for lane in lanes if lane["counted"]])

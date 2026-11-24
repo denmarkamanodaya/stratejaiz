@@ -9,11 +9,11 @@ import { RoleIcon } from "../components/ui/RoleIcon";
 import { assignRoles, isComplete, picksOf } from "../lib/draft";
 import { pct, ROLES } from "../lib/format";
 import { api, type Meta } from "../services/api";
-import { MatchRoomScreen } from "./MatchRoom";
+import { GamePlanScreen } from "./GamePlan";
 
-const CHANCE_TIP = "Our estimated chance to win this game with these picks. It starts from the blue or red side win rate, then each lane where both teams have picked adds or takes away its edge. Not the same as their record, which is how often they won in general.";
+const CHANCE_TIP = "Our estimated chance to win this game with these picks. It starts from the side, adjusted by both teams' records on the sides they play here (pulled toward the league average), then each lane where both teams have picked adds or takes away its edge.";
 
-export function MatchV2PlanScreen({ meta, setup, onSetup }: { meta: Meta; setup: SetupState; onSetup: (s: SetupState) => void }) {
+export function StratejaizPlanScreen({ meta, setup, onSetup }: { meta: Meta; setup: SetupState; onSetup: (s: SetupState) => void }) {
   const draft = setup.draft;
   const done = isComplete(draft);
   const name = (id: string) => String(meta.teams.find((t) => String(t.team_id) === id)?.name ?? id);
@@ -34,10 +34,10 @@ export function MatchV2PlanScreen({ meta, setup, onSetup }: { meta: Meta; setup:
   if (!done) {
     return (
       <div className="v2 mp">
-        <a className="mo-back" href="#match2/open">← Back to draft</a>
+        <a className="mo-back" href="#stratejaiz/open">← Back to draft</a>
         <div className="room-locked"><b>Finish the draft first</b>
           <span className="meta">{picksOf(draft, "ours").length + picksOf(draft, "theirs").length} of 10 picks done. The game plan uses the final picks.</span>
-          <a className="mo-plan-btn" href="#match2/open">Go to the draft</a></div>
+          <a className="mo-plan-btn" href="#stratejaiz/open">Go to the draft</a></div>
       </div>
     );
   }
@@ -50,7 +50,7 @@ export function MatchV2PlanScreen({ meta, setup, onSetup }: { meta: Meta; setup:
     <div className="v2 mp">
       <section className="mp-head">
         <div className="mp-l">
-          <span className="mo-nav"><a className="mo-scout" href="#match2">← Scouting report</a><a className="mo-scout" href="#match2/open">← Draft</a></span>
+          <span className="mo-nav"><a className="mo-scout" href="#stratejaiz">← Scouting report</a><a className="mo-scout" href="#stratejaiz/open">← Draft</a></span>
           <span className="kicker">Game plan</span>
           <h2 className="v2-h2">{name(setup.ourTeam)} vs {name(setup.theirTeam)}<span className="v2-scope">Game {setup.gameNumber}</span></h2>
           <div className="mp-comps">
@@ -64,7 +64,7 @@ export function MatchV2PlanScreen({ meta, setup, onSetup }: { meta: Meta; setup:
           <b className="num">{chance == null ? "–" : pct(chance, 1)}</b>
         </div>
       </section>
-      <MatchRoomScreen meta={meta} setup={setup} onSetup={onSetup} mode="pre" onMode={() => undefined} zone={null} only="plan" />
+      <GamePlanScreen meta={meta} setup={setup} onSetup={onSetup} />
     </div>
   );
 }

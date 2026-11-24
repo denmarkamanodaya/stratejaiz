@@ -1021,6 +1021,62 @@
       "title": "Order",
       "type": "array"
      },
+     "side_wp": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Side Wp"
+     },
+     "start_coverage": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/StartCoverage"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "start_steps": {
+      "items": {
+       "$ref": "#/components/schemas/StartStep"
+      },
+      "title": "Start Steps",
+      "type": "array"
+     },
+     "start_swapped": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Start Swapped"
+     },
+     "start_teams": {
+      "items": {
+       "$ref": "#/components/schemas/StartTeam"
+      },
+      "title": "Start Teams",
+      "type": "array"
+     },
+     "start_terms": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/StartTerms"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "start_wp": {
       "title": "Start Wp",
       "type": "number"
@@ -1028,6 +1084,17 @@
      "step": {
       "title": "Step",
       "type": "integer"
+     },
+     "their_view": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Their View"
      },
      "threats": {
       "items": {
@@ -6372,9 +6439,88 @@
       "title": "N Lanes Shown",
       "type": "integer"
      },
+     "side_wp": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Side Wp"
+     },
+     "start_coverage": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/StartCoverage"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "start_steps": {
+      "items": {
+       "$ref": "#/components/schemas/StartStep"
+      },
+      "title": "Start Steps",
+      "type": "array"
+     },
+     "start_swapped": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Start Swapped"
+     },
+     "start_terms": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/StartTerms"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "start_wp": {
+      "description": "side start plus both teams' side records (D-144)",
       "title": "Start Wp",
       "type": "number"
+     },
+     "team_edge": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Team Edge"
+     },
+     "teams": {
+      "items": {
+       "$ref": "#/components/schemas/StartTeam"
+      },
+      "title": "Teams",
+      "type": "array"
+     },
+     "their_view": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Their View"
      },
      "win_chance": {
       "title": "Win Chance",
@@ -8221,6 +8367,177 @@
      "games"
     ],
     "title": "Standout",
+    "type": "object"
+   },
+   "StartCoverage": {
+    "description": "What links the two teams' records (D-147).",
+    "properties": {
+     "comparable": {
+      "description": "2+ shared opponents or any head-to-head game",
+      "title": "Comparable",
+      "type": "boolean"
+     },
+     "h2h_games": {
+      "title": "H2H Games",
+      "type": "integer"
+     },
+     "shared_opponents": {
+      "title": "Shared Opponents",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "shared_opponents",
+     "h2h_games",
+     "comparable"
+    ],
+    "title": "StartCoverage",
+    "type": "object"
+   },
+   "StartStep": {
+    "description": "One step of the start: the chance after adding this input (D-145).",
+    "properties": {
+     "delta": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Delta"
+     },
+     "key": {
+      "enum": [
+       "side",
+       "ours",
+       "theirs"
+      ],
+      "title": "Key",
+      "type": "string"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "value": {
+      "title": "Value",
+      "type": "number"
+     }
+    },
+    "required": [
+     "key",
+     "label",
+     "value",
+     "delta"
+    ],
+    "title": "StartStep",
+    "type": "object"
+   },
+   "StartTeam": {
+    "description": "One team's record on the side it plays here (D-144).",
+    "properties": {
+     "games": {
+      "title": "Games",
+      "type": "integer"
+     },
+     "k": {
+      "description": "games of league average blended in (empirical Bayes)",
+      "title": "K",
+      "type": "number"
+     },
+     "league": {
+      "title": "League",
+      "type": "number"
+     },
+     "league_games": {
+      "default": 0,
+      "title": "League Games",
+      "type": "integer"
+     },
+     "league_wins": {
+      "default": 0,
+      "title": "League Wins",
+      "type": "integer"
+     },
+     "low_data": {
+      "title": "Low Data",
+      "type": "boolean"
+     },
+     "rate": {
+      "description": "win rate pulled toward the league rate for that side",
+      "title": "Rate",
+      "type": "number"
+     },
+     "raw": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Raw"
+     },
+     "side": {
+      "enum": [
+       "blue",
+       "red"
+      ],
+      "title": "Side",
+      "type": "string"
+     },
+     "team": {
+      "title": "Team",
+      "type": "string"
+     },
+     "wins": {
+      "title": "Wins",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "team",
+     "side",
+     "wins",
+     "games",
+     "rate",
+     "league",
+     "k",
+     "low_data"
+    ],
+    "title": "StartTeam",
+    "type": "object"
+   },
+   "StartTerms": {
+    "description": "The start formula's terms on the log-odds scale (D-146).",
+    "properties": {
+     "ours": {
+      "title": "Ours",
+      "type": "number"
+     },
+     "side": {
+      "title": "Side",
+      "type": "number"
+     },
+     "theirs": {
+      "title": "Theirs",
+      "type": "number"
+     },
+     "total": {
+      "title": "Total",
+      "type": "number"
+     }
+    },
+    "required": [
+     "side",
+     "ours",
+     "theirs",
+     "total"
+    ],
+    "title": "StartTerms",
     "type": "object"
    },
    "StateRequest": {

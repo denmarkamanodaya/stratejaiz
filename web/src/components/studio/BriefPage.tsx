@@ -54,7 +54,7 @@ export function BriefPage({ plan, insights, onOpen, onAll, onStory }: {
         <div className="st-gauge-wrap">
           <Gauge p={e.wp} />
           <b className="num st-big">{pct(e.wp, 1)}</b>
-          <span className="st-faint">draft win chance · even start {pct(e.start_wp, 1)} {e.lane_edge >= 0 ? "+" : "−"} lane edge {Math.abs(e.lane_edge * 100).toFixed(1)} pts · {e.lanes_counted} lanes</span>
+          <span className="st-faint">draft win chance · start (side and team records) {pct(e.start_wp, 1)} {e.lane_edge >= 0 ? "+" : "−"} lane edge {Math.abs(e.lane_edge * 100).toFixed(1)} pts · {e.lanes_counted} lanes</span>
         </div>
         <div className="is-head">
           <span className="st-kicker">Step 3 · Game plan</span>

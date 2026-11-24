@@ -16,8 +16,8 @@ from stratejaiz.advise.lane_estimate import estimate
 from stratejaiz.advise.lanes import counter_picks
 from stratejaiz.advise.orgs import org_report
 from stratejaiz.advise.scout import roster
-from stratejaiz.advise.state import start_wp
 from stratejaiz.advise.team_champions import team_records
+from stratejaiz.advise.team_start import team_start
 from stratejaiz.advise.usage import top_by_role
 from stratejaiz.settings import Settings
 
@@ -351,7 +351,8 @@ def _draft_score(
         if r["champions"]
     }
 
-    start = start_wp(ctx, side)
+    ts = team_start(ctx, our_team, their_team, side)  # side + both teams' side records (D-144)
+    start = ts["start"]
     rows, lane_wins = [], []
     shown = 0
     covered = 0
@@ -438,11 +439,19 @@ def _draft_score(
         "overall": {
             "win_chance": round(start + lane_edge, 4),
             "start_wp": round(start, 4),
+            "side_wp": ts["side_wp"],
+            "team_edge": ts["team_edge"],
+            "teams": [ts["ours"], ts["theirs"]],
+            "start_steps": ts["steps"],
+            "their_view": ts["their_view"],
+            "start_terms": ts["terms"],
+            "start_swapped": ts["swapped"],
+            "start_coverage": ts["coverage"],
             "lane_edge": round(lane_edge, 4),
             "n_lanes": len(lane_wins),
             "n_lanes_shown": shown,
-            "basis": "M1 at 0:00 on this side plus the mean lane edge of lanes with 10+ games of"
-            " basis (matchup games plus player-form games; same as Match Prep)",
+            "basis": "Start = M1 at 0:00 on this side plus both teams' records on these sides"
+            " (pulled toward the league); then the mean lane edge of lanes with 10+ games",
         },
         "lanes": {
             "mean_p_win": round(sum(lane_wins) / len(lane_wins), 4) if lane_wins else None,

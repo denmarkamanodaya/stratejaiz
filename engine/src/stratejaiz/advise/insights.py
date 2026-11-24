@@ -602,8 +602,8 @@ def insights(
         est = (plan or {}).get("estimate", {})
         headline = "How we win this game"
         lead = (
-            f"Draft win chance {pct(est.get('wp'), 1)}: even start "
-            f"{pct(est.get('start_wp'), 1)} plus our lane edge."
+            f"Draft win chance {pct(est.get('wp'), 1)}: start {pct(est.get('start_wp'), 1)} "
+            "(side and both teams' records) plus our lane edge."
         )
     story, quiet = rank(items)
     return {"scope": scope, "headline": headline, "lead": lead, "story": story, "quiet": quiet}

@@ -2027,3 +2027,57 @@ def test_plan_options_carry_reply_outcomes_and_failure_states(real_app):
             if o["fail"] and o["action"] == "dragon":
                 assert o["fail"]["wp"] < o["wp_after"]  # losing the dragon is worse than taking it
     assert seen_reply
+
+
+# -- Team-strength start (D-144) ------------------------------------------------------------
+
+
+@pytest.mark.skipif(not HAS_MODELS, reason="var/ artefacts not built")
+def test_team_start_depends_on_the_teams_and_mirrors_between_them(real_app):
+    from stratejaiz.advise.team_start import team_start
+
+    _, ctx, (a, b) = real_app
+    ab = team_start(ctx, a, b, "blue")
+    ba = team_start(ctx, b, a, "red")
+    # The same game seen from each side: our chance and theirs add to about 1.
+    assert ab["start"] + ba["start"] == pytest.approx(1.0, abs=0.01)
+    # Linked teams move the start away from the side-only value; unlinked ones keep it (D-147).
+    assert (ab["start"] != ab["side_wp"]) == ab["coverage"]["comparable"]
+    assert {ab["ours"]["side"], ab["theirs"]["side"]} == {"blue", "red"}
+    assert ab["ours"]["games"] > 0 and 0 < ab["ours"]["rate"] < 1
+    # The shown steps end at the start, and the opponent's view is its complement (D-145).
+    assert ab["steps"][-1]["value"] == ab["start"] and ab["steps"][0]["value"] == ab["side_wp"]
+    assert ab["their_view"] == pytest.approx(1 - ab["start"], abs=1e-4)
+    assert ab["their_view"] == pytest.approx(ba["start"], abs=0.01)
+    # The shown terms add up to the start (D-146), and the swapped-sides value is its own game.
+    import math
+
+    terms = ab["terms"]
+    assert terms["side"] + terms["ours"] + terms["theirs"] == pytest.approx(
+        terms["total"], abs=1e-3
+    )
+    assert 1 / (1 + math.exp(-terms["total"])) == pytest.approx(ab["start"], abs=1e-3)
+    assert ab["swapped"] == pytest.approx(team_start(ctx, a, b, "red")["start"], abs=1e-4)
+
+
+def test_team_start_pulls_small_records_toward_the_league():
+    from stratejaiz.advise.certainty import shrink
+
+    # 3 of 3 on blue with K = 10 and a 52.7% league rate is about 64%, not 100%.
+    assert shrink(3, 3, 0.527, 10) == pytest.approx((3 + 5.27) / 13, abs=1e-4)
+
+
+@pytest.mark.skipif(not HAS_MODELS, reason="var/ artefacts not built")
+def test_team_start_falls_back_to_the_side_when_the_teams_share_no_opponents(real_app):
+    from stratejaiz.advise.team_start import team_start
+
+    _, ctx, _ = real_app
+    ids = {v: k for k, v in ctx.team_names.items()}
+    if not {"Cloud9 Kia", "T1", "Gen.G Esports"} <= set(ids):
+        pytest.skip("named teams not in this data")
+    apart = team_start(ctx, ids["Cloud9 Kia"], ids["T1"], "blue")
+    assert apart["coverage"] == {"shared_opponents": 0, "h2h_games": 0, "comparable": False}
+    assert apart["start"] == apart["side_wp"] and apart["terms"]["ours"] == 0
+    linked = team_start(ctx, ids["T1"], ids["Gen.G Esports"], "blue")
+    assert linked["coverage"]["comparable"] and linked["coverage"]["h2h_games"] > 0
+    assert linked["start"] != linked["side_wp"]

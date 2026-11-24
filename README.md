@@ -23,14 +23,14 @@ stratejaiz shows:
 - **what it learned** about the opponent and about your own habits;
 - **a revised plan** for the next game. One click loads it into Match Prep, with every change highlighted.
 
-**Match V2: scout, draft, plan.** Pick both teams (and a patch, or all data) and press Analyze:
+**Stratejaiz: scout, draft, plan.** Pick both teams (and a patch, or all data) and press Analyze:
 - an overall team score, area by area, against every team with 10+ games;
 - **Quick insights** in two tabs: **Gameplay** (dragons, Herald, fights, comebacks, vision, players)
   and **Heroes** (comfort picks, most played, best record, one-trick risk, pool depth, bans against
   them), ranked by how big and how sure each finding is;
 - **Who they play**: the champion they pick most per role, with their best record beside it.
 
-Then **Open Match** drafts pick by pick in pro order. A draft coach ranks your options against
+Then the **draft** goes pick by pick in pro order. A draft coach ranks your options against
 their likely pick from their own games, shows how they usually answer, and flags drift from habit,
 with a live draft win chance. When the draft is done, **Open game plan** slides in.
 
@@ -47,7 +47,7 @@ It also answers single questions, recomputing on every change:
   drafted champion.
 - **Champions:** pick, ban, presence and win rate by role and patch, which teams play it and how
   well, plus counters and what a champion is strong into.
-- **Teams:** any organization's record, form, roster, picks and bans for a patch, and its head to
+- **Orgs:** any organization's record, form, roster, picks and bans for a patch, and its head to
   head against every opponent.
 - **Settings:** tune the usage score, lane blending and the story's power weights, with a live
   preview.
@@ -57,9 +57,7 @@ writes the plan in plain words from the engine's numbers. It never invents a sta
 
 ## Status
 
-Version **v2.0.1** ([release notes](CHANGELOG.md)). Working locally: Match (Scout, Draft, Game plan,
-Post-game), Match V2 with Open Match and the game plan page, Play the plan v2, Build Lab,
-Champions, Teams and Settings (desktop and laptop). Turnaround (upload a lost game) and the hosted
+Version **v2.1.0** ([release notes](CHANGELOG.md)). Working locally: Stratejaiz (scouting report, draft coach, game plan with Play the plan), Champions, Orgs and Settings (desktop and laptop). Turnaround (upload a lost game) and the hosted
 demo come next. See [`STATUS.md`](STATUS.md) and [`docs/`](docs/).
 
 ## Running it

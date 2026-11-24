@@ -1,4 +1,4 @@
-// Match V2 (D-126, approved mock docs/design/match-v2-mock.html): a clean scouting flow. Pick two
+// Stratejaiz (D-126, D-143; mock docs/design/match-v2-mock.html): the scouting flow. Pick two
 // teams (and a patch, default all data), Analyze, then the report: overall team score, quick
 // insights with the "also in the data" checklist, and who they play with stats and builds.
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
@@ -70,20 +70,22 @@ function Ring({ value }: { value: number | null }) {
   );
 }
 
-/** Match V2 screen: selection, analyzing, report. */
-export function MatchV2Screen({ meta, setup, onSetup }: { meta: Meta; setup: SetupState; onSetup: (s: SetupState) => void }) {
+/** Stratejaiz home: selection, analyzing, report. */
+export function StratejaizScreen({ meta, setup, onSetup }: { meta: Meta; setup: SetupState; onSetup: (s: SetupState) => void }) {
   const teams = useMemo<Team[]>(() => [...meta.teams].map((t) => ({ id: String(t.team_id), name: String(t.name), games: Number(t.games) }))
     .sort((a, b) => a.name.localeCompare(b.name)), [meta.teams]);
   const byName = (name: string) => teams.find((t) => t.name === name.trim());
   const nameOf = (id: string) => teams.find((t) => t.id === id)?.name ?? "";
-  const [usText, setUsText] = useState(() => lastScout?.usText ?? nameOf(setup.ourTeam));
-  const [themText, setThemText] = useState(() => lastScout?.themText ?? nameOf(setup.theirTeam));
-  const [patch, setPatch] = useState<string>(() => lastScout?.patch ?? "");
+  // The last report is kept while the opponent is the same; "Scout in Stratejaiz" from Orgs sets a new one.
+  const keep = lastScout && lastScout.report.their === setup.theirTeam ? lastScout : null;
+  const [usText, setUsText] = useState(() => keep?.usText ?? nameOf(setup.ourTeam));
+  const [themText, setThemText] = useState(() => keep?.themText ?? nameOf(setup.theirTeam));
+  const [patch, setPatch] = useState<string>(() => keep?.patch ?? "");
   const [patches, setPatches] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [step, setStep] = useState(0);
-  const [report, setReport] = useState<Report | null>(() => lastScout?.report ?? null);
-  useEffect(() => { if (lastScout) window.scrollTo({ top: 0 }); }, []);
+  const [report, setReport] = useState<Report | null>(() => keep?.report ?? null);
+  useEffect(() => { if (keep) window.scrollTo({ top: 0 }); }, []);
   const [error, setError] = useState<string | null>(null);
   const [evidence, setEvidence] = useState<Insight | null>(null);
   const [lab, setLab] = useState<LabTarget | null>(null);
@@ -168,7 +170,7 @@ export function MatchV2Screen({ meta, setup, onSetup }: { meta: Meta; setup: Set
     if (!report || !us || !them) return;
     onSetup({ ...setup, ourTeam: us.id, theirTeam: them.id, orgTeam: them.id,
       draftScope: { team: them.id, patch: report.patch } });
-    window.location.hash = "match2/open";
+    window.location.hash = "stratejaiz/open";
   };
 
   const hint = same ? <span className="v2-hint err">Same team twice</span>
@@ -354,7 +356,7 @@ function ReportView({ report, pick, theirName, onOpen, onLab, onMatch }: {
       </section>
 
       <div className="v2-foot">
-        <button type="button" className="iconbtn primary" onClick={onMatch}>Open in Match →</button>
+        <button type="button" className="iconbtn primary" onClick={onMatch}>Open the draft →</button>
       </div>
     </div>
   );

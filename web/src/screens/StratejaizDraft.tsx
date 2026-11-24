@@ -1,9 +1,10 @@
-// Open Match (D-127, approved mock docs/design/match-v2-open-mock.html): the Match V2 follow-on.
+// Draft (D-127, mock docs/design/match-v2-open-mock.html): the step after the scouting report.
 // A draft coach walks the ten picks in pro order (our options with the win-chance change, their
 // usual picks, how they answer our picks, unusual picks), then the game plan for the final comps.
 import { useEffect, useMemo, useState } from "react";
 import type { SetupState } from "../components/Setup";
 import { Portrait } from "../components/Icons";
+import { StartExplain } from "../components/draft/StartExplain";
 import { BuildLabDrawer, PickBuild, useBuilds, type LabTarget } from "../components/match/BuildLab";
 import { Playbook } from "../components/draft/Playbook";
 import { RolePicker, type Suggestion } from "../components/draft/RolePicker";
@@ -23,7 +24,7 @@ type Score = S["DraftScoreOut"];
 const DEBOUNCE_MS = 150;
 const PICK_SLOTS = ORDER.map((s, i) => (s.kind === "pick" ? i : -1)).filter((i) => i >= 0); // the ten picks in pro order
 const LABELS = ["B1", "R1", "R2", "B2", "B3", "R3", "R4", "B4", "B5", "R5"];
-const CHANCE_TIP = "Our estimated chance to win this game with these picks. Before any pick it is the side's starting chance: the win model's chance for an even game on blue or red side (blue sides win slightly more pro games). Each lane where both teams have picked then adds or takes away its edge. Not the same as their record, which is how often they won in general.";
+const CHANCE_TIP = "Our estimated chance to win this game with these picks. It starts from the side (the win model's chance for an even game on blue or red) adjusted by both teams' records on the sides they play here, each pulled toward the league average by its number of games. Each lane where both teams have picked then adds or takes away its edge.";
 const pts = (d: number) => `${d >= 0 ? "+" : "−"}${Math.abs(d * 100).toFixed(1)} pts`;
 
 /** The picks made so far, in pro order, with who made each and its role. */
@@ -46,10 +47,11 @@ function replyText(r: Reply, enemy: string): React.ReactNode {
   return <>No proven answer to {enemy} yet</>;
 }
 
-export function MatchV2OpenScreen({ meta, setup, onSetup }: { meta: Meta; setup: SetupState; onSetup: (s: SetupState) => void }) {
+export function StratejaizDraftScreen({ meta, setup, onSetup }: { meta: Meta; setup: SetupState; onSetup: (s: SetupState) => void }) {
   const draft = setup.draft;
   const seq = sequenceOf(draft);
   const [coach, setCoach] = useState<Coach | null>(null);
+  const [explain, setExplain] = useState(false);
   const [score, setScore] = useState<Score | null>(null);
   const [board, setBoard] = useState<DraftBoard | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -160,7 +162,7 @@ export function MatchV2OpenScreen({ meta, setup, onSetup }: { meta: Meta; setup:
     <div className="v2 mo">
       <section className="v2-head">
         <div className="v2-headl">
-          <a className="mo-scout" href="#match2">← Scouting report</a>
+          <a className="mo-scout" href="#stratejaiz">← Scouting report</a>
           <div>
             <span className="kicker">Draft and game plan</span>
             <h2 className="v2-h2">{ourName} vs {theirName}<span className="v2-scope">Game {setup.gameNumber}</span></h2>
@@ -188,21 +190,35 @@ export function MatchV2OpenScreen({ meta, setup, onSetup }: { meta: Meta; setup:
               <circle cx={60} cy={60} r={52} fill="none" stroke="var(--us)" strokeWidth={10} strokeLinecap="round" strokeDasharray={C}
                 strokeDashoffset={wc == null ? C : C * (1 - wc)} className="v2-arc" />
             </svg>
-            <span className="v2-val"><span><b className="num">{wc == null ? "–" : (wc * 100).toFixed(1)}</b><span>{seq.length === 0 ? `% ${draft.ourSide} side start` : "% our chance"}</span></span></span>
+            <span className="v2-val"><span><b className="num">{wc == null ? "–" : (wc * 100).toFixed(1)}</b><span>{seq.length === 0 ? "% start" : "% our chance"}</span></span></span>
           </div>
           <div className="v2-parts">
             <span className="kicker">Our chance with this draft <InfoTip label="About our chance with this draft" text={CHANCE_TIP} /></span>
             <span className={`mo-delta${prev != null && wc != null && wc < prev ? " down" : ""}`}>
-              {done ? "final · the game plan uses these picks" : prev == null || wc == null ? `start (${draft.ourSide} side)` : `${pts(wc - prev)} after ${seq[seq.length - 1]?.champion ?? ""}`}
+              {done ? "final · the game plan uses these picks" : prev == null || wc == null ? (coach?.start_coverage && !coach.start_coverage.comparable ? "start · side only" : "start · side and team records") : `${pts(wc - prev)} after ${seq[seq.length - 1]?.champion ?? ""}`}
               {!done && pendingLane ? ` · counts once ${pendingLane}` : ""}
             </span>
+            {coach && coach.start_teams && coach.start_teams.length === 2 && (coach.start_coverage?.comparable ?? true) && (
+              <span className="mo-start" title="Records on these sides, all patches; each pulled toward the league average">
+                {draft.ourSide} side {pct(coach.side_wp ?? 0, 1)} · {coach.start_teams.map((s) => `${s.team} on ${s.side} ${s.wins}/${s.games}${s.low_data ? " (low data)" : ""}`).join(" · ")}
+              </span>
+            )}
+            {coach?.start_coverage && (
+              <span className={`mo-cov${coach.start_coverage.comparable ? "" : " off"}`}>
+                Common opponents: {coach.start_coverage.shared_opponents} · Head-to-head: {coach.start_coverage.h2h_games} games
+                {!coach.start_coverage.comparable && " · different leagues: team records not compared, side only"}
+              </span>
+            )}
+            {coach && coach.start_teams && coach.start_teams.length === 2 && (
+              <button type="button" className="st-link mo-how" onClick={() => setExplain(true)}>How is this computed?</button>
+            )}
             <svg className="mo-trail" viewBox="0 0 260 40" role="img" aria-label="Chance after each pick">
               {coach && <line x1={6} x2={254} y1={34 - ((coach.start_wp - 0.47) / 0.14) * 30} y2={34 - ((coach.start_wp - 0.47) / 0.14) * 30} stroke="var(--line)" strokeDasharray="3 4" />}
               <polyline fill="none" stroke="var(--us)" strokeWidth={2.5} points={trail.map((w, k) => `${6 + (k / 10) * 248},${34 - ((w - 0.47) / 0.14) * 30}`).join(" ")} />
               {trail.map((w, k) => <circle key={k} cx={6 + (k / 10) * 248} cy={34 - ((w - 0.47) / 0.14) * 30} r={3} fill="var(--us)" />)}
             </svg>
             <span className="kicker" style={{ fontSize: 10 }}>One dot per pick · dashed line = start</span>
-            {done && <a className="mo-plan-btn" href="#match2/plan">Open game plan →</a>}
+            {done && <a className="mo-plan-btn" href="#stratejaiz/plan">Open game plan →</a>}
           </div>
         </div>
       </section>
@@ -278,6 +294,7 @@ export function MatchV2OpenScreen({ meta, setup, onSetup }: { meta: Meta; setup:
       </section>
 
       <BuildLabDrawer target={lab} onClose={() => setLab(null)} />
+      <StartExplain coach={coach} open={explain} onClose={() => setExplain(false)} />
     </div>
   );
 }
