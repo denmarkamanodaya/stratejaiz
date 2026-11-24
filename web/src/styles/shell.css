@@ -122,3 +122,5 @@ footer { font-size: 11px; color: var(--muted); max-width: 110ch; }
 .rail-group { font: 600 9px var(--f-body); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 2px; }
 .nav.off { opacity: 0.4; cursor: not-allowed; }
 .nav.off:hover { background: none; color: var(--muted); }
+/* Motion: Reduced in Settings (D-152) turns off animations and transitions everywhere. */
+:root[data-motion="reduced"] *, :root[data-motion="reduced"] *::before, :root[data-motion="reduced"] *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }

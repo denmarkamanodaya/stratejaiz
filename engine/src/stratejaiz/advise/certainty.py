@@ -94,7 +94,7 @@ def _is_count(c: dict[str, Any]) -> bool:
     return c["kind"] == "wards" or c.get("metric") == "deaths"
 
 
-def certify(cards: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def certify(cards: list[dict[str, Any]], q: float = FDR_Q) -> list[dict[str, Any]]:
     """Intervals, certain-gap scores and clear/maybe labels on one page's rate and count cards.
     `raw_score` keeps the old effect x confidence score (the thesis reads it)."""
     for c in cards:
@@ -123,7 +123,7 @@ def certify(cards: list[dict[str, Any]]) -> list[dict[str, Any]]:
         )
         tested.append(c)
         pvals.append(p)
-    for c, ok in zip(tested, bh_reject(pvals), strict=True):
+    for c, ok in zip(tested, bh_reject(pvals, q), strict=True):
         c["certainty"] = "clear" if ok and c["score"] > 0 else "maybe"
     return cards
 

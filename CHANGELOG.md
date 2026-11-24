@@ -3,6 +3,10 @@
 All numbers in stratejaiz come from the engine and show their sample size (n). Decision numbers
 (D-N) refer to [`MEMORY.md`](MEMORY.md).
 
+## v3.0.0 — 2026-11-24
+
+- Settings redesigned: theme (System / Dark / Light), motion and first patch filter; six more engine values (lane push / survive, draft team records and linked-teams gate, dragon thresholds, insights false-discovery rate); a fixed-rules table; a formula library with a calculator per formula.
+
 ## v2.3.0 — 2026-11-24
 
 - Game story chart: one smooth win-chance curve with numbered moments and hover details; what-ifs draw their own path with the cost shaded; detail lanes on demand.

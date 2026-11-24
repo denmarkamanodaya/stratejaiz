@@ -2086,8 +2086,44 @@ def test_team_start_falls_back_to_the_side_when_the_teams_share_no_opponents(rea
     if not {"Cloud9 Kia", "T1", "Gen.G Esports"} <= set(ids):
         pytest.skip("named teams not in this data")
     apart = team_start(ctx, ids["Cloud9 Kia"], ids["T1"], "blue")
-    assert apart["coverage"] == {"shared_opponents": 0, "h2h_games": 0, "comparable": False}
+    assert apart["coverage"] == {
+        "shared_opponents": 0,
+        "h2h_games": 0,
+        "comparable": False,
+        "team_records": True,
+    }
     assert apart["start"] == apart["side_wp"] and apart["terms"]["ours"] == 0
     linked = team_start(ctx, ids["T1"], ids["Gen.G Esports"], "blue")
     assert linked["coverage"]["comparable"] and linked["coverage"]["h2h_games"] > 0
     assert linked["start"] != linked["side_wp"]
+
+
+@pytest.mark.skipif(not HAS_MODELS, reason="var/ artefacts not built")
+def test_settings_turn_team_records_off_and_move_the_dragon_and_lane_lines(real_app):
+    from stratejaiz.advise.dragons import dragons_report
+    from stratejaiz.advise.game_plan import lane_style
+    from stratejaiz.advise.team_start import team_start
+    from stratejaiz.settings import Settings
+
+    _, ctx, _ = real_app
+    ids = {v: k for k, v in ctx.team_names.items()}
+    if not {"T1", "Gen.G Esports"} <= set(ids):
+        pytest.skip("named teams not in this data")
+    saved = ctx.settings
+    try:
+        ctx.settings = Settings.model_validate({"draft": {"use_team_records": False}})
+        off = team_start(ctx, ids["T1"], ids["Gen.G Esports"], "blue")
+        assert off["start"] == off["side_wp"] and not off["coverage"]["comparable"]
+        ctx.settings = Settings.model_validate({"dragons": {"fight_for": 0.55, "give_up": 0.45}})
+        loose = dragons_report(ctx, ids["T1"], "blue")
+        ctx.settings = Settings()
+        strict = dragons_report(ctx, ids["T1"], "blue")
+        assert set(strict["fight_for"]) <= set(loose["fight_for"])
+        assert set(strict["give_up"]) <= set(loose["give_up"])
+    finally:
+        ctx.settings = saved
+    assert lane_style(0.52, True, push_at=0.51, survive_at=0.45) == "push"
+    with pytest.raises(ValueError):
+        Settings.model_validate({"dragons": {"fight_for": 0.56, "give_up": 0.45, "x": 1}})
+    with pytest.raises(ValueError):
+        Settings.model_validate({"lane": {"push_at": 0.5, "survive_at": 0.5}})

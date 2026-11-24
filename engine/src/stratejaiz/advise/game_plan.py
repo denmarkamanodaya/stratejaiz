@@ -28,10 +28,11 @@ from stratejaiz.advise.timeline import (
     _gank_risk,
     _objective_markers,
 )
+from stratejaiz.settings import LaneSettings
 
 LOW_DATA_N = 10
-PUSH_AT = 0.53  # lane estimate at or above this: play forward
-SURVIVE_AT = 0.47  # at or below this: play for even farm
+PUSH_AT = LaneSettings().push_at  # default: lane estimate at or above this plays forward (D-152)
+SURVIVE_AT = LaneSettings().survive_at  # default: at or below this plays for even farm
 JUNGLE_LOOK_S = 180  # their jungler's usual zone at 3:00 (first clear done)
 GANK_UNTIL_S = 840
 TIMINGS_PER_PHASE = 6
@@ -95,11 +96,13 @@ def zone_label(zone: str) -> str:
     return zone.replace("_", " ")
 
 
-def lane_style(p_lane: float, counted: bool) -> str:
+def lane_style(
+    p_lane: float, counted: bool, push_at: float = PUSH_AT, survive_at: float = SURVIVE_AT
+) -> str:
     """Push / even / survive from the lane estimate; lanes without basis read as even."""
     if not counted:
         return "even"
-    return "push" if p_lane >= PUSH_AT else "survive" if p_lane <= SURVIVE_AT else "even"
+    return "push" if p_lane >= push_at else "survive" if p_lane <= survive_at else "even"
 
 
 def _gank_peak(ganks: dict[tuple[str, int], dict], lane: str | None) -> dict[str, Any] | None:
@@ -304,7 +307,7 @@ def _conditions(ctx: Context, prep: dict[str, Any], theirs: list[dict[str, str]]
     }
 
 
-def _lanes(prep: dict[str, Any], match: dict[str, Any]) -> list[dict[str, Any]]:
+def _lanes(prep: dict[str, Any], match: dict[str, Any], rule: LaneSettings) -> list[dict[str, Any]]:
     builds = {b["role"]: b for b in prep["builds"]}
     expect = {e["role"]: e for e in match["expectations"]}
     out = []
@@ -322,7 +325,7 @@ def _lanes(prep: dict[str, Any], match: dict[str, Any]) -> list[dict[str, Any]]:
                 "counted": ln["counted"],
                 "basis_games": ln["basis_games"],
                 "n": ln["n"],
-                "style": lane_style(ln["p_lane"], ln["counted"]),
+                "style": lane_style(ln["p_lane"], ln["counted"], rule.push_at, rule.survive_at),
                 "gd15": ln.get("gd15"),
                 "lane_kill_rate": ln.get("lane_kill_rate"),
                 "lane_death_rate": ln.get("lane_death_rate"),
@@ -643,7 +646,7 @@ def _game_plan(
         "phases": (phases := [_phase(ctx, match, p, scen) for p in PHASES]),
         "story": story(phases, prep["spikes"], facts),
         "spike_curve": prep["spikes"]["curve"],
-        "lanes": _lanes(prep, match),
+        "lanes": _lanes(prep, match, ctx.settings.lane),
         "if_then": _if_then(ctx, facts, their_team),
         "notes": [
             "Options are what pro teams did in similar states and how often it worked; "

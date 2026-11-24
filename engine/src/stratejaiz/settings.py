@@ -12,7 +12,7 @@ import logging
 import os
 from pathlib import Path
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 log = logging.getLogger(__name__)
 FILENAME = "settings.json"
@@ -56,12 +56,62 @@ class LaneSettings(BaseModel):
     min_player_games: int = Field(
         3, ge=1, le=20, description="fewest games on a champion to use a player's own record"
     )
+    push_at: float = Field(
+        0.53, ge=0.5, le=0.6, description="lane estimate at or above which the plan says push"
+    )
+    survive_at: float = Field(
+        0.47, ge=0.4, le=0.5, description="lane estimate at or below which the plan says survive"
+    )
+
+    @model_validator(mode="after")
+    def _ordered(self) -> LaneSettings:
+        if self.survive_at >= self.push_at:
+            raise ValueError("survive_at must be below push_at")
+        return self
+
+
+class DraftSettings(BaseModel):
+    """How the draft start uses team records (D-144, D-147)."""
+
+    model_config = ConfigDict(extra="forbid")
+    use_team_records: bool = Field(
+        True, description="add both teams' side records to the start; off = side only"
+    )
+    min_shared_opponents: int = Field(
+        2, ge=1, le=6, description="shared opponents (or any head-to-head) to compare records"
+    )
+
+
+class DragonSettings(BaseModel):
+    """When an element counts as one they fight for or give up (D-116)."""
+
+    model_config = ConfigDict(extra="forbid")
+    fight_for: float = Field(0.60, ge=0.55, le=0.8, description="share of an element's drakes")
+    give_up: float = Field(0.40, ge=0.2, le=0.45, description="share at or below which")
+
+    @model_validator(mode="after")
+    def _ordered(self) -> DragonSettings:
+        if self.give_up >= self.fight_for:
+            raise ValueError("give_up must be below fight_for")
+        return self
+
+
+class InsightSettings(BaseModel):
+    """How strict the clear / maybe label is (D-136)."""
+
+    model_config = ConfigDict(extra="forbid")
+    fdr_q: float = Field(
+        0.10, ge=0.05, le=0.2, description="Benjamini-Hochberg false-discovery rate per page"
+    )
 
 
 class Settings(BaseModel):
     model_config = ConfigDict(extra="forbid")
     usage: UsageSettings = Field(default_factory=UsageSettings)
     lane: LaneSettings = Field(default_factory=LaneSettings)
+    draft: DraftSettings = Field(default_factory=DraftSettings)
+    dragons: DragonSettings = Field(default_factory=DragonSettings)
+    insights: InsightSettings = Field(default_factory=InsightSettings)
 
 
 def defaults() -> Settings:

@@ -26,6 +26,8 @@ by **Jan 11**. Rules summary: [`docs/05-rules-and-judging.md`](docs/05-rules-and
 
 **Next (2026-11-23, owner):** further owner-led refinements (the owner plans to revisit the score computation), then PA (Turnaround). AWS deploy waits on the owner's profile and `.env` secrets; JetBrains evidence still needs real Junie / AI Assistant tasks (D-99). Work through D-118 is pushed; Work through D-121 is pushed; D-122 (storytelling redesign) is built locally, not yet committed. Next from the audit: stage/recency filter; then PA.
 
+**2026-11-24 Settings redesigned (D-152): theme, motion and first patch filter; six more engine settings; fixed rules; formula library with calculators. Pushed as v3.0.0.** 195 tests, e2e 46/46.
+
 **2026-11-24 Story redesign (D-149): smooth win-chance curve with numbered moments and hover tooltips, what-if paths, if/then decision trees (win after, timing, their share, second step), option explainer drawer; Swings tab and minute-by-minute detail removed (D-150); Objectives & fights told as a story (D-151); team pickers, data-scope note and ward layer (D-148). Pushed as v2.3.0.** 194 tests, e2e 46/46.
 
 **2026-11-24 Match v1 removed; Stratejaiz is the home screen; Champions and Orgs redesigned (D-143); team-aware draft start (D-144) with a formula-first 'How is this computed?' explainer (D-145, D-146) and the linked-teams gate with a coverage line (D-147), pushed as v2.2.0.** 193 tests, e2e 46/46.

@@ -4,6 +4,8 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { ComfortChips } from "../components/draft/TheirComfort";
 import { TeamPicker } from "../components/ui/TeamPicker";
+import { newestFirst } from "../lib/patches";
+import { loadPrefs } from "../services/prefs";
 import type { SetupState } from "../components/Setup";
 import { Portrait } from "../components/Icons";
 import { BuildLabDrawer, PickBuild, type LabTarget } from "../components/match/BuildLab";
@@ -26,12 +28,6 @@ interface Report {
   score: Scorecard; ourScore: Scorecard; usName: string; changes: S["ChangesOut"] | null; pools: S["DraftBoardOut"]["their_pools"] | null; insights: InsightsOut; heroes: InsightsOut; duels: Duels; builds: Map<string, Build>;
 }
 
-/** Patches newest first, compared as numbers ("16.17" after "16.9"). */
-const newestFirst = (ps: string[]): string[] => [...ps].sort((a, b) => {
-  const [a1 = 0, a2 = 0] = a.split(".").map(Number);
-  const [b1 = 0, b2 = 0] = b.split(".").map(Number);
-  return b1 - a1 || b2 - a2;
-});
 /** The last report, kept in memory so "← Scouting report" from the draft shows it again without
  *  re-analyzing; a page reload starts fresh (nothing is saved in the browser). */
 let lastScout: { report: Report; usText: string; themText: string; patch: string } | null = null;
@@ -109,6 +105,13 @@ export function StratejaizScreen({ meta, setup, onSetup }: { meta: Meta; setup: 
     return () => c.abort();
   }, [them?.id]);
   useEffect(() => { if (patch && patches.length && !patches.includes(patch)) setPatch(""); }, [patches, patch]);
+  // First patch filter (Settings, D-152): "latest" starts on the opponent's newest patch.
+  const scoped = useRef(!!keep);
+  useEffect(() => {
+    if (scoped.current || !patches.length) return;
+    scoped.current = true;
+    if (loadPrefs().patchScope === "latest") setPatch(patches[0]!);
+  }, [patches]);
 
   useEffect(() => {
     if (!busy) return;

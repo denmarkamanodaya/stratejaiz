@@ -2503,6 +2503,28 @@
     "title": "DraftScoreRequest",
     "type": "object"
    },
+   "DraftSettings": {
+    "additionalProperties": false,
+    "description": "How the draft start uses team records (D-144, D-147).",
+    "properties": {
+     "min_shared_opponents": {
+      "default": 2,
+      "description": "shared opponents (or any head-to-head) to compare records",
+      "maximum": 6.0,
+      "minimum": 1.0,
+      "title": "Min Shared Opponents",
+      "type": "integer"
+     },
+     "use_team_records": {
+      "default": true,
+      "description": "add both teams' side records to the start; off = side only",
+      "title": "Use Team Records",
+      "type": "boolean"
+     }
+    },
+    "title": "DraftSettings",
+    "type": "object"
+   },
    "DraftStoryOut": {
     "properties": {
      "headline": {
@@ -2641,6 +2663,30 @@
      "their_team"
     ],
     "title": "DraftStoryRequest",
+    "type": "object"
+   },
+   "DragonSettings": {
+    "additionalProperties": false,
+    "description": "When an element counts as one they fight for or give up (D-116).",
+    "properties": {
+     "fight_for": {
+      "default": 0.6,
+      "description": "share of an element's drakes",
+      "maximum": 0.8,
+      "minimum": 0.55,
+      "title": "Fight For",
+      "type": "number"
+     },
+     "give_up": {
+      "default": 0.4,
+      "description": "share at or below which",
+      "maximum": 0.45,
+      "minimum": 0.2,
+      "title": "Give Up",
+      "type": "number"
+     }
+    },
+    "title": "DragonSettings",
     "type": "object"
    },
    "DragonsOut": {
@@ -4254,6 +4300,22 @@
     "title": "Insight",
     "type": "object"
    },
+   "InsightSettings": {
+    "additionalProperties": false,
+    "description": "How strict the clear / maybe label is (D-136).",
+    "properties": {
+     "fdr_q": {
+      "default": 0.1,
+      "description": "Benjamini-Hochberg false-discovery rate per page",
+      "maximum": 0.2,
+      "minimum": 0.05,
+      "title": "Fdr Q",
+      "type": "number"
+     }
+    },
+    "title": "InsightSettings",
+    "type": "object"
+   },
    "InsightsOut": {
     "properties": {
      "headline": {
@@ -5233,6 +5295,20 @@
       "minimum": 1.0,
       "title": "Min Player Games",
       "type": "integer"
+     },
+     "push_at": {
+      "default": 0.53,
+      "maximum": 0.6,
+      "minimum": 0.5,
+      "title": "Push At",
+      "type": "number"
+     },
+     "survive_at": {
+      "default": 0.47,
+      "maximum": 0.5,
+      "minimum": 0.4,
+      "title": "Survive At",
+      "type": "number"
      }
     },
     "required": [
@@ -8069,6 +8145,36 @@
    "SettingsIO": {
     "additionalProperties": false,
     "properties": {
+     "draft": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DraftSettings"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "dragons": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DragonSettings"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "insights": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/InsightSettings"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "lane": {
       "anyOf": [
        {
@@ -8439,6 +8545,11 @@
      "shared_opponents": {
       "title": "Shared Opponents",
       "type": "integer"
+     },
+     "team_records": {
+      "default": true,
+      "title": "Team Records",
+      "type": "boolean"
      }
     },
     "required": [

@@ -10,6 +10,9 @@ import { StratejaizDraftScreen } from "./screens/StratejaizDraft";
 import { StratejaizPlanScreen } from "./screens/StratejaizPlan";
 import { OrgsScreen } from "./screens/Orgs";
 import { ApiError, api, type Meta } from "./services/api";
+import { applyPrefs, loadPrefs } from "./services/prefs";
+
+applyPrefs(loadPrefs()); // theme and motion before the first paint (D-152)
 
 /** Old bookmarks keep working (D-112, D-123, D-143): each old screen lands on its new home. */
 const LEGACY: Record<string, Screen> = {

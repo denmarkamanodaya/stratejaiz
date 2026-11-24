@@ -2,6 +2,7 @@ import type { GamePlan } from "../../services/api";
 import { ACTION_LABEL, clock, pct, signedPct } from "../../lib/format";
 import { OBJ_LABEL, SPIKE_LABEL } from "../../lib/markers";
 import type { Phase } from "../../lib/plan";
+import { curveAt } from "../../lib/formulas";
 import { momentum } from "../../lib/story";
 import { useMounted, useTip } from "./motion";
 
@@ -15,7 +16,6 @@ const R = 16;
 const END_MIN = 35;
 const TOP = 34;
 const BOT = 262;
-const RISE_S = 90; // a move's effect drawn over 90 s after its decision time
 const NEAR_MIN = 1.2; // the tooltip snaps to a pin this close (minutes)
 
 interface Pin { t: number; kind: "gold" | "them"; title: string; tip: React.ReactNode; n: number | null; major: boolean }
@@ -31,21 +31,6 @@ interface StoryChartProps {
 const act = (a: string) => ACTION_LABEL[a] ?? a;
 const X = (min: number) => L + (Math.min(END_MIN, Math.max(0, min)) / END_MIN) * (W - L - R);
 const Y = (p: number) => BOT - ((Math.min(0.9, Math.max(0.3, p)) - 0.3) / 0.6) * (BOT - TOP);
-const smooth = (u: number) => u * u * (3 - 2 * u);
-
-/** Win chance at clock `s` (seconds) on the smoothed plan curve: flat between moves, an S-rise
- *  over RISE_S after each move. Pure; the steps come from `momentum`. */
-export function curveAt(steps: readonly { t: number; wp: number }[], s: number): number {
-  let wp = steps[0]?.wp ?? 0.5;
-  for (let i = 1; i < steps.length; i++) {
-    const st = steps[i]!;
-    if (s < st.t) break;
-    const u = Math.min(1, (s - st.t) / RISE_S);
-    wp = wp + (st.wp - wp) * smooth(u);
-  }
-  return wp;
-}
-
 function pathOf(steps: readonly { t: number; wp: number }[], from = 0): string {
   let d = "";
   for (let s = from; s <= END_MIN * 60; s += 15) d += `${d ? " L" : "M"}${X(s / 60).toFixed(1)} ${Y(curveAt(steps, s)).toFixed(1)}`;

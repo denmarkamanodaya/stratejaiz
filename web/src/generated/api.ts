@@ -1439,6 +1439,24 @@ export interface components {
             /** Theirs */
             theirs?: components["schemas"]["Pick"][];
         };
+        /**
+         * DraftSettings
+         * @description How the draft start uses team records (D-144, D-147).
+         */
+        DraftSettings: {
+            /**
+             * Min Shared Opponents
+             * @description shared opponents (or any head-to-head) to compare records
+             * @default 2
+             */
+            min_shared_opponents: number;
+            /**
+             * Use Team Records
+             * @description add both teams' side records to the start; off = side only
+             * @default true
+             */
+            use_team_records: boolean;
+        };
         /** DraftStoryOut */
         DraftStoryOut: {
             /** Headline */
@@ -1483,6 +1501,24 @@ export interface components {
             their_team: string;
             /** Theirs */
             theirs?: components["schemas"]["Pick"][];
+        };
+        /**
+         * DragonSettings
+         * @description When an element counts as one they fight for or give up (D-116).
+         */
+        DragonSettings: {
+            /**
+             * Fight For
+             * @description share of an element's drakes
+             * @default 0.6
+             */
+            fight_for: number;
+            /**
+             * Give Up
+             * @description share at or below which
+             * @default 0.4
+             */
+            give_up: number;
         };
         /** DragonsOut */
         DragonsOut: {
@@ -1981,6 +2017,18 @@ export interface components {
             /** Value */
             value: number;
         };
+        /**
+         * InsightSettings
+         * @description How strict the clear / maybe label is (D-136).
+         */
+        InsightSettings: {
+            /**
+             * Fdr Q
+             * @description Benjamini-Hochberg false-discovery rate per page
+             * @default 0.1
+             */
+            fdr_q: number;
+        };
         /** InsightsOut */
         InsightsOut: {
             /** Headline */
@@ -2330,6 +2378,16 @@ export interface components {
             form_prior_games: number;
             /** Min Player Games */
             min_player_games: number;
+            /**
+             * Push At
+             * @default 0.53
+             */
+            push_at: number;
+            /**
+             * Survive At
+             * @default 0.47
+             */
+            survive_at: number;
         };
         /** LanesPart */
         LanesPart: {
@@ -3209,6 +3267,9 @@ export interface components {
         };
         /** SettingsIO */
         SettingsIO: {
+            draft?: components["schemas"]["DraftSettings"] | null;
+            dragons?: components["schemas"]["DragonSettings"] | null;
+            insights?: components["schemas"]["InsightSettings"] | null;
             lane?: components["schemas"]["LaneSettingsIO"] | null;
             usage: components["schemas"]["UsageSettingsIO"];
         };
@@ -3347,6 +3408,11 @@ export interface components {
             h2h_games: number;
             /** Shared Opponents */
             shared_opponents: number;
+            /**
+             * Team Records
+             * @default true
+             */
+            team_records: boolean;
         };
         /**
          * StartStep

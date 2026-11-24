@@ -1,7 +1,7 @@
 // Champions (D-143): every champion in the pro games as one ranked list in the Stratejaiz layout.
 // Pick, ban, presence and win rates with n; filter by role and patch; a row opens a drawer with the
 // Build Lab and the champion card (counters, strong into, teams that pick it).
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ChampionCard } from "../components/ChampionCard";
 import { Portrait } from "../components/Icons";
 import { BuildLab } from "../components/match/BuildLab";
@@ -9,6 +9,8 @@ import { Icon } from "../components/ui/Icon";
 import { N } from "../components/ui/N";
 import { RoleIcon, ROLE_NAME } from "../components/ui/RoleIcon";
 import { pct, ROLES } from "../lib/format";
+import { newestFirst } from "../lib/patches";
+import { loadPrefs } from "../services/prefs";
 import { ApiError, api, type ChampionRow, type ChampionStats, type Meta, type Role } from "../services/api";
 
 type SortKey = "picks" | "bans" | "presence" | "win_rate";
@@ -37,11 +39,16 @@ export function ChampionsScreen({ locked }: { meta: Meta; locked: string[] }) {
   const [data, setData] = useState<ChampionStats | null>(null);
   const [error, setError] = useState<string | null>(null);
   const lockedSet = useMemo(() => new Set(locked), [locked]);
+  const scoped = useRef(false);
 
   useEffect(() => {
     const ctrl = new AbortController();
     api.champions(patch, ctrl.signal)
-      .then((d) => { setData(d); setError(null); })
+      .then((d) => {
+        setData(d); setError(null);
+        // First patch filter (Settings, D-152): "latest" starts on the newest patch, once.
+        if (!scoped.current) { scoped.current = true; if (loadPrefs().patchScope === "latest" && d.patches.length) setPatch(newestFirst(d.patches)[0]!); }
+      })
       .catch((e) => { if (!ctrl.signal.aborted) setError(e instanceof ApiError ? e.message : String(e)); });
     return () => ctrl.abort();
   }, [patch]);

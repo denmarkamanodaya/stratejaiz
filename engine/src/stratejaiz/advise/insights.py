@@ -575,7 +575,9 @@ def insights(
         from stratejaiz.advise.hero_insights import hero_cards  # avoids a circular import
 
         cards = hero_cards(ctx, their_team, name, k, _comfort(ctx, their_team, k))
-        items = merge_by_champion(certify(with_receipts(ctx, their_team, cards)))
+        items = merge_by_champion(
+            certify(with_receipts(ctx, their_team, cards), ctx.settings.insights.fdr_q)
+        )
         headline = f"{name}'s heroes"
         lead = f"Champion habits of {name}, from their own games."
         story, quiet = rank(items)
@@ -593,7 +595,7 @@ def insights(
         games, wins = (int(t["games"][0]), int(t["wins"][0])) if t.height else (0, 0)
         headline = f"Scouting {name}"
         lead = f"{name} won {wins} of {games} games ({pct(wins / games if games else None)})."
-        items = certify(with_receipts(ctx, their_team, items))
+        items = certify(with_receipts(ctx, their_team, items), ctx.settings.insights.fdr_q)
         story, quiet = rank(items)
         out = {"scope": scope, "headline": headline, "lead": lead, "story": story, "quiet": quiet}
         return {**out, "thesis": thesis(name, items)}

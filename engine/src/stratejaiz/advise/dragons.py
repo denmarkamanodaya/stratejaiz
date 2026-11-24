@@ -13,11 +13,12 @@ import polars as pl
 
 from stratejaiz.advise.context import Context
 from stratejaiz.model.zones import MAP_MAX
+from stratejaiz.settings import DragonSettings
 from stratejaiz.stats.vision import LEAGUE
 
 LOW_DATA_N = 10
-FIGHT_FOR = 0.60  # they take 60%+ of an element's drakes in their games
-GIVE_UP = 0.40  # ...or 40% or less
+FIGHT_FOR = DragonSettings().fight_for  # default: 60%+ of an element's drakes (Settings, D-152)
+GIVE_UP = DragonSettings().give_up  # default: 40% or less
 LANES = ("mid", "bot", "top", "river", "other")
 LANE_LANES = {"mid", "bot", "top"}  # conversion is defined only for drops in a lane
 
@@ -107,6 +108,7 @@ def dragons_report(ctx: Context, team_id: str, side: str) -> dict[str, Any]:
     ctx.check_team(team_id)
     elements = _elements(ctx, team_id)
     counted = [e for e in elements if not e["low_data"] and e["share"] is not None]
+    rule = ctx.settings.dragons
     return {
         "team_id": team_id,
         "team": ctx.team_names.get(team_id, team_id),
@@ -115,10 +117,12 @@ def dragons_report(ctx: Context, team_id: str, side: str) -> dict[str, Any]:
         "fight_for": [
             e["element"]
             for e in sorted(counted, key=lambda e: -e["share"])
-            if e["share"] >= FIGHT_FOR
+            if e["share"] >= rule.fight_for
         ],
         "give_up": [
-            e["element"] for e in sorted(counted, key=lambda e: e["share"]) if e["share"] <= GIVE_UP
+            e["element"]
+            for e in sorted(counted, key=lambda e: e["share"])
+            if e["share"] <= rule.give_up
         ],
         "summary": _summary(ctx, team_id),
         "league": _summary(ctx, LEAGUE),

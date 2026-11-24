@@ -25,7 +25,6 @@ from stratejaiz.advise.context import Context, cache_key, memo
 from stratejaiz.advise.state import start_wp
 
 LOW_DATA_N = 10
-MIN_SHARED_OPPONENTS = 2  # fewer than this and no head-to-head: the records can't be compared
 
 
 def _logit(p: float) -> float:
@@ -84,8 +83,10 @@ def _part(rec: dict[str, Any], team: str, name: str, side: str) -> dict[str, Any
 
 def coverage(ctx: Context, our_team: str, their_team: str) -> dict[str, Any]:
     """What links the two teams' records (D-147): opponents both have played, and their games
-    against each other. With fewer than MIN_SHARED_OPPONENTS shared opponents and no head-to-head,
-    their win rates come from separate fields (different leagues) and are not compared."""
+    against each other. With fewer than the Settings' shared-opponent minimum (default 2) and no
+    head-to-head, their win rates come from separate fields (different leagues) and are not
+    compared. Settings can also turn team records off entirely (D-152)."""
+    rule = ctx.settings.draft
     m = ctx.table("org_matchups").group_by("team_id", "opp_id").agg(pl.col("games").sum())
     ours = set(m.filter(pl.col("team_id") == our_team)["opp_id"].to_list())
     theirs = set(m.filter(pl.col("team_id") == their_team)["opp_id"].to_list())
@@ -95,7 +96,9 @@ def coverage(ctx: Context, our_team: str, their_team: str) -> dict[str, Any]:
     return {
         "shared_opponents": shared,
         "h2h_games": h2h_games,
-        "comparable": shared >= MIN_SHARED_OPPONENTS or h2h_games > 0,
+        "comparable": rule.use_team_records
+        and (shared >= rule.min_shared_opponents or h2h_games > 0),
+        "team_records": rule.use_team_records,
     }
 
 

@@ -10,6 +10,8 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from stratejaiz.settings import DraftSettings, DragonSettings, InsightSettings
+
 Role = Literal["top", "jungle", "mid", "bot", "support"]
 Side = Literal["blue", "red"]
 Name = Field(min_length=1, max_length=40)
@@ -702,6 +704,7 @@ class StartCoverage(BaseModel):
     shared_opponents: int
     h2h_games: int
     comparable: bool = Field(description="2+ shared opponents or any head-to-head game")
+    team_records: bool = True  # Settings: off means side only for every pair (D-152)
 
 
 class StartStep(BaseModel):
@@ -762,12 +765,18 @@ class LaneSettingsIO(BaseModel):
     form_prior_games: float = Field(ge=0.0, le=50.0)
     cover_threshold: float = Field(ge=0.5, le=0.7)
     min_player_games: int = Field(ge=1, le=20)
+    push_at: float = Field(default=0.53, ge=0.5, le=0.6)
+    survive_at: float = Field(default=0.47, ge=0.4, le=0.5)
 
 
 class SettingsIO(BaseModel):
     model_config = ConfigDict(extra="forbid")
     usage: UsageSettingsIO
     lane: LaneSettingsIO | None = None  # omitted = keep the current lane settings
+    # D-152: omitted = keep the current values. Bounds live once, in stratejaiz.settings.
+    draft: DraftSettings | None = None
+    dragons: DragonSettings | None = None
+    insights: InsightSettings | None = None
 
 
 class SettingsOut(BaseModel):

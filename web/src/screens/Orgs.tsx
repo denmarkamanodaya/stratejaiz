@@ -1,7 +1,7 @@
 // Orgs (D-103, D-143): one organization's record, form, roster, picks and bans, signature picks and
 // every head-to-head for a patch, in the Stratejaiz layout. "Scout in Stratejaiz" makes it the
 // opponent and opens the scouting flow.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Portrait } from "../components/Icons";
 import { MatchupDetail } from "../components/MatchupDetail";
 import { Icon } from "../components/ui/Icon";
@@ -10,6 +10,8 @@ import { RoleIcon, ROLE_NAME } from "../components/ui/RoleIcon";
 import { TeamRecord } from "../components/ui/TeamRecord";
 import { TeamPicker } from "../components/ui/TeamPicker";
 import { clock, pct } from "../lib/format";
+import { newestFirst } from "../lib/patches";
+import { loadPrefs } from "../services/prefs";
 import { ApiError, api, type Meta, type Org } from "../services/api";
 
 interface OrgsProps {
@@ -28,6 +30,7 @@ export function OrgsScreen({ meta, team, locked, onTeam, onScout }: OrgsProps) {
   const [org, setOrg] = useState<Org | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
+  const scoped = useRef(false);
   const teams = [...meta.teams].sort((a, b) => String(a.name).localeCompare(String(b.name)));
   const nameOf = (id: string) => String(meta.teams.find((t) => String(t.team_id) === id)?.name ?? id);
   const [text, setText] = useState(nameOf(team));
@@ -37,7 +40,11 @@ export function OrgsScreen({ meta, team, locked, onTeam, onScout }: OrgsProps) {
   useEffect(() => {
     const ctrl = new AbortController();
     api.org(team, patch, ctrl.signal)
-      .then((o) => { setOrg(o); setError(null); })
+      .then((o) => {
+        setOrg(o); setError(null);
+        // First patch filter (Settings, D-152): "latest" starts on the newest patch, once.
+        if (!scoped.current) { scoped.current = true; if (loadPrefs().patchScope === "latest" && o.patches.length) setPatch(newestFirst(o.patches)[0]!); }
+      })
       .catch((e) => { if (!ctrl.signal.aborted) setError(e instanceof ApiError ? e.message : String(e)); });
     return () => ctrl.abort();
   }, [team, patch]);
