@@ -2,7 +2,7 @@
 // champions | the map | their champions, a one-line caption under the map. The story clock comes
 // from MatchRoom (30 s steps, holds on beats); useGlide eases between steps so nothing jumps.
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { Frame, GamePlan } from "../../services/api";
+import type { Frame, GamePlan, Vision } from "../../services/api";
 import { clock, pct } from "../../lib/format";
 import type { MapGeometry, Pt } from "../../lib/map";
 import { pointAtDepth } from "../../lib/map";
@@ -27,6 +27,8 @@ interface StoryStageProps {
   decisions?: boolean; onContinue?: () => void;
   /** The scrubber, rendered inline under the stage on the V2 page (D-141). */
   track?: React.ReactNode;
+  /** Their control-ward habits (D-115), shown as an optional map layer (D-148). */
+  vision?: Vision | null;
 }
 
 const LAYERS = { jungler: true, safe: false, threat: false };
@@ -36,7 +38,8 @@ const STEP_S = 30;
 const LANE = { top: "top", mid: "mid", bot: "bot" } as const;
 
 /** Play the plan: the game told with the map, the champions and the power bar. */
-export function StoryStage({ plan, story, frame, t, beatI, showCaption, geometry: g, side, threats, scenario, loading, onScenario, onBeat, onClose, decisions = false, onContinue, track }: StoryStageProps) {
+export function StoryStage({ plan, story, frame, t, beatI, showCaption, geometry: g, side, threats, scenario, loading, onScenario, onBeat, onClose, decisions = false, onContinue, track, vision = null }: StoryStageProps) {
+  const [wardMode, setWardMode] = useState<"off" | "heat" | "diff">("off");
   const shown = useGlide(t);
   const [follow, setFollow] = useState<string | null>(null);
   const [chips, setChips] = useState<Chip[]>([]);
@@ -107,6 +110,7 @@ export function StoryStage({ plan, story, frame, t, beatI, showCaption, geometry
   }, [beat, showCaption, positions]);
 
   const atEnd = shown >= 2100 - 1 && !decision;
+  const phaseKey = (plan.phases.find((p) => shown >= p.from_s && shown < p.to_s) ?? plan.phases[plan.phases.length - 1]!).key;
   const lastPower = story?.power[story.power.length - 1];
   const lateGap = lastPower ? lastPower.ours.gold - lastPower.theirs.gold : null;
   const strip = decisions ? (decision ? (
@@ -165,7 +169,8 @@ export function StoryStage({ plan, story, frame, t, beatI, showCaption, geometry
         <div ref={railRef} className="s2-railwrap"><ChampionRail team="ours" name={plan.our_team.name} players={ours} foes={theirs} t={shown} follow={follow} glow={glow} onFollow={toggle} /></div>
         <div className="s2-map">
           <div className="story-map mapwrap" style={decisions && railH ? { width: railH - 30, height: railH - 30, maxWidth: "100%" } : undefined}>
-            <MapView geometry={g} frame={frame} side={side} layers={LAYERS} threats={threats} showOurs={false}>
+            <MapView geometry={g} frame={frame} side={side} layers={LAYERS} threats={threats} showOurs={false}
+              wards={wardMode !== "off" && vision ? (() => { const vp = vision.phases.find((p) => p.phase === phaseKey); return vp ? { hexes: vp.hexes, gaps: vp.gaps, mode: wardMode } : null; })() : null}>
               <StoryFx beat={showCaption && !decision ? beat : null} geometry={g} side={side} />
               {story && <StoryMap story={story} g={g} t={shown} positions={positions} follow={follow} glow={glow} chips={chips}
                 focus={focus} clocks={clocks} gank={gank} onFollow={toggle} />}
@@ -178,6 +183,15 @@ export function StoryStage({ plan, story, frame, t, beatI, showCaption, geometry
               <button type="button" className="st-link" onClick={() => beatI !== null && onBeat(beatI)} title={cap.detail || undefined}>{cap.head}</button></>
               : <span className="meta">Press play. Each champion sits where its fights usually happen; items, levels and power follow the clock.</span>}
           </div>}
+          {vision && (
+            <div className="s2-wards" role="group" aria-label="Their wards">
+              <span className="kicker">Their wards</span>
+              {([["off", "Off"], ["heat", "Where"], ["diff", "vs league"]] as const).map(([k, l]) => (
+                <button key={k} type="button" aria-pressed={wardMode === k} onClick={() => setWardMode(k)}>{l}</button>
+              ))}
+              {wardMode !== "off" && <span className="meta">{wardMode === "heat" ? "Yellow: where they place control wards this phase." : "Red: more than the league · blue: less."} Dashed circles: spots the league wards and they rarely do.</span>}
+            </div>
+          )}
           <div className="s2-legend">
             <span><i className="us" />us</span><span><i className="them" />them</span><span><i className="gold" />win chance</span>
             <span>glow = power spike</span><span>red haze = their jungler</span><span>ring = objective timer</span><span>dashed = low data (n &lt; 10)</span>

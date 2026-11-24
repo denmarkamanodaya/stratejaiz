@@ -8,6 +8,7 @@ import { Icon } from "../components/ui/Icon";
 import { N } from "../components/ui/N";
 import { RoleIcon, ROLE_NAME } from "../components/ui/RoleIcon";
 import { TeamRecord } from "../components/ui/TeamRecord";
+import { TeamPicker } from "../components/ui/TeamPicker";
 import { clock, pct } from "../lib/format";
 import { ApiError, api, type Meta, type Org } from "../services/api";
 
@@ -55,8 +56,7 @@ export function OrgsScreen({ meta, team, locked, onTeam, onScout }: OrgsProps) {
           <span className="kicker">Library · organization</span>
           <h2 className="v2-h2">{nameOf(team)}<span className="v2-scope">{patch ? `Patch ${patch}` : "All patches"}</span></h2>
           <div className="og2-tools">
-            <input id="org-team" list="org-teams" value={text} placeholder="Type an org…" autoComplete="off" aria-label="Organization" onChange={(e) => pickTeam(e.target.value)} />
-            <datalist id="org-teams">{teams.map((t) => <option key={String(t.team_id)} value={String(t.name)} />)}</datalist>
+            <TeamPicker id="org-team" value={text} options={teams.map((t) => String(t.name))} placeholder="Type an org…" ariaLabel="Organization" onChange={pickTeam} />
             <select id="org-patch" aria-label="Patch" value={patch ?? ""} onChange={(e) => setPatch(e.target.value || null)}>
               <option value="">All patches</option>
               {org?.patches.map((p) => <option key={p} value={p}>Patch {p}</option>)}

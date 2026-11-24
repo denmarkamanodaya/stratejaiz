@@ -505,3 +505,16 @@ svg.role-ico.dim { color: var(--muted); }
 .se-split b { font: 700 26px/1 var(--f-display); }
 .se-split .us b { color: var(--us); } .se-split .them b { color: var(--them); }
 .mo-cov { display: block; font-size: 11px; color: var(--muted); margin: 0 0 4px; } .mo-cov.off { color: var(--warn); }
+/* Team picker (D-148). */
+.tp { position: relative; }
+.tp input { width: 100%; padding-right: 40px; }
+.tp-caret { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 30px; height: 30px; border: 0; border-radius: 8px; background: none; color: var(--muted); cursor: pointer; font-size: 14px; }
+.tp-caret:hover { background: var(--panel); color: var(--fg); }
+.tp-list { position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 6px); max-height: 320px; overflow-y: auto; margin: 0; padding: 6px; list-style: none;
+  border-radius: 12px; background: var(--panel); border: 1px solid var(--line); box-shadow: 0 14px 34px var(--scrim); }
+.tp-list li { padding: 8px 10px; border-radius: 8px; cursor: pointer; font-size: 14px; }
+.tp-list li.hi { background: var(--panel-2); }
+.tp-list li[aria-selected="true"] { color: var(--gold); font-weight: 600; }
+.tp-none { color: var(--muted); cursor: default; }
+.og2-tools .tp { min-width: 260px; }
+.v2-scope-note { margin: 0; font-size: 12px; color: var(--muted); }

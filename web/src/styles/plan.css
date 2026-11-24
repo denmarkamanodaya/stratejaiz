@@ -374,3 +374,7 @@
 .rb-lab { position: absolute; left: 50%; bottom: calc(100% + 4px); transform: translateX(-50%); white-space: nowrap; font: 600 10.5px var(--f-body); color: var(--fg);
   padding: 0 4px; border-radius: 4px; background: var(--panel); pointer-events: none; }
 .rb-key { display: inline-block; width: 8px; height: 8px; border: 2px solid var(--gold); transform: rotate(45deg); margin-right: 6px; }
+/* Their wards layer on the Play the plan map (D-148). */
+.s2-wards { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; }
+.s2-wards button { padding: 4px 10px; border-radius: 99px; border: 1px solid var(--line); background: var(--panel-2); color: var(--muted); font: 600 12px var(--f-body); cursor: pointer; }
+.s2-wards button[aria-pressed="true"] { color: var(--fg); border-color: var(--gold); background: var(--gold-soft); }

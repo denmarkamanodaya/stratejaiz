@@ -3,6 +3,12 @@
 All numbers in stratejaiz come from the engine and show their sample size (n). Decision numbers
 (D-N) refer to [`MEMORY.md`](MEMORY.md).
 
+## v2.2.1 — 2026-11-24
+
+- Team and org pickers list every org on focus and filter as you type (the old list only showed the current team).
+- Scouting notes the data scope: LCK, LCS, LEC and LTA; no LPL or international events.
+- Play the plan map: optional 'Their wards' layer (where they ward, or vs the league) per phase.
+
 ## v2.2.0 — 2026-11-24
 
 - **Stratejaiz is the home screen.** The old Match room is removed; the scouting report, the draft

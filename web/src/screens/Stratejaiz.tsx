@@ -3,6 +3,7 @@
 // insights with the "also in the data" checklist, and who they play with stats and builds.
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { ComfortChips } from "../components/draft/TheirComfort";
+import { TeamPicker } from "../components/ui/TeamPicker";
 import type { SetupState } from "../components/Setup";
 import { Portrait } from "../components/Icons";
 import { BuildLabDrawer, PickBuild, type LabTarget } from "../components/match/BuildLab";
@@ -75,6 +76,7 @@ export function StratejaizScreen({ meta, setup, onSetup }: { meta: Meta; setup: 
   const teams = useMemo<Team[]>(() => [...meta.teams].map((t) => ({ id: String(t.team_id), name: String(t.name), games: Number(t.games) }))
     .sort((a, b) => a.name.localeCompare(b.name)), [meta.teams]);
   const byName = (name: string) => teams.find((t) => t.name === name.trim());
+  const teamNames = useMemo(() => teams.map((t) => t.name).sort((a, b) => a.localeCompare(b)), [teams]);
   const nameOf = (id: string) => teams.find((t) => t.id === id)?.name ?? "";
   // The last report is kept while the opponent is the same; "Scout in Stratejaiz" from Orgs sets a new one.
   const keep = lastScout && lastScout.report.their === setup.theirTeam ? lastScout : null;
@@ -186,15 +188,12 @@ export function StratejaizScreen({ meta, setup, onSetup }: { meta: Meta; setup: 
       {!docked && <h1 className="v2-h1">Who are we facing?</h1>}
       <div className="v2-row">
         <div className="v2-box us"><label htmlFor="v2-us">Our team</label>
-          <input id="v2-us" list="v2-teams" value={usText} placeholder="Type a team…" autoComplete="off"
-            className={us ? "ok" : undefined} onChange={(e) => setUsText(e.target.value)} /></div>
+          <TeamPicker id="v2-us" value={usText} options={teamNames} className={us ? "ok" : undefined} onChange={setUsText} /></div>
         <button type="button" className="v2-swap" aria-label="Swap teams" onClick={swap}>⇄</button>
         <div className="v2-box them"><label htmlFor="v2-them">Opponent</label>
-          <input id="v2-them" list="v2-teams" value={themText} placeholder="Type a team…" autoComplete="off"
-            className={them ? "ok" : undefined} onChange={(e) => setThemText(e.target.value)} /></div>
+          <TeamPicker id="v2-them" value={themText} options={teamNames} className={them ? "ok" : undefined} onChange={setThemText} /></div>
         <button type="button" className="v2-analyze" disabled={!ready || busy} onClick={analyze}>{report ? "Re-analyze" : "Analyze"}</button>
       </div>
-      <datalist id="v2-teams">{teams.map((t) => <option key={t.id} value={t.name} />)}</datalist>
       <div className="v2-sub">
         <label className="v2-patch" htmlFor="v2-patch">Patch
           <select id="v2-patch" value={patch} onChange={(e) => setPatch(e.target.value)}>
@@ -204,6 +203,7 @@ export function StratejaizScreen({ meta, setup, onSetup }: { meta: Meta; setup: 
         </label>
         {hint}
       </div>
+      <p className="v2-scope-note">Data: LCK, LCS, LEC and LTA pro games (2025–2026). LPL teams and international events (MSI, Worlds) aren't in this dataset.</p>
     </section>
   );
 

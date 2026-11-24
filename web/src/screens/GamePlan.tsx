@@ -17,7 +17,7 @@ import { PlayerRows } from "../components/prep/PlayerRows";
 import { TimelineTrack } from "../components/prep/TimelineTrack";
 import type { SetupState } from "../components/Setup";
 import type { Role } from "../services/api";
-import { ApiError, api, type Decision, type GamePlan, type Meta, type Timeline, type Dragons, type Fights, type Duels, type Insight, type InsightsOut, type S } from "../services/api";
+import { ApiError, api, type Decision, type GamePlan, type Meta, type Timeline, type Dragons, type Vision, type Fights, type Duels, type Insight, type InsightsOut, type S } from "../services/api";
 import { assignRoles, emptyDraft, isComplete, picksOf } from "../lib/draft";
 import { clock, pct } from "../lib/format";
 import type { MapGeometry } from "../lib/map";
@@ -92,6 +92,7 @@ export function GamePlanScreen({ meta, setup, onSetup }: GamePlanProps) {
   const [storyOpen, setStoryOpen] = useState(false);
   const stageRef = useRef<HTMLDivElement>(null);
 
+  const [vision, setVision] = useState<Vision | null>(null);
   const [dragons, setDragons] = useState<Dragons | null>(null);
   const [fights, setFights] = useState<Fights | null>(null);
   const [duels, setDuels] = useState<Duels | null>(null);
@@ -175,6 +176,7 @@ export function GamePlanScreen({ meta, setup, onSetup }: GamePlanProps) {
   useEffect(() => {
     const ctrl = new AbortController();
     const theirSide = setup.side === "blue" ? "red" : "blue";
+    api.vision(setup.theirTeam, theirSide, ctrl.signal).then(setVision).catch(() => { if (!ctrl.signal.aborted) setVision(null); });
     api.dragons(setup.theirTeam, theirSide, ctrl.signal).then(setDragons).catch(() => { if (!ctrl.signal.aborted) setDragons(null); });
     api.fights(setup.theirTeam, theirSide, ctrl.signal).then(setFights).catch(() => { if (!ctrl.signal.aborted) setFights(null); });
     return () => ctrl.abort();
@@ -326,6 +328,7 @@ export function GamePlanScreen({ meta, setup, onSetup }: GamePlanProps) {
               <StoryStage plan={plan} story={storyFrames} frame={frame} t={t} beatI={beatI} showCaption={showCaption}
                 geometry={meta.map as unknown as MapGeometry} side={setup.side} threats={threats}
                 scenario={scenario} loading={loading} onScenario={setScenario}
+                vision={vision}
                 decisions onContinue={() => { holdRef.current = 0; setPlaying(true); }}
                 track={track}
                 onBeat={(i) => { setPlaying(false); enterBeat(i); }} onClose={() => { setPlaying(false); setStoryOpen(false); }} />
