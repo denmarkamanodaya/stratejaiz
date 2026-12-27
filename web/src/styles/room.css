@@ -293,8 +293,8 @@ svg.role-ico.dim { color: var(--muted); }
 .kicker .info, .v2-h2 .info, .mo-now h4 .info { text-transform: none; letter-spacing: normal; font: 400 13px/1.45 var(--f-body); color: var(--fg); }
 
 /* Game plan page (D-128): slides in from the right; the draft slides back from the left */
-.slide-in { animation: mp-in 0.4s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
-.slide-back { animation: mp-back 0.35s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.slide-in { animation: mp-in 0.4s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.slide-back { animation: mp-back 0.35s cubic-bezier(0.2, 0.7, 0.2, 1); }
 @keyframes mp-in { from { transform: translateX(60px); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes mp-back { from { transform: translateX(-40px); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .slide-in, .slide-back { animation: none; } }
