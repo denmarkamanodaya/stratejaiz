@@ -421,6 +421,40 @@ class DraftBoardOut(BaseModel):
     note: str
 
 
+class ShiftPick(BaseModel):
+    champion: str
+    n: int
+    games: int
+    share: float
+
+
+class ShiftGame(BaseModel):
+    game_number: int
+    games: int
+    low_data: bool
+    picks: list[ShiftPick]
+    bans: list[ShiftPick]
+    main_share: float | None
+
+
+class ShiftChange(BaseModel):
+    champion: str
+    early_n: int
+    late_n: int
+    delta: float
+
+
+class DraftShiftOut(BaseModel):
+    team_id: str
+    team: str
+    games: list[ShiftGame]
+    early_games: int
+    late_games: int
+    low_data: bool
+    more_late: list[ShiftChange]
+    less_late: list[ShiftChange]
+
+
 class ChampionRow(BaseModel):
     champion: str
     main_role: str | None

@@ -41,6 +41,7 @@ from stratejaiz.advise.bench import player_duels
 from stratejaiz.advise.changes import what_changed
 from stratejaiz.advise.context import ROLES, AdviceError, Context
 from stratejaiz.advise.draft_coach import draft_coach
+from stratejaiz.advise.draft_shift import draft_shift
 from stratejaiz.advise.draft_story import draft_story
 from stratejaiz.advise.dragons import dragons_report
 from stratejaiz.advise.fights import fights_report
@@ -72,6 +73,7 @@ from stratejaiz.api.schemas import (
     DraftRequest,
     DraftScoreOut,
     DraftScoreRequest,
+    DraftShiftOut,
     DraftStoryOut,
     DraftStoryRequest,
     DragonsOut,
@@ -551,6 +553,10 @@ def create_app(
     def ask_route(body: AskRequest) -> dict[str, Any]:
         # Read-only; the question text is never logged (PQ privacy rule).
         return ask_mod.ask(ctx, body.question, body.context.model_dump())
+
+    @app.get("/v1/draft/shift/{team_id}", response_model=DraftShiftOut)
+    def draft_shift_route(team_id: str) -> dict[str, Any]:
+        return draft_shift(ctx, team_id)
 
     @app.post("/v1/draft/board", response_model=DraftBoardOut)
     def draft_board(body: DraftRequest) -> dict[str, Any]:
