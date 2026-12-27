@@ -345,7 +345,7 @@ svg.role-ico.dim { color: var(--muted); }
 .v2-herocard > .chip-img { position: absolute; top: 14px; left: 16px; z-index: 1; }
 
 /* Story upgrades (D-135): thesis, game shape, mirror scorecard, data receipt. */
-.th { display: grid; gap: 12px; padding: 16px; border-radius: var(--r); background: var(--panel); border: 1px solid var(--line); }
+section.th { display: grid; gap: 12px; padding: 16px; border-radius: var(--r); background: var(--panel); border: 1px solid var(--line); }
 .th-line { margin: 0; font: 700 26px/1.15 var(--f-display); text-wrap: balance; max-width: 60ch; }
 .th-chapters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .th-chap { display: grid; gap: 4px; text-align: left; padding: 12px; border-radius: var(--r); background: var(--panel-2); border: 1px solid var(--line); border-top: 3px solid var(--them); color: inherit; font: inherit; cursor: pointer; }
