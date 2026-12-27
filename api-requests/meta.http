@@ -1,5 +1,5 @@
 ### JetBrains HTTP Client requests for the stratejaiz API. Pick the "local" environment and put two
-### team ids from GET /v1/meta into http-client.env.json (ids are not committed: they come from
-### the licensed data). Champion names are Riot assets (allowed, D-44).
+### team ids from GET /v1/meta into http-client.private.env.json (git-ignored: ids come from the
+### licensed data). Champion names are Riot assets (allowed, D-44).
 GET {{base}}/v1/meta
 Accept: application/json

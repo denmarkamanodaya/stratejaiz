@@ -37,3 +37,6 @@ web/src/generated/*.local.*
 .DS_Store
 .idea/workspace.xml
 .idea/shelf/
+
+# Local team ids for the PyCharm HTTP Client
+api-requests/http-client.private.env.json
