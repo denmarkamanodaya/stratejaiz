@@ -112,7 +112,7 @@ from stratejaiz.config import Config
 from stratejaiz.model.zones import MAP_GEOMETRY, ZONES
 
 OPEN_PATHS = {"/healthz", "/login", "/v1/login"}
-FAILED_LOGIN_DELAY_S = 0.5
+FAILED_LOGIN_DELAY_S = 3.0  # slows guessing: the judges' password is short
 LOGIN_PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>stratejaiz</title>
 <style>body{font-family:system-ui,sans-serif;background:#f6f7f9;display:grid;place-items:center;
