@@ -38,6 +38,9 @@ Content-Type: application/json
 {"our_team": "{{our_team}}", "their_team": "{{their_team}}", "game_number": 3,
  "series_picks": [["Azir", "Vi", "Kalista"], ["Orianna", "Rell"]]}
 
+### Fearless: how the opponent drafts in games 1 to 5
+GET {{base}}/v1/draft/shift/{{their_team}}
+
 ### Exports
 GET {{base}}/v1/export/scout.md?team={{their_team}}
 

@@ -181,3 +181,16 @@ button.link { font-size: 11px; background: none; border: 0; color: var(--us); pa
 .lt .num.win { color: var(--good); } .lt .num.loss { color: var(--bad); }
 .role-picker .info-tip.card { right: 0; z-index: 60; }
 .rp-suggest .rp-item:nth-child(-n+3) .info-tip.card { left: 0; right: auto; }
+
+/* Fearless series: how their draft changes from game 1 to game 5 (D-160). */
+.dsh-games { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.dsh-game { display: grid; gap: 8px; align-content: start; padding: 12px; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel-2); min-width: 0; }
+.dsh-game.current { border-color: var(--gold); }
+.dsh-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.dsh-head b { font: 700 14px var(--f-display); letter-spacing: 0.05em; }
+.dsh-row { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 8px; align-items: center; font-size: 13px; }
+.dsh-row > span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dsh-row.gone > span:nth-child(2) { text-decoration: line-through; color: var(--muted); }
+.dsh-moves { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 24px; margin-top: 14px; }
+.dsh-moves > div { display: grid; gap: 8px; align-content: start; }
+@media (max-width: 1180px) { .dsh-games { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

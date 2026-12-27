@@ -208,6 +208,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/draft/shift/{team_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Draft Shift Route */
+        get: operations["draft_shift_route_v1_draft_shift__team_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/draft/story": {
         parameters: {
             query?: never;
@@ -1619,6 +1636,25 @@ export interface components {
              * @default true
              */
             use_team_records: boolean;
+        };
+        /** DraftShiftOut */
+        DraftShiftOut: {
+            /** Early Games */
+            early_games: number;
+            /** Games */
+            games: components["schemas"]["ShiftGame"][];
+            /** Late Games */
+            late_games: number;
+            /** Less Late */
+            less_late: components["schemas"]["ShiftChange"][];
+            /** Low Data */
+            low_data: boolean;
+            /** More Late */
+            more_late: components["schemas"]["ShiftChange"][];
+            /** Team */
+            team: string;
+            /** Team Id */
+            team_id: string;
         };
         /** DraftStoryOut */
         DraftStoryOut: {
@@ -3508,6 +3544,43 @@ export interface components {
             /** Minute */
             minute: number;
         };
+        /** ShiftChange */
+        ShiftChange: {
+            /** Champion */
+            champion: string;
+            /** Delta */
+            delta: number;
+            /** Early N */
+            early_n: number;
+            /** Late N */
+            late_n: number;
+        };
+        /** ShiftGame */
+        ShiftGame: {
+            /** Bans */
+            bans: components["schemas"]["ShiftPick"][];
+            /** Game Number */
+            game_number: number;
+            /** Games */
+            games: number;
+            /** Low Data */
+            low_data: boolean;
+            /** Main Share */
+            main_share: number | null;
+            /** Picks */
+            picks: components["schemas"]["ShiftPick"][];
+        };
+        /** ShiftPick */
+        ShiftPick: {
+            /** Champion */
+            champion: string;
+            /** Games */
+            games: number;
+            /** N */
+            n: number;
+            /** Share */
+            share: number;
+        };
         /** SideCount */
         SideCount: {
             /** Games */
@@ -4897,6 +4970,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DraftScoreOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    draft_shift_route_v1_draft_shift__team_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftShiftOut"];
                 };
             };
             /** @description Validation Error */

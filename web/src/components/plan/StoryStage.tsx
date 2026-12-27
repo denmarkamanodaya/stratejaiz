@@ -153,13 +153,13 @@ export function StoryStage({ plan, story, frame, t, beatI, showCaption, geometry
     <section className="panel story2" aria-label="Play the plan">
       <div className="ph"><h2>Play the plan</h2>
         <span className="meta">Space plays · ← → steps · click a champion to follow</span>
-        <div className="st-whatif" role="group" aria-label="What if">
-          {plan.scenarios.map((s) => (
-            <button key={s.key} type="button" aria-pressed={s.key === scenario} onClick={() => onScenario(s.key)}>{s.label}</button>
-          ))}
-          {loading && <span className="st-faint">updating…</span>}
-        </div>
         <button type="button" className="tog" onClick={onClose}>Close</button>
+      </div>
+      <div className="st-whatif" role="group" aria-label="What if">
+        {plan.scenarios.map((s) => (
+          <button key={s.key} type="button" aria-pressed={s.key === scenario} onClick={() => onScenario(s.key)}>{s.label}</button>
+        ))}
+        {loading && <span className="st-faint">updating…</span>}
       </div>
       {power && (
         <PowerBar planFirst={decisions} share={power.share} win={picked ? picked.wp_after : wp} ours={power.ours} theirs={power.theirs} causes={causes}

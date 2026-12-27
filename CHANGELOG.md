@@ -3,6 +3,11 @@
 All numbers in stratejaiz come from the engine and show their sample size (n). Decision numbers
 (D-N) refer to [`MEMORY.md`](MEMORY.md).
 
+## v3.4.0 — 2026-12-27
+
+- Fearless series: "How they draft in each game". For games 1 to 5, the opponent's most picked and most banned champions, how many picks come from their ten most-picked champions, and which champions they pick more or less in games 3 to 5. Champions locked in the current series are struck through. New `GET /v1/draft/shift/{team_id}` (D-160).
+- README describes only what is built.
+
 ## v3.3.0 — 2026-11-24
 
 - Ask stratejaiz: a drawer on every screen (`/` or the rail button) that answers plain-English questions from the engine, with no API key and no model. 17 question types (records, head-to-head, objectives, dragons, after-fight, Swings, counters, lane matchups, champion stats, team picks, draft chance, team scores, formulas, help). Every number carries its n and low-data flag and links to its screen; push-to-talk voice and read-aloud through the browser. The rail button uses an AI sparkle icon.

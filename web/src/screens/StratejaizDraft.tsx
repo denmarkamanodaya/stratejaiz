@@ -10,6 +10,7 @@ import { BuildLabDrawer, PickBuild, useBuilds, type LabTarget } from "../compone
 import { Playbook } from "../components/draft/Playbook";
 import { RolePicker, type Suggestion } from "../components/draft/RolePicker";
 import { BanOptions } from "../components/draft/BanOptions";
+import { DraftShift } from "../components/draft/DraftShift";
 import { SeriesGrid } from "../components/draft/SeriesGrid";
 import { N } from "../components/ui/N";
 import { InfoTip } from "../components/ui/InfoTip";
@@ -284,6 +285,7 @@ export function StratejaizDraftScreen({ meta, setup, onSetup }: { meta: Meta; se
             <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{l}</button>
           ))}
         </div>
+        {tab === "series" && <DraftShift team={setup.theirTeam} gameNumber={setup.gameNumber} locked={locked} />}
         {tab === "series" && <SeriesGrid series={setup.series} bestOf={setup.bestOf} gameNumber={setup.gameNumber} ourName={ourName} theirName={theirName}
           onResult={(g, result) => onSetup({ ...setup, series: setup.series.map((d, i) => (i === g ? { ...d, result } : d)) })}
           onRemoveLast={() => { const rest = setup.series.slice(0, -1); onSetup({ ...setup, series: rest, seriesPicks: rest.map(lockedBy), gameNumber: rest.length + 1 }); }} />}

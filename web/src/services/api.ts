@@ -11,6 +11,7 @@ export type MatchPrep = S["MatchPrepOut"];
 export type Decision = S["DecisionOut"];
 export type GamePlan = S["GamePlanOut"];
 export type Vision = S["VisionOut"];
+export type DraftShift = S["DraftShiftOut"];
 export type Dragons = S["DragonsOut"];
 export type Fights = S["FightsOut"];
 export type Duels = S["DuelsOut"];
@@ -91,6 +92,8 @@ export const api = {
     if (patch) q.patch = patch;
     return request<Lineup>("GET", `/v1/draft/lineup?${new URLSearchParams(q).toString()}`, undefined, signal);
   },
+  draftShift: (team: string, signal?: AbortSignal) =>
+    request<DraftShift>("GET", `/v1/draft/shift/${encodeURIComponent(team)}`, undefined, signal),
   playbook: (team: string, patch: string | null, signal?: AbortSignal) =>
     request<Playbook>("GET", `/v1/draft/playbook?${new URLSearchParams(patch ? { team, patch } : { team }).toString()}`, undefined, signal),
   draftScore: (body: S["DraftScoreRequest"], signal?: AbortSignal) => request<DraftScore>("POST", "/v1/draft/score", body, signal),

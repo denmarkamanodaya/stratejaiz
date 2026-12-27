@@ -2933,6 +2933,63 @@
     "title": "DraftSettings",
     "type": "object"
    },
+   "DraftShiftOut": {
+    "properties": {
+     "early_games": {
+      "title": "Early Games",
+      "type": "integer"
+     },
+     "games": {
+      "items": {
+       "$ref": "#/components/schemas/ShiftGame"
+      },
+      "title": "Games",
+      "type": "array"
+     },
+     "late_games": {
+      "title": "Late Games",
+      "type": "integer"
+     },
+     "less_late": {
+      "items": {
+       "$ref": "#/components/schemas/ShiftChange"
+      },
+      "title": "Less Late",
+      "type": "array"
+     },
+     "low_data": {
+      "title": "Low Data",
+      "type": "boolean"
+     },
+     "more_late": {
+      "items": {
+       "$ref": "#/components/schemas/ShiftChange"
+      },
+      "title": "More Late",
+      "type": "array"
+     },
+     "team": {
+      "title": "Team",
+      "type": "string"
+     },
+     "team_id": {
+      "title": "Team Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "team_id",
+     "team",
+     "games",
+     "early_games",
+     "late_games",
+     "low_data",
+     "more_late",
+     "less_late"
+    ],
+    "title": "DraftShiftOut",
+    "type": "object"
+   },
    "DraftStoryOut": {
     "properties": {
      "headline": {
@@ -8778,6 +8835,113 @@
     "title": "ShapePoint",
     "type": "object"
    },
+   "ShiftChange": {
+    "properties": {
+     "champion": {
+      "title": "Champion",
+      "type": "string"
+     },
+     "delta": {
+      "title": "Delta",
+      "type": "number"
+     },
+     "early_n": {
+      "title": "Early N",
+      "type": "integer"
+     },
+     "late_n": {
+      "title": "Late N",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "champion",
+     "early_n",
+     "late_n",
+     "delta"
+    ],
+    "title": "ShiftChange",
+    "type": "object"
+   },
+   "ShiftGame": {
+    "properties": {
+     "bans": {
+      "items": {
+       "$ref": "#/components/schemas/ShiftPick"
+      },
+      "title": "Bans",
+      "type": "array"
+     },
+     "game_number": {
+      "title": "Game Number",
+      "type": "integer"
+     },
+     "games": {
+      "title": "Games",
+      "type": "integer"
+     },
+     "low_data": {
+      "title": "Low Data",
+      "type": "boolean"
+     },
+     "main_share": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Main Share"
+     },
+     "picks": {
+      "items": {
+       "$ref": "#/components/schemas/ShiftPick"
+      },
+      "title": "Picks",
+      "type": "array"
+     }
+    },
+    "required": [
+     "game_number",
+     "games",
+     "low_data",
+     "picks",
+     "bans",
+     "main_share"
+    ],
+    "title": "ShiftGame",
+    "type": "object"
+   },
+   "ShiftPick": {
+    "properties": {
+     "champion": {
+      "title": "Champion",
+      "type": "string"
+     },
+     "games": {
+      "title": "Games",
+      "type": "integer"
+     },
+     "n": {
+      "title": "N",
+      "type": "integer"
+     },
+     "share": {
+      "title": "Share",
+      "type": "number"
+     }
+    },
+    "required": [
+     "champion",
+     "n",
+     "games",
+     "share"
+    ],
+    "title": "ShiftPick",
+    "type": "object"
+   },
    "SideCount": {
     "properties": {
      "games": {
@@ -12190,6 +12354,45 @@
      }
     },
     "summary": "Draft Score"
+   }
+  },
+  "/v1/draft/shift/{team_id}": {
+   "get": {
+    "operationId": "draft_shift_route_v1_draft_shift__team_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "team_id",
+      "required": true,
+      "schema": {
+       "title": "Team Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DraftShiftOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Draft Shift Route"
    }
   },
   "/v1/draft/story": {

@@ -11,17 +11,15 @@ strength, scaling, power spikes, objective control). It scores positions with a 
 trained on pro games, and searches the next minutes of the game against this opponent's real habits.
 You get your best line by the clock, the branch for each likely reply, and builds that answer their comp.
 
-The plan is a **timeline you scrub**. Drag to any minute and see, for each of your players:
-- the items, gold and level they should have by then;
-- how far up their lane is safe, given where this opponent's jungler usually is at that moment;
+The plan is a **timeline you scrub**. Drag to any minute and see:
+- the items, gold and level each of your players should have by then;
+- where their fights usually happen at that moment;
 - the options at each decision point, with how often each worked for pro teams.
 
-**Lost a game? Turn it around.** Upload the series file of the game that just ended. Within a minute
-stratejaiz shows:
-- **why you lost**: the decisions that cost the most win chance, and what pro teams in the same spot
-  did instead;
-- **what it learned** about the opponent and about your own habits;
-- **a revised plan** for the next game. One click loads it into Match Prep, with every change highlighted.
+**Built for Fearless Draft.** Every series in the data is Fearless: a champion picked once is gone for
+the rest of the series. The Fearless series tab shows how this opponent's picks and bans change from
+game 1 to game 5, which champions they turn to in games 3 to 5, and which of those are already locked
+in your series. Finish a game and its ten picks lock in every later suggestion.
 
 **Stratejaiz: scout, draft, plan.** Pick both teams (and a patch, or all data) and press Analyze:
 - an overall team score, area by area, against every team with 10+ games;
@@ -49,8 +47,8 @@ after each follow-up and the opponent's own habit. In Play the plan, every decis
 It also answers single questions, recomputing on every change:
 
 - **Draft:** read the opponent's playbook and draft with a live score: win chance, lane matchups,
-  comfort and coverage. Only matchups with 10+ pro games count. The Fearless board locks champions
-  already played in the series and suggests bans.
+  comfort and coverage. Only matchups with 10+ pro games count. Fearless locks remove champions
+  already played in the series, and ban options come from what is still open.
 - **Build Lab:** a champion's build, the counter build and synergy; builds show under every
   drafted champion.
 - **Champions:** pick, ban, presence and win rate by role and patch, which teams play it and how
@@ -63,24 +61,32 @@ It also answers single questions, recomputing on every change:
   counters Rumble top?", "what do T1 do after winning a fight?". Answers come from the engine with
   no AI model and no API key; every number shows its sample size and links to its screen.
 
-Everything is computed from professional match data recorded event by event by GRID. A Claude model
-writes the plan in plain words from the engine's numbers. It never invents a statistic.
+Everything is computed from professional match data recorded event by event by GRID. The app calls no
+AI model: sentences are fixed templates filled with the engine's own numbers.
 
 ## Status
 
-Version **v3.2.1** ([release notes](CHANGELOG.md)). Working locally: Stratejaiz (scouting report, draft coach, game plan with Play the plan), Champions, Orgs and Settings (desktop and laptop). Turnaround (upload a lost game) and the hosted
-demo come next. See [`STATUS.md`](STATUS.md) and [`docs/`](docs/).
+Version **v3.4.0** ([release notes](CHANGELOG.md)). Runs locally on desktop and laptop screens:
+Stratejaiz (scouting report, draft coach, Fearless series, game plan with Play the plan), Champions,
+Orgs, Settings and Ask.
+
+Not built: reviewing an uploaded game ("Turnaround") and an AI-written plan. Some files in
+[`docs/`](docs/) are the original plans and describe both. [`STATUS.md`](STATUS.md) tracks what is done.
 
 ## Running it
 
-Judges use the hosted, password-protected demo; the credentials are in the Devpost testing
-instructions. To run it locally instead, clone the hackathon data repo next to this repo, then:
+You need [uv](https://docs.astral.sh/uv/) (it installs Python 3.14) and Node.js 22.12 or newer. The
+match data lives in the hackathon's own repo, which must sit next to this one:
 
 ```bash
-uv run stratejaiz build && uv run stratejaiz train   # derive tables and models into var/
-cd web && npm ci && npm run build && cd ..
-uv run stratejaiz serve                             # http://localhost:8000
+git clone https://github.com/cloud9esports/stl-hackathon-2026-grid-starter.git   # next to this repo
+cd stratejaiz
+(cd web && npm ci && npm run build)   # the screens
+uv run stratejaiz demo                # builds tables, trains models, then serves the app
 ```
+
+Open http://localhost:8000. The first run reads every game, so it takes a while; later runs reuse
+the results.
 
 This repo contains no match data.
 

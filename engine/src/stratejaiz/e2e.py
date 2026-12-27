@@ -268,6 +268,16 @@ def run_checks(client: Client, password: str | None, auth_on: bool) -> list[Chec
         ),
     )
     record(
+        "draft shift by game (Fearless)",
+        "GET",
+        f"/v1/draft/shift/{b}",
+        validate=lambda s: (
+            None
+            if len(s["games"]) == 5 and s["games"][0]["picks"] and s["early_games"] > 0
+            else "missing games or picks"
+        ),
+    )
+    record(
         "vision (their wards)",
         "GET",
         f"/v1/vision/{b}?side=red",

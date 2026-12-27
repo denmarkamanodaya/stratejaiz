@@ -181,7 +181,7 @@
 /* Play the plan v2 (D-133): power bar, rails, map overlay, one-line caption. */
 .story2 { display: flex; flex-direction: column; gap: 12px; }
 .story2 .ph { flex-wrap: wrap; gap: 10px; }
-.story2 .st-whatif { margin-left: auto; }
+.story2 .st-whatif { margin: 0 0 0 auto; }
 .pw { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 10px 14px; border-radius: var(--r); background: var(--panel-2); border: 1px solid var(--line); }
 .pw-side { display: flex; flex-direction: column; gap: 2px; min-width: 150px; }
 .pw-side b { font: 700 26px/1 var(--f-display); }
